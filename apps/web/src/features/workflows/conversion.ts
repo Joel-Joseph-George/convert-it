@@ -26,7 +26,7 @@ export const CUSTOM_PAGE_TOOLS = new Set([
   'chat-pdf',
   'image-editor',
   'youtube',
-  'organize-pdf',
+  'pdf-editor',
   'sign-pdf',
 ]);
 

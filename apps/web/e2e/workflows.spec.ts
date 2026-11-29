@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { PDFDocument } from 'pdf-lib';
 
 test('image presets persist the format, quality and maximum width', async ({
   page,
@@ -97,7 +96,7 @@ test('storage failure leaves the completed conversion downloadable', async ({
   ).toBeVisible();
 });
 
-test('HEIC images become one PDF and replay locally after a refresh', async ({
+test('a chained HEIC → JPG → PNG run replays locally after a refresh', async ({
   page,
 }) => {
   const posts: string[] = [];
@@ -118,34 +117,29 @@ test('HEIC images become one PDF and replay locally after a refresh', async ({
   await page
     .locator('input[type=file]')
     .setInputFiles(
-      ['first.heic', 'second.heic'].map((name) => ({
-        name,
-        mimeType: 'image/heic',
-        buffer,
-      }))
+      { name: 'first.heic', mimeType: 'image/heic', buffer }
     );
-  await page.getByLabel('Next conversion').selectOption('images-to-pdf');
-  await page.getByLabel('Page fit').selectOption('original');
+  await page.getByLabel('Next conversion').selectOption('image-convert');
+  await page.getByLabel('Step 2 output format').selectOption('png');
   await page.getByRole('button', { name: 'Convert remaining files' }).click();
-  async function checkPdf() {
+  async function checkPng() {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download', exact: true }).click();
     const result = await download;
-    expect(result.suggestedFilename()).toMatch(/\.pdf$/);
+    expect(result.suggestedFilename()).toMatch(/\.png$/);
     const path = await result.path();
-    if (!path) throw new Error('Missing PDF download');
-    const doc = await PDFDocument.load(await readFile(path));
-    expect(doc.getPages().map((p) => p.getSize())).toEqual([
-      { width: 64, height: 48 },
-      { width: 64, height: 48 },
-    ]);
+    if (!path) throw new Error('Missing PNG download');
+    const png = await readFile(path);
+    // PNG signature, then the IHDR width and height.
+    expect(png.subarray(1, 4).toString('ascii')).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([64, 48]);
   }
-  await checkPdf();
+  await checkPng();
   await page.goto('/tools/csv-to-json');
   await page.getByText('Recent conversions', { exact: true }).click();
   await page.getByRole('button', { name: 'Re-run', exact: true }).click();
   await expect(page).toHaveURL(/heic-to-jpg$/);
-  await checkPdf();
+  await checkPng();
   expect(posts).toEqual([]);
   await page.getByText('Recent conversions', { exact: true }).click();
   await page.getByRole('button', { name: 'Clear all history' }).click();

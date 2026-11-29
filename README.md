@@ -137,7 +137,7 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory contains **40 tools**. The home page leads with the Image Editor; the YouTube downloader is listed under Video.
+The directory contains **35 tools**. The home page leads with the Image Editor; the YouTube downloader is listed under Video.
 
 | Category | Tool | Input Format | Output Format | Engine |
 |---|---|---|---|---|
@@ -153,14 +153,9 @@ The directory contains **40 tools**. The home page leads with the Image Editor; 
 | **Image** | Resize Image | Image file | Resized image | In your browser (Canvas) |
 | **Image** | Remove Background | Photos of people (JPG, PNG, WebP) | PNG/WebP with transparency, or a white/black background | In your browser (MODNet via ONNX) |
 | **Image** | Remove Photo Metadata | JPG, PNG, WebP | Same format without EXIF/GPS/XMP, pixels untouched | In your browser |
-| **PDF** | Rotate PDF | PDF | Rotated pages | In your browser (pdf-lib) |
-| **PDF** | Remove PDF Pages | PDF + page list (e.g. `2, 5-7`) | PDF | In your browser (pdf-lib) |
+| **PDF** | PDF Editor | PDFs and JPG, PNG, WebP images | One PDF, only the selected pages, or one PDF per page (ZIP). Merge files, reorder (drag and drop), rotate one, selected or all pages, delete pages. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links open it | In your browser (pdf.js + pdf-lib) |
 | **PDF** | PDF to Text | Selectable PDF text | TXT | In your browser (pdfjs-dist) |
-| **PDF** | Merge PDF | Multiple PDF files | Combined PDF | In your browser (pdf-lib) |
-| **PDF** | Split / Extract PDF | PDF + range (e.g. `1-3, 5, 8-`) | One PDF of those pages, or `all` → one PDF per page (ZIP) | In your browser (pdf-lib) |
 | **PDF** | PDF to Images | PDF document | PNG or JPEG per page at 72/150/300 DPI (ZIP for multi-page) | In your browser (pdfjs-dist) |
-| **PDF** | Images to PDF | PNG, JPG, WebP images | Multi-page PDF, fit to A4 or original size | In your browser (pdf-lib) |
-| **PDF** | Organize PDF Pages | PDF | Pages reordered (drag and drop), rotated or deleted | In your browser (pdf.js + pdf-lib) |
 | **PDF** | Compress PDF | PDF | Smaller PDF: photos re-compressed, text kept | In your browser (pdf-lib) |
 | **PDF** | OCR PDF | Scanned PDF | Searchable PDF (invisible text layer) or TXT; English | In your browser (tesseract.js) |
 | **PDF** | Sign PDF | PDF | Drawn or typed signature, text and date placed on any page | In your browser (pdf.js + pdf-lib) |

@@ -7,7 +7,6 @@ const ENGINE_LOADERS: Record<string, () => Promise<BrowserEngine>> = {
   'text-engine': async () => (await import('./textEngine')).textEngine,
   'image-engine': async () => (await import('./imageEngine')).imageEngine,
   'heic-engine': async () => (await import('./heicEngine')).heicEngine,
-  'pdf-engine': async () => (await import('./pdfEngine')).pdfEngine,
   'pdf-render': async () => (await import('./pdfEngine')).pdfRenderEngine,
   'pdf-compress': async () => (await import('./pdfToolsEngine')).pdfCompressEngine,
   'pdf-security': async () => (await import('./pdfToolsEngine')).pdfSecurityEngine,

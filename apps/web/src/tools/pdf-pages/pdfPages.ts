@@ -1,18 +1,116 @@
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument, degrees, type PDFPage } from "pdf-lib";
 import type * as PdfJs from "pdfjs-dist";
 import {
   displayRectToPdf,
   type FractionRect,
 } from "@/features/engines/pdfGeometry";
+import { addImagePage, type ImageFit } from "@/features/engines/pdfImages";
 
-/** Shared helpers for the Organize PDF and Sign PDF pages. */
+export type { ImageFit };
+
+/** Shared helpers for the PDF Editor and Sign PDF pages. */
 
 export class PdfPageError extends Error {}
 
-/** One page in the output: which source page, and extra clockwise rotation. */
-export interface PageEdit {
-  source: number;
+/** A file added to the PDF Editor: a PDF (all its pages) or an image (one page). */
+export interface EditorSource {
+  id: string;
+  file: File;
+  kind: "pdf" | "image";
+}
+
+/** One page of the output: which source and page, plus extra clockwise rotation. */
+export interface EditorPage {
+  sourceId: string;
+  /** 0-based page index in the source PDF (0 for images). */
+  index: number;
   rotation: number;
+}
+
+function addRotation(page: PDFPage, extra: number): void {
+  page.setRotation(
+    degrees((((page.getRotation().angle + extra) % 360) + 360) % 360),
+  );
+}
+
+/** Load each PDF source used by `pages` once. */
+async function loadSources(
+  sources: EditorSource[],
+  pages: EditorPage[],
+): Promise<{ byId: Map<string, EditorSource>; docs: Map<string, PDFDocument> }> {
+  const byId = new Map(sources.map((s) => [s.id, s]));
+  const docs = new Map<string, PDFDocument>();
+  for (const page of pages) {
+    const source = byId.get(page.sourceId);
+    if (!source) throw new PdfPageError("A page's file was removed.");
+    if (source.kind === "pdf" && !docs.has(source.id)) {
+      docs.set(source.id, await loadForEditing(await source.file.arrayBuffer()));
+    }
+  }
+  return { byId, docs };
+}
+
+/**
+ * Build one PDF from `pages`, in order. All pages needed from a source PDF are
+ * copied in a single call, so its shared fonts and images are copied only once.
+ */
+export async function buildPdf(
+  sources: EditorSource[],
+  pages: EditorPage[],
+  imageFit: ImageFit = "a4",
+): Promise<Uint8Array> {
+  if (pages.length === 0) throw new PdfPageError("Keep at least one page.");
+  const { byId, docs } = await loadSources(sources, pages);
+  const out = await PDFDocument.create();
+
+  const copied = new Map<string, PDFPage[]>();
+  for (const [id, doc] of docs) {
+    const indices = pages.filter((p) => p.sourceId === id).map((p) => p.index);
+    copied.set(id, await out.copyPages(doc, indices));
+  }
+
+  const used = new Map<string, number>();
+  for (const edit of pages) {
+    const source = byId.get(edit.sourceId) as EditorSource;
+    let page: PDFPage;
+    if (source.kind === "pdf") {
+      const n = used.get(source.id) ?? 0;
+      used.set(source.id, n + 1);
+      const copy = copied.get(source.id)?.[n];
+      if (!copy) throw new PdfPageError("Could not copy a page.");
+      page = out.addPage(copy);
+    } else {
+      page = await addImagePage(out, source.file, imageFit);
+    }
+    addRotation(page, edit.rotation);
+  }
+  return out.save();
+}
+
+/** One PDF per page, in order. Each source PDF is read once. */
+export async function splitPages(
+  sources: EditorSource[],
+  pages: EditorPage[],
+  imageFit: ImageFit = "a4",
+): Promise<Uint8Array[]> {
+  if (pages.length === 0) throw new PdfPageError("Keep at least one page.");
+  const { byId, docs } = await loadSources(sources, pages);
+  const out: Uint8Array[] = [];
+  for (const edit of pages) {
+    const source = byId.get(edit.sourceId) as EditorSource;
+    const doc = await PDFDocument.create();
+    const src = docs.get(source.id);
+    let page: PDFPage;
+    if (src) {
+      const [copy] = await doc.copyPages(src, [edit.index]);
+      page = doc.addPage(copy);
+    } else {
+      page = await addImagePage(doc, source.file, imageFit);
+    }
+    addRotation(page, edit.rotation);
+    out.push(await doc.save());
+  }
+  return out;
 }
 
 async function loadForEditing(
@@ -28,28 +126,6 @@ async function loadForEditing(
     }
     throw new PdfPageError("Could not read this PDF.");
   }
-}
-
-/** Build a new PDF from `edits`: pages in that order, each with its added rotation. */
-export async function applyPageEdits(
-  bytes: ArrayBuffer | Uint8Array,
-  edits: PageEdit[],
-): Promise<Uint8Array> {
-  if (edits.length === 0) throw new PdfPageError("Keep at least one page.");
-  const src = await loadForEditing(bytes);
-  const out = await PDFDocument.create();
-  const copied = await out.copyPages(
-    src,
-    edits.map((e) => e.source),
-  );
-  copied.forEach((page, i) => {
-    const extra = edits[i]?.rotation ?? 0;
-    page.setRotation(
-      degrees((((page.getRotation().angle + extra) % 360) + 360) % 360),
-    );
-    out.addPage(page);
-  });
-  return out.save();
 }
 
 /** Move one item to another position (used for page reordering). */

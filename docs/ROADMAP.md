@@ -113,8 +113,7 @@
   - For large batches (10+ files or >100MB total), use chunked streaming ZIP construction to minimize client memory consumption before saving.
 
 ### ✨ User Interface & Interactions
-- [ ] **Visual Page Reordering for PDF Tools:**
-  - Add drag-and-drop reordering for `merge-pdf` and `images-to-pdf` file queues before clicking Convert.
+- [x] **Visual Page Reordering for PDF Tools** (#28): the PDF Editor (#44) merges PDFs and images on one drag-and-drop page grid.
 - [ ] **Audio Waveform Preview:**
   - Add a lightweight visual audio waveform scrubber for YouTube audio trimming (`trimStart` / `trimEnd`) before starting the download.
 - [ ] **Keyboard Shortcut Modal:**

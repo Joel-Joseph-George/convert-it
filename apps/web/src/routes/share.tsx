@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueueStore } from "@/features/queue/queueStore";
 import { useYouTubeStore } from "@/features/youtube/youtubeStore";
 import { setEditorHandoff } from "@/tools/image-editor/handoff";
+import { setPdfEditorHandoff } from "@/tools/pdf-pages/handoff";
 import {
   filesForTool,
   isSharedYouTubeLink,
@@ -38,6 +39,8 @@ function SharePage(): React.ReactElement {
         const accepted = filesForTool(tool, files);
         if (tool.id === "image-editor") {
           setEditorHandoff({ file: accepted[0] });
+        } else if (tool.id === "pdf-editor") {
+          setPdfEditorHandoff(accepted);
         } else {
           useQueueStore
             .getState()

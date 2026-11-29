@@ -152,8 +152,8 @@ async function convertAndDownload(page: Page) {
   return downloaded(page, () => button.click());
 }
 
-test("Organize PDF: reorder, rotate and delete pages", async ({ page }) => {
-  await page.goto("/tools/organize-pdf");
+test("PDF Editor: reorder, rotate and delete pages", async ({ page }) => {
+  await page.goto("/tools/pdf-editor");
   await page.locator("input[type=file]").setInputFiles({
     name: "three.pdf",
     mimeType: "application/pdf",
@@ -164,17 +164,67 @@ test("Organize PDF: reorder, rotate and delete pages", async ({ page }) => {
   await page.getByRole("button", { name: "Move page 3 earlier" }).click();
   await page.getByRole("button", { name: "Rotate page 3" }).click();
   await page.getByRole("button", { name: "Delete page 2" }).click();
-  await expect(page.getByText("2 of 3 pages")).toBeVisible();
+  await expect(page.getByText("2 pages", { exact: true })).toBeVisible();
 
   const { name, bytes } = await downloaded(page, () =>
     page.getByRole("button", { name: "Save PDF" }).click(),
   );
-  expect(name).toBe("three_organized.pdf");
+  expect(name).toBe("three_edited.pdf");
   const out = await PDFDocument.load(bytes);
   expect(out.getPageCount()).toBe(2);
   expect(out.getPage(0).getWidth()).toBe(400); // was page 3
   expect(out.getPage(0).getRotation().angle).toBe(90);
   expect(out.getPage(1).getWidth()).toBe(200); // page 1
+});
+
+test("PDF Editor: merge PDFs and an image, select, rotate and split", async ({
+  page,
+}) => {
+  await page.goto("/tools/merge-pdf"); // old link: opens the editor
+  await expect(page).toHaveURL(/\/tools\/pdf-editor$/);
+  const photo = await canvasJpeg(page, { width: 300, height: 200 });
+  await page.locator("input[type=file]").setInputFiles([
+    { name: "a.pdf", mimeType: "application/pdf", buffer: await pdfWithPages(2) },
+    { name: "b.pdf", mimeType: "application/pdf", buffer: await pdfWithPages(1) },
+    { name: "photo.jpg", mimeType: "image/jpeg", buffer: photo },
+  ]);
+  await expect(page.getByLabel("Page C, position 4")).toBeVisible();
+
+  // Select A1 and B1 (shift-click selects the range A1..B1), rotate them, drop A2.
+  await page.getByLabel("Select page A1").click();
+  await page.getByLabel("Select page B1").click({ modifiers: ["Shift"] });
+  await expect(page.getByText("4 pages · 3 selected")).toBeVisible();
+  await page.getByLabel("Select page A2").click();
+  await page.getByRole("button", { name: "Rotate selected pages right" }).click();
+  await page.getByRole("button", { name: "Delete page A2" }).click();
+
+  // Selected pages only.
+  const selected = await downloaded(page, () =>
+    page.getByRole("button", { name: /Save selected/ }).click(),
+  );
+  expect(selected.name).toBe("a_combined_selected.pdf");
+  const sel = await PDFDocument.load(selected.bytes);
+  expect(sel.getPages().map((p) => [p.getWidth(), p.getRotation().angle])).toEqual([
+    [200, 90],
+    [200, 90],
+  ]);
+
+  // Everything, with the photo on an A4 page (landscape, as the photo is wide).
+  const all = await PDFDocument.load(
+    (await downloaded(page, () => page.getByRole("button", { name: "Save PDF" }).click())).bytes,
+  );
+  expect(all.getPageCount()).toBe(3);
+  expect(Math.round(all.getPage(2).getWidth())).toBe(842);
+
+  // One PDF per page.
+  const zip = await downloaded(page, () =>
+    page.getByRole("button", { name: "One PDF per page (ZIP)" }).click(),
+  );
+  expect(zip.name).toBe("a_combined_pages.zip");
+
+  // Removing a file removes its pages.
+  await page.getByRole("button", { name: "Remove photo.jpg" }).click();
+  await expect(page.getByText("2 pages · 2 selected")).toBeVisible();
 });
 
 test("Sign PDF: typed signature and date are stamped on the page", async ({

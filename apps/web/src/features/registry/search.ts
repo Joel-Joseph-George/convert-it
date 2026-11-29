@@ -28,6 +28,10 @@ export function scoreTool(tool: ToolDefinition, query: string): number {
   // Substring match in name
   if (name.includes(cleanQuery)) totalScore += 40;
 
+  // A whole keyword phrase such as "jpg to pdf": the words alone also match
+  // tools going the other way ("PDF to Images"), so the phrase must win.
+  if (queryTerms.length > 1 && keywords.includes(cleanQuery)) totalScore += 80;
+
   for (const term of queryTerms) {
     let termMatched = false;
 

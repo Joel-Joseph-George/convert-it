@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft, Play, Cpu, ShieldCheck } from 'lucide-react';
-import { getToolById } from '@/features/registry/tools';
+import { getToolById, TOOL_REDIRECTS } from '@/features/registry/tools';
 import { useQueueStore, type QueueItem } from '@/features/queue/queueStore';
 import { EngineBadge } from '@/components/shared/EngineBadge';
 import { PrivacyLine } from '@/components/shared/PrivacyLine';
@@ -29,19 +29,24 @@ const EMPTY_STEPS: Step[] = [];
 const ChatPdfPage = React.lazy(() => import('@/tools/chat-pdf/ChatPdfPage'));
 const ImageEditorPage = React.lazy(() => import('@/tools/image-editor/ImageEditorPage'));
 const YouTubePage = React.lazy(() => import('@/tools/youtube/YouTubePage'));
-const OrganizePdfPage = React.lazy(() => import('@/tools/pdf-pages/OrganizePdfPage'));
+const PdfEditorPage = React.lazy(() => import('@/tools/pdf-pages/PdfEditorPage'));
 const SignPdfPage = React.lazy(() => import('@/tools/pdf-pages/SignPdfPage'));
 
 function ToolPage(): React.ReactElement {
   const { toolId } = Route.useParams();
+  const redirect = TOOL_REDIRECTS[toolId];
+  if (redirect) {
+    // Old links to tools that now live inside a combined tool.
+    return <Navigate to="/tools/$toolId" params={{ toolId: redirect }} replace />;
+  }
   if (toolId === 'chat-pdf') {
     return <React.Suspense fallback={<p role="status">Opening chat…</p>}><ChatPdfPage /></React.Suspense>;
   }
   if (toolId === 'image-editor') {
     return <React.Suspense fallback={<p role="status">Opening editor…</p>}><ImageEditorPage /></React.Suspense>;
   }
-  if (toolId === 'organize-pdf') {
-    return <React.Suspense fallback={<p role="status">Opening PDF organizer…</p>}><OrganizePdfPage /></React.Suspense>;
+  if (toolId === 'pdf-editor') {
+    return <React.Suspense fallback={<p role="status">Opening PDF editor…</p>}><PdfEditorPage /></React.Suspense>;
   }
   if (toolId === 'sign-pdf') {
     return <React.Suspense fallback={<p role="status">Opening PDF signer…</p>}><SignPdfPage /></React.Suspense>;
