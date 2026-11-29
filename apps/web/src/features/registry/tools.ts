@@ -726,6 +726,7 @@ export const TOOLS: ToolDefinition[] = [
     description: 'Make scanned PDFs searchable, or pull their text out, with on-device text recognition.',
     category: 'pdf',
     keywords: ['ocr', 'scan', 'scanned', 'searchable', 'recognize', 'text', 'tesseract', 'pdf'],
+    popular: true,
     inputs: { extensions: ['pdf'], mimeTypes: ['application/pdf'], multiple: true, maxFiles: 5 },
     outputs: [
       { value: 'pdf', label: 'Searchable PDF' },
@@ -740,7 +741,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'sign-pdf',
     name: 'Sign PDF',
-    description: 'Draw or type your signature, add text or the date, and place them on any page.',
+    description: 'Draw, type or upload a photo of your signature, add text or the date, and place them on any page.',
     category: 'pdf',
     keywords: ['sign', 'signature', 'esign', 'annotate', 'stamp', 'fill', 'initials', 'date', 'pdf'],
     popular: true,
