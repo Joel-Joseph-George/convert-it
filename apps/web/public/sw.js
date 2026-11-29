@@ -44,40 +44,62 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstShell(request));
+    event.respondWith(networkFirstShell(event, request));
   } else if (
     (url.pathname.startsWith("/assets/") ||
       url.pathname.startsWith("/vendor/")) &&
     !request.headers.has("range")
   ) {
-    event.respondWith(cacheFirst(request, url));
+    event.respondWith(cacheFirst(event, request, url));
   }
 });
 
+/** True for an HTML page, e.g. the SPA fallback served for a missing asset. */
+function isHtml(response) {
+  return (response.headers.get("content-type") || "").includes("text/html");
+}
+
+/**
+ * Write to the cache without delaying or failing the response: a quota error must
+ * not break a load that already succeeded, and large files should stream to the page.
+ */
+function cacheInBackground(event, work) {
+  event.waitUntil(work().catch(() => undefined));
+}
+
 /** Pages: always try the network (fresh deploys), fall back to the cached shell offline. */
-async function networkFirstShell(request) {
+async function networkFirstShell(event, request) {
+  let response;
   try {
-    const response = await fetch(request);
-    if (response.ok) {
-      const cache = await caches.open(SHELL_CACHE);
-      await cache.put("/", response.clone());
-    }
-    return response;
+    response = await fetch(request);
   } catch (error) {
     const cached = await caches.match("/", { cacheName: SHELL_CACHE });
     if (cached) return cached;
     throw error;
   }
+  if (response.ok) {
+    const copy = response.clone();
+    cacheInBackground(event, async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      await cache.put("/", copy);
+    });
+  }
+  return response;
 }
 
-async function cacheFirst(request, url) {
+async function cacheFirst(event, request, url) {
   const cache = await caches.open(ASSET_CACHE);
   const cached = await cache.match(request);
-  if (cached) return cached;
+  // Older workers could have stored the HTML fallback under an asset URL; drop it.
+  if (cached && !isHtml(cached)) return cached;
+  if (cached) await cache.delete(request);
   const response = await fetch(request);
-  if (response.status === 200) {
-    await cache.put(request, response.clone());
-    await prune(cache, url);
+  if (response.status === 200 && !isHtml(response)) {
+    const copy = response.clone();
+    cacheInBackground(event, async () => {
+      await cache.put(request, copy);
+      await prune(cache, url);
+    });
   }
   return response;
 }

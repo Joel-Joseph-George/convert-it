@@ -1,5 +1,6 @@
 """ConvertIt FastAPI Application Main Module."""
 
+import secrets
 import time
 import uuid
 from collections.abc import AsyncGenerator
@@ -130,8 +131,15 @@ def _is_rate_limit_exempt(request: Request) -> bool:
     path = request.url.path
     if path in _RATE_LIMIT_EXEMPT_PATHS:
         return True
-    # GET /api/jobs/{id}, /api/jobs/{id}/events, /api/jobs/{id}/download
-    return request.method == "GET" and path.startswith("/api/jobs/")
+    # GET /api/jobs/{id}, /api/jobs/{id}/events, /api/jobs/{id}/download.
+    # Only exempt when the caller is authorised: otherwise these endpoints would
+    # let anyone guess the access code without limit (401 vs 404 reveals a hit).
+    if request.method != "GET" or not path.startswith("/api/jobs/"):
+        return False
+    if not settings.ACCESS_CODE:
+        return True
+    provided = request.headers.get("x-access-code") or ""
+    return secrets.compare_digest(provided, settings.ACCESS_CODE)
 
 
 # Security and Request ID Middleware
