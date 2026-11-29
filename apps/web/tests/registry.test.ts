@@ -20,6 +20,10 @@ describe('Tool Registry Validation', () => {
     }
   });
 
+  it('has a popular-tools count that fills whole rows at 2, 4 and 6 columns', () => {
+    expect(getPopularTools().length % 12).toBe(0);
+  });
+
   it('contains all required popular tools from Section 5.1', () => {
     const popular = getPopularTools();
     const popularIds = popular.map((t) => t.id);

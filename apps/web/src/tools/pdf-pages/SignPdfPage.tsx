@@ -390,7 +390,7 @@ export default function SignPdfPage(): React.ReactElement {
     <div className="space-y-6">
       <ToolPageHeader
         title="Sign PDF"
-        description="Draw or type your signature, add text or today's date, and drag them into place."
+        description="Draw, type or upload your signature, add text or today's date, and drag them into place. A photo of your signature on paper has the paper removed for you."
       />
 
       {error && <ErrorBanner message={error} />}

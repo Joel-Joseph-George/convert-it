@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   PenLine,
   Eraser,
+  ScanText,
 } from 'lucide-react';
 import { getPopularTools } from '@/features/registry/tools';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,8 @@ function getPopularToolIcon(id: string): React.ComponentType<{ className?: strin
       return PenLine;
     case 'remove-background':
       return Eraser;
+    case 'ocr-pdf':
+      return ScanText;
     case 'audio-convert':
       return Music;
     case 'excel-to-csv':
