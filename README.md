@@ -32,7 +32,7 @@
 - 🧹 **Zero State & Ephemeral:** The backend retains **no database and no logs of file names or URLs**. Output files are wiped automatically **60 seconds** after download or at the 15-minute TTL. The scratch disk is wiped on every server restart.
 - 🪶 **Low-Resource Friendly:** Runs effortlessly on minimal hardware (as low as 512MB RAM and fractional CPUs) with admission control, rate-limiting, and `psutil` memory protection.
 - ⚡ **Performance Engineered:** Dynamic asynchronous engine loading achieved a **75% reduction** in initial bundle size (from 1.85MB down to 463kB).
-- 🚫 **No Distractions:** Zero ads, zero tracking cookies, no Google Fonts/CDNs, no analytics scripts, and no user accounts.
+- 🚫 **No Distractions:** Zero ads, zero tracking cookies, no Google Fonts/CDNs, and no user accounts. The hosted site counts page views with cookieless [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) (page path, referrer, country, browser); file names and contents are never sent.
 - 🎛️ **Dual Theme Support:** Meticulously crafted **Obsidian Utility** (dark) and **Utilitarian Precision** (light) palettes with system preference syncing and `⌘K` command navigation.
 
 ---
@@ -312,5 +312,5 @@ python scripts/youtube_smoke_test.py
 
 ## 📜 License
 
-Created for personal use. Private by default, tracking-free, and ad-free.  
+Created for personal use. Private by default, ad-free, and free of tracking cookies.  
 All third-party libraries and licenses are catalogued in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

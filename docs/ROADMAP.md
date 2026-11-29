@@ -1,12 +1,23 @@
 # ConvertIt: Project Status & Roadmap
 
-> **Current Version:** `v0.2.0` (Image Editor, Chat with PDF, tool testing round)  
+> **Current Version:** `v0.3.0` (PDF and image tools, chained conversions, installable PWA)  
 > **Repository:** [ConvertIt](https://github.com/Joel-Joseph-George/convert-it.git)  
 > **Status:** Deployed (web on Vercel, API on Render). All 32 tools were tested in November 2026; the bugs found are fixed. The YouTube downloader is kept but is no longer the home page focus, because YouTube blocks hosted servers (#1).
 
 ---
 
 ## 1. What Has Been Completed
+
+### v0.3.0 (November 2026)
+
+- [x] **New PDF tools** (#17, #36): Organize pages, Compress, OCR to searchable PDF or text (English), Sign, Protect and Unlock (AES-256 via qpdf WASM). All in the browser.
+- [x] **New image tools** (#18, #36): Remove background (portraits, MODNet), Remove photo metadata, social-media size presets in the editor, target-size mode in Compress image.
+- [x] **Presets, chained conversions and replay history** (#24): save tool options as presets, chain one tool's output into the next, and re-run past conversions from local history.
+- [x] **Installable PWA** (#16, #26, #37): manifest, icons, offline app shell, a service worker that caches hashed and versioned assets, Web Share Target, and an "Install app" button.
+- [x] **Access code UI** (#13), **long-lived `/vendor` caching on Vercel** (#12), **SheetJS upgrade** (#14) and **repo cleanup** (#15).
+- [x] **Bug fixes** (#25): ffmpeg.wasm progress, cancel and duplicate instances (#7); queue removal, retry and ZIP name collisions (#8); failed-upload error (#9); client IP behind a proxy (#10, code side); tool-page error buttons and server health re-checks (#11).
+- [x] **Pre-release fixes** (#41): Vercel install failure (OCR data package not declared), access-code guessing through unthrottled job-status requests, and service-worker cache writes that could fail loads or store HTML as an asset.
+- [x] **Vercel Web Analytics** (#38): cookieless page-view counts on the hosted site.
 
 ### v0.2.0 (November 2026)
 
@@ -54,9 +65,9 @@
 - [x] **Multi-Stage Dockerfile:** Non-root user (`appuser:10001`), lightweight base, with `ARG INSTALL_LIBREOFFICE=true|false`.
 
 ### 🧪 Verification & Testing
-- [x] **Frontend Unit & Component Tests:** 93 Vitest tests (69 at v0.1.0).
-- [x] **E2E Browser Tests:** 7 Playwright flows: home → image editor, YouTube invalid URL, search & filter, browser conversion, theme persistence, mobile layout, Chat with PDF.
-- [x] **Backend Integration Tests:** 105 Pytest tests (44 at v0.1.0), including chat provider error mapping and PDF to Excel CSV.
+- [x] **Frontend Unit & Component Tests:** 138 Vitest tests (93 at v0.2.0, 69 at v0.1.0).
+- [x] **E2E Browser Tests:** 22 Playwright tests (7 at v0.2.0): core flows, Chat with PDF, workflows (presets, chaining, history), and the new PDF and image tools.
+- [x] **Backend Integration Tests:** 111 Pytest tests (105 at v0.2.0, 44 at v0.1.0), including job lifecycle, access-code and rate-limit checks.
 - [x] **Security Audits:** 0 known vulnerabilities via `pip-audit`.
 
 ---
@@ -70,7 +81,7 @@
 - [x] **#9** API: failed upload raises `UnboundLocalError` instead of a clean error.
 - [ ] **#10** Rate limits treat every user as one IP behind Render's proxy. Code fixed (job polling exempt from the per-minute limit, optional `CLIENT_IP_HEADER`); still needs `TRUSTED_PROXY_HOPS` set on Render and checked against a real request.
 - [x] **#11** Error buttons do nothing on tool pages; server health never re-checks.
-- [ ] **#13** Access code can't be entered in the UI. **#12** Cache `/vendor` assets on Vercel. **#14** Replace `xlsx@0.18.5`. **#15** Repo hygiene.
+- [x] **#13** Access code can't be entered in the UI. **#12** Cache `/vendor` assets on Vercel. **#14** Replace `xlsx@0.18.5`. **#15** Repo hygiene.
 
 ### Manual test checklist (not covered by the automated round)
 - [ ] HEIC to JPG with a real iPhone photo.
@@ -118,9 +129,9 @@
   - Add EPUB to PDF / EPUB to Markdown tools using lightweight browser parsers.
 
 ### 📱 Progressive Web App (PWA)
-- [ ] **Service Worker Offline Mode:**
+- [x] **Service Worker Offline Mode** (v0.3.0; follow-ups in #33):
   - Register a Service Worker with CacheStorage so all browser-based conversion tools (Image, Data, PDF, Text) work 100% offline without an active internet connection.
-- [ ] **Web App Manifest:**
+- [x] **Web App Manifest** (v0.3.0):
   - Add `manifest.webmanifest` and installable icons so ConvertIt can be installed as a standalone desktop/mobile app.
 
 ---
