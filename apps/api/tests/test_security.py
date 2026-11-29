@@ -151,3 +151,32 @@ def test_download_token(monkeypatch: pytest.MonkeyPatch) -> None:
     expired = make_download_token("job1", time.time() - 1)
     with pytest.raises(AppError):
         verify_download_access(req(f"token={expired}"), "job1")
+
+
+def _job_get(headers: list[tuple[bytes, bytes]] | None = None) -> Request:
+    return Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/api/jobs/abc",
+            "query_string": b"",
+            "client": ("10.0.0.1", 1234),
+            "headers": headers or [],
+        }
+    )
+
+
+def test_job_reads_rate_limit_exempt_only_when_authorised(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.main import _is_rate_limit_exempt
+
+    monkeypatch.setattr(settings, "ACCESS_CODE", None)
+    assert _is_rate_limit_exempt(_job_get())
+
+    # With an access code set, wrong or missing codes stay rate limited so the
+    # code cannot be brute-forced through the job status endpoints.
+    monkeypatch.setattr(settings, "ACCESS_CODE", "secret")
+    assert not _is_rate_limit_exempt(_job_get())
+    assert not _is_rate_limit_exempt(_job_get([(b"x-access-code", b"guess")]))
+    assert _is_rate_limit_exempt(_job_get([(b"x-access-code", b"secret")]))
