@@ -269,6 +269,81 @@ test("Sign PDF: typed signature and date are stamped on the page", async ({
   }
 });
 
+test("Sign PDF: upload a photo of a signature or a transparent PNG", async ({
+  page,
+}) => {
+  await page.goto("/tools/sign-pdf");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "contract.pdf",
+    mimeType: "application/pdf",
+    buffer: await pdfWithPages(1),
+  });
+  await expect(page.getByAltText("Page 1")).toBeVisible();
+  await page.getByRole("button", { name: "Upload" }).click();
+
+  // A photo of handwriting on paper: the paper is removed and the ink cropped.
+  const photo = await canvasJpeg(page, { width: 900, height: 500, lines: ["J. Doe"] });
+  await page.getByLabel("Signature image").setInputFiles({
+    name: "signature.jpg",
+    mimeType: "image/jpeg",
+    buffer: photo,
+  });
+  const preview = page.getByAltText("Signature preview");
+  await expect(preview).toBeVisible();
+  await expect(page.getByLabel("Background cleanup")).toBeVisible();
+  const [w, h, corner] = await preview.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.drawImage(img, 0, 0);
+    return [c.width, c.height, ctx.getImageData(0, 0, 1, 1).data[3]];
+  });
+  expect(w).toBeLessThan(500); // cropped to the text, not the 900px photo
+  expect(h).toBeLessThan(150);
+  expect(corner).toBe(0); // paper is transparent
+  await page.getByRole("button", { name: "Blue ink" }).click();
+  await page.getByRole("button", { name: "Place signature on page 1" }).click();
+  await expect(page.getByText("1 item placed")).toBeVisible();
+
+  // A PNG that already has a transparent background is used as it is.
+  const png = Buffer.from(
+    await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = 300;
+      c.height = 100;
+      const ctx = c.getContext("2d");
+      if (!ctx) throw new Error("no canvas");
+      ctx.strokeStyle = "#7c3aed";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(20, 70);
+      ctx.bezierCurveTo(80, 0, 160, 120, 280, 30);
+      ctx.stroke();
+      const b = await new Promise<Blob>((r) => c.toBlob((x) => r(x ?? new Blob()), "image/png"));
+      return Array.from(new Uint8Array(await b.arrayBuffer()));
+    }),
+  );
+  await page.getByLabel("Signature image").setInputFiles({
+    name: "signature.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(page.getByText("Transparent background found: used as it is.")).toBeVisible();
+  await page.getByRole("button", { name: "Place signature on page 1" }).click();
+  await expect(page.getByText("2 items placed")).toBeVisible();
+
+  const { name, bytes } = await downloaded(page, () =>
+    page.getByRole("button", { name: "Save signed PDF" }).click(),
+  );
+  expect(name).toBe("contract_signed.pdf");
+  const out = await PDFDocument.load(bytes);
+  expect(out.getPageCount()).toBe(1);
+  expect(bytes.length).toBeGreaterThan(2000);
+});
+
 test("Compress PDF: a photo-heavy PDF gets smaller and keeps its pages", async ({
   page,
 }) => {

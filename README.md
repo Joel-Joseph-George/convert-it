@@ -158,7 +158,7 @@ The directory contains **35 tools**. The home page leads with the Image Editor; 
 | **PDF** | PDF to Images | PDF document | PNG or JPEG per page at 72/150/300 DPI (ZIP for multi-page) | In your browser (pdfjs-dist) |
 | **PDF** | Compress PDF | PDF | Smaller PDF: photos re-compressed, text kept | In your browser (pdf-lib) |
 | **PDF** | OCR PDF | Scanned PDF | Searchable PDF (invisible text layer) or TXT; English | In your browser (tesseract.js) |
-| **PDF** | Sign PDF | PDF | Drawn or typed signature, text and date placed on any page | In your browser (pdf.js + pdf-lib) |
+| **PDF** | Sign PDF | PDF | Drawn, typed or uploaded signature (a photo or scan has its paper removed automatically; a transparent PNG is used as is), text and date placed on any page | In your browser (pdf.js + pdf-lib) |
 | **PDF** | Protect PDF | PDF + password | AES-256 encrypted PDF | In your browser (qpdf WASM) |
 | **PDF** | Unlock PDF | Protected PDF + its password | PDF without a password | In your browser (qpdf WASM) |
 | **Data** | Excel to JSON | Workbook | JSON (first sheet, or all sheets keyed by name) | In your browser (SheetJS) |
