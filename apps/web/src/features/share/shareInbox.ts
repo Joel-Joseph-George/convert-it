@@ -53,17 +53,19 @@ function extensionOf(name: string): string {
   return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
 }
 
+const HANDOFF_TOOLS = new Set(['image-editor', 'pdf-editor']);
+
 /** The first tool (registry order) that accepts the first shared file. */
 export function pickToolForFiles(files: File[]): ToolDefinition | null {
   const first = files[0];
   if (!first) return null;
   const ext = extensionOf(first.name);
-  // Tools with their own page can't take a queued file (the image editor has a handoff).
+  // Tools with their own page can't take a queued file (the two editors have a handoff).
   return (
     TOOLS.find(
       (tool) =>
         tool.inputs.extensions.includes(ext) &&
-        (tool.id === 'image-editor' || !CUSTOM_PAGE_TOOLS.has(tool.id))
+        (HANDOFF_TOOLS.has(tool.id) || !CUSTOM_PAGE_TOOLS.has(tool.id))
     ) ?? null
   );
 }

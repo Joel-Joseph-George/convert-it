@@ -17,8 +17,8 @@ import {
 import { isEncrypted } from "@/features/engines/pdfSecurity";
 import { largestSubjectShare } from "@/features/engines/imageToolsEngine";
 import {
-  applyPageEdits,
   applyStamps,
+  buildPdf,
   movePage,
 } from "@/tools/pdf-pages/pdfPages";
 import { withoutSecrets } from "@/features/workflows/library";
@@ -34,6 +34,11 @@ const PNG_1PX = Uint8Array.from(
   ),
   (c) => c.charCodeAt(0),
 );
+
+/** The PDF as the PDF Editor's only source, with id "a". */
+function src(bytes: Uint8Array): { id: string; file: File; kind: "pdf" }[] {
+  return [{ id: "a", file: new File([bytes.slice().buffer], "a.pdf"), kind: "pdf" }];
+}
 
 async function makePdf(
   sizes: [number, number][],
@@ -111,9 +116,9 @@ describe("organize and sign PDF", () => {
       [300, 300],
     ]);
     const out = await PDFDocument.load(
-      await applyPageEdits(input, [
-        { source: 2, rotation: 90 },
-        { source: 0, rotation: 0 },
+      await buildPdf(src(input), [
+        { sourceId: "a", index: 2, rotation: 90 },
+        { sourceId: "a", index: 0, rotation: 0 },
       ]),
     );
     expect(out.getPageCount()).toBe(2);
@@ -125,14 +130,14 @@ describe("organize and sign PDF", () => {
   it("adds rotation on top of an existing page rotation", async () => {
     const input = await makePdf([[100, 100]], [270]);
     const out = await PDFDocument.load(
-      await applyPageEdits(input, [{ source: 0, rotation: 180 }]),
+      await buildPdf(src(input), [{ sourceId: "a", index: 0, rotation: 180 }]),
     );
     expect(out.getPage(0).getRotation().angle).toBe(90);
   });
 
   it("refuses to save with no pages", async () => {
     await expect(
-      applyPageEdits(await makePdf([[100, 100]]), []),
+      buildPdf(src(await makePdf([[100, 100]])), []),
     ).rejects.toThrow(/at least one/);
   });
 
@@ -406,7 +411,7 @@ describe("Protect / unlock PDF", () => {
 describe("Registry and storage for the new tools", () => {
   it("registers every new tool with a valid definition", () => {
     for (const id of [
-      "organize-pdf",
+      "pdf-editor",
       "compress-pdf",
       "ocr-pdf",
       "sign-pdf",
@@ -437,16 +442,16 @@ describe("Registry and storage for the new tools", () => {
 
   it("doesn't offer custom-page tools as chained steps", () => {
     const ids = nextTools({
-      toolId: "merge-pdf",
+      toolId: "compress-pdf",
       format: "pdf",
       options: {},
     }).map((t) => t.id);
-    expect(ids).toContain("compress-pdf");
-    expect(ids).not.toContain("organize-pdf");
+    expect(ids).toContain("protect-pdf");
+    expect(ids).not.toContain("pdf-editor");
     expect(ids).not.toContain("sign-pdf");
   });
 
-  it("still sends shared PDFs to a queue tool", () => {
-    expect(pickToolForFiles([new File(["x"], "a.pdf")])?.id).toBe("merge-pdf");
+  it("sends shared PDFs to the PDF Editor", () => {
+    expect(pickToolForFiles([new File(["x"], "a.pdf")])?.id).toBe("pdf-editor");
   });
 });

@@ -152,8 +152,8 @@ async function convertAndDownload(page: Page) {
   return downloaded(page, () => button.click());
 }
 
-test("Organize PDF: reorder, rotate and delete pages", async ({ page }) => {
-  await page.goto("/tools/organize-pdf");
+test("PDF Editor: reorder, rotate and delete pages", async ({ page }) => {
+  await page.goto("/tools/pdf-editor");
   await page.locator("input[type=file]").setInputFiles({
     name: "three.pdf",
     mimeType: "application/pdf",
@@ -164,17 +164,67 @@ test("Organize PDF: reorder, rotate and delete pages", async ({ page }) => {
   await page.getByRole("button", { name: "Move page 3 earlier" }).click();
   await page.getByRole("button", { name: "Rotate page 3" }).click();
   await page.getByRole("button", { name: "Delete page 2" }).click();
-  await expect(page.getByText("2 of 3 pages")).toBeVisible();
+  await expect(page.getByText("2 pages", { exact: true })).toBeVisible();
 
   const { name, bytes } = await downloaded(page, () =>
     page.getByRole("button", { name: "Save PDF" }).click(),
   );
-  expect(name).toBe("three_organized.pdf");
+  expect(name).toBe("three_edited.pdf");
   const out = await PDFDocument.load(bytes);
   expect(out.getPageCount()).toBe(2);
   expect(out.getPage(0).getWidth()).toBe(400); // was page 3
   expect(out.getPage(0).getRotation().angle).toBe(90);
   expect(out.getPage(1).getWidth()).toBe(200); // page 1
+});
+
+test("PDF Editor: merge PDFs and an image, select, rotate and split", async ({
+  page,
+}) => {
+  await page.goto("/tools/merge-pdf"); // old link: opens the editor
+  await expect(page).toHaveURL(/\/tools\/pdf-editor$/);
+  const photo = await canvasJpeg(page, { width: 300, height: 200 });
+  await page.locator("input[type=file]").setInputFiles([
+    { name: "a.pdf", mimeType: "application/pdf", buffer: await pdfWithPages(2) },
+    { name: "b.pdf", mimeType: "application/pdf", buffer: await pdfWithPages(1) },
+    { name: "photo.jpg", mimeType: "image/jpeg", buffer: photo },
+  ]);
+  await expect(page.getByLabel("Page C, position 4")).toBeVisible();
+
+  // Select A1 and B1 (shift-click selects the range A1..B1), rotate them, drop A2.
+  await page.getByLabel("Select page A1").click();
+  await page.getByLabel("Select page B1").click({ modifiers: ["Shift"] });
+  await expect(page.getByText("4 pages · 3 selected")).toBeVisible();
+  await page.getByLabel("Select page A2").click();
+  await page.getByRole("button", { name: "Rotate selected pages right" }).click();
+  await page.getByRole("button", { name: "Delete page A2" }).click();
+
+  // Selected pages only.
+  const selected = await downloaded(page, () =>
+    page.getByRole("button", { name: /Save selected/ }).click(),
+  );
+  expect(selected.name).toBe("a_combined_selected.pdf");
+  const sel = await PDFDocument.load(selected.bytes);
+  expect(sel.getPages().map((p) => [p.getWidth(), p.getRotation().angle])).toEqual([
+    [200, 90],
+    [200, 90],
+  ]);
+
+  // Everything, with the photo on an A4 page (landscape, as the photo is wide).
+  const all = await PDFDocument.load(
+    (await downloaded(page, () => page.getByRole("button", { name: "Save PDF" }).click())).bytes,
+  );
+  expect(all.getPageCount()).toBe(3);
+  expect(Math.round(all.getPage(2).getWidth())).toBe(842);
+
+  // One PDF per page.
+  const zip = await downloaded(page, () =>
+    page.getByRole("button", { name: "One PDF per page (ZIP)" }).click(),
+  );
+  expect(zip.name).toBe("a_combined_pages.zip");
+
+  // Removing a file removes its pages.
+  await page.getByRole("button", { name: "Remove photo.jpg" }).click();
+  await expect(page.getByText("2 pages · 2 selected")).toBeVisible();
 });
 
 test("Sign PDF: typed signature and date are stamped on the page", async ({
@@ -217,6 +267,81 @@ test("Sign PDF: typed signature and date are stamped on the page", async ({
   for (const i of [0, 1]) {
     expect(out.getPage(i).node.Resources()?.toString()).toMatch(/\/Image-\d+/);
   }
+});
+
+test("Sign PDF: upload a photo of a signature or a transparent PNG", async ({
+  page,
+}) => {
+  await page.goto("/tools/sign-pdf");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "contract.pdf",
+    mimeType: "application/pdf",
+    buffer: await pdfWithPages(1),
+  });
+  await expect(page.getByAltText("Page 1")).toBeVisible();
+  await page.getByRole("button", { name: "Upload" }).click();
+
+  // A photo of handwriting on paper: the paper is removed and the ink cropped.
+  const photo = await canvasJpeg(page, { width: 900, height: 500, lines: ["J. Doe"] });
+  await page.getByLabel("Signature image").setInputFiles({
+    name: "signature.jpg",
+    mimeType: "image/jpeg",
+    buffer: photo,
+  });
+  const preview = page.getByAltText("Signature preview");
+  await expect(preview).toBeVisible();
+  await expect(page.getByLabel("Background cleanup")).toBeVisible();
+  const [w, h, corner] = await preview.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.drawImage(img, 0, 0);
+    return [c.width, c.height, ctx.getImageData(0, 0, 1, 1).data[3]];
+  });
+  expect(w).toBeLessThan(500); // cropped to the text, not the 900px photo
+  expect(h).toBeLessThan(150);
+  expect(corner).toBe(0); // paper is transparent
+  await page.getByRole("button", { name: "Blue ink" }).click();
+  await page.getByRole("button", { name: "Place signature on page 1" }).click();
+  await expect(page.getByText("1 item placed")).toBeVisible();
+
+  // A PNG that already has a transparent background is used as it is.
+  const png = Buffer.from(
+    await page.evaluate(async () => {
+      const c = document.createElement("canvas");
+      c.width = 300;
+      c.height = 100;
+      const ctx = c.getContext("2d");
+      if (!ctx) throw new Error("no canvas");
+      ctx.strokeStyle = "#7c3aed";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(20, 70);
+      ctx.bezierCurveTo(80, 0, 160, 120, 280, 30);
+      ctx.stroke();
+      const b = await new Promise<Blob>((r) => c.toBlob((x) => r(x ?? new Blob()), "image/png"));
+      return Array.from(new Uint8Array(await b.arrayBuffer()));
+    }),
+  );
+  await page.getByLabel("Signature image").setInputFiles({
+    name: "signature.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(page.getByText("Transparent background found: used as it is.")).toBeVisible();
+  await page.getByRole("button", { name: "Place signature on page 1" }).click();
+  await expect(page.getByText("2 items placed")).toBeVisible();
+
+  const { name, bytes } = await downloaded(page, () =>
+    page.getByRole("button", { name: "Save signed PDF" }).click(),
+  );
+  expect(name).toBe("contract_signed.pdf");
+  const out = await PDFDocument.load(bytes);
+  expect(out.getPageCount()).toBe(1);
+  expect(bytes.length).toBeGreaterThan(2000);
 });
 
 test("Compress PDF: a photo-heavy PDF gets smaller and keeps its pages", async ({

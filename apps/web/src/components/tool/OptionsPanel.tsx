@@ -122,7 +122,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
             <span>Options</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
             {basicOptions.filter(shouldRenderOption).map((opt) => (
               <div key={opt.id} className="space-y-1.5">
                 <label
@@ -156,7 +156,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
           </button>
 
           {isOpen && (
-            <div className="p-4 pt-2 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/20">
+            <div className="p-4 pt-2 border-t border-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 bg-muted/20">
               {advancedOptions.filter(shouldRenderOption).map((opt) => (
                 <div key={opt.id} className="space-y-1.5">
                   <label

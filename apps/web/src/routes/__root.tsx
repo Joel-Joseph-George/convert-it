@@ -14,7 +14,7 @@ function RootComponent(): React.ReactElement {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary/20 selection:text-foreground">
       <TopBar />
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <main className="mx-auto w-full flex-1 max-w-shell px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 sm:py-12">
         <Outlet />
       </main>
       <Footer />

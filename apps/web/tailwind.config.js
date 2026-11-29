@@ -64,6 +64,8 @@ export default {
       maxWidth: {
         content: '720px',
         grid: '960px',
+        // Outer width of the header, page and footer on large monitors.
+        shell: '1600px',
       },
       spacing: {
         18: '4.5rem',

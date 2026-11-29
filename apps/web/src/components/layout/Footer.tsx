@@ -3,7 +3,7 @@ import * as React from 'react';
 export const Footer: React.FC = () => {
   return (
     <footer className="mt-auto w-full border-t border-border py-6">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 sm:px-6 text-xs text-muted-foreground">
+      <div className="mx-auto flex items-center justify-between max-w-shell px-4 sm:px-6 lg:px-8 2xl:px-12 text-xs text-muted-foreground">
         <div>
           <span>Made for personal use</span>
           <span className="mx-2 hidden sm:inline">•</span>

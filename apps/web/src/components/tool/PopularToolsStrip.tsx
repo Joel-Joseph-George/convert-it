@@ -25,14 +25,13 @@ export interface PopularToolsStripProps {
 
 function getPopularToolIcon(id: string): React.ComponentType<{ className?: string }> {
   switch (id) {
-    case 'merge-pdf':
     case 'pdf-to-word':
       return FileText;
     case 'image-compress':
       return Minimize2;
     case 'compress-pdf':
       return FileDown;
-    case 'organize-pdf':
+    case 'pdf-editor':
       return LayoutGrid;
     case 'sign-pdf':
       return PenLine;
@@ -45,7 +44,6 @@ function getPopularToolIcon(id: string): React.ComponentType<{ className?: strin
     case 'video-to-gif':
       return Video;
     case 'heic-to-jpg':
-    case 'images-to-pdf':
       return ImageIcon;
     default:
       return File;
@@ -67,7 +65,7 @@ export const PopularToolsStrip: React.FC<PopularToolsStripProps> = ({
         <span className="text-muted-foreground">Client-side • Instant</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
         {popularTools.map((tool) => {
           const Icon = getPopularToolIcon(tool.id);
           return (

@@ -224,7 +224,7 @@ export default function ChatPdfPage() {
     }
   }
   return (
-    <div className="mx-auto max-w-content space-y-6">
+    <div className="mx-auto max-w-content space-y-6 lg:max-w-4xl xl:max-w-6xl">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link
           to="/tools"

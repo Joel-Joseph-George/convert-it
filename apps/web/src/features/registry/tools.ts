@@ -621,126 +621,26 @@ export const TOOLS: ToolDefinition[] = [
   // PDF Tools (Browser)
   // ==========================================
   {
-    id: 'merge-pdf',
-    name: 'Merge PDF',
-    description: 'Combine multiple PDF documents into one single ordered PDF file.',
+    id: 'pdf-editor',
+    name: 'PDF Editor',
+    description:
+      'Merge PDFs and images, then reorder, rotate, delete or split pages. Save one PDF, just the pages you pick, or one PDF per page.',
     category: 'pdf',
-    keywords: ['pdf', 'merge', 'combine', 'join', 'documents', 'order'],
+    keywords: [
+      'pdf', 'editor', 'merge', 'combine', 'join', 'split', 'extract', 'rotate', 'delete',
+      'remove', 'pages', 'organize', 'reorder', 'rearrange', 'sort', 'move',
+      'images to pdf', 'jpg to pdf', 'png to pdf', 'photos to pdf',
+    ],
     popular: true,
     inputs: {
-      extensions: ['pdf'],
-      mimeTypes: ['application/pdf'],
-      multiple: true,
-      maxFiles: 20,
-    },
-    outputs: [{ value: 'pdf', label: 'PDF' }],
-    options: [],
-    engine: { kind: 'browser', id: 'pdf-engine' },
-    limits: { maxFileSizeMB: 100, maxFiles: 20 },
-  },
-  {
-    id: 'split-pdf',
-    name: 'Split PDF',
-    description: 'Split a PDF into separate single-page documents or custom page ranges.',
-    category: 'pdf',
-    keywords: ['pdf', 'split', 'extract', 'pages', 'divide'],
-    inputs: {
-      extensions: ['pdf'],
-      mimeTypes: ['application/pdf'],
-      multiple: false,
-      maxFiles: 1,
-    },
-    outputs: [{ value: 'pdf', label: 'PDF' }],
-    options: [
-      {
-        id: 'pageRange',
-        label: 'Pages to keep (e.g. 1-3, 5). "all" = one PDF per page',
-        type: 'text',
-        default: 'all',
-      },
-    ],
-    engine: { kind: 'browser', id: 'pdf-engine' },
-    limits: { maxFileSizeMB: 100, maxFiles: 1 },
-  },
-  {
-    id: 'rotate-pdf',
-    name: 'Rotate PDF',
-    description: 'Rotate all or selected pages in a PDF document by 90, 180, or 270 degrees.',
-    category: 'pdf',
-    keywords: ['pdf', 'rotate', 'orientation', 'upside down', 'landscape'],
-    inputs: {
-      extensions: ['pdf'],
-      mimeTypes: ['application/pdf'],
-      multiple: true,
-      maxFiles: 10,
-    },
-    outputs: [{ value: 'pdf', label: 'PDF' }],
-    options: [
-      {
-        id: 'angle',
-        label: 'Rotation angle',
-        type: 'select',
-        default: '90',
-        choices: [
-          { value: '90', label: '90° Clockwise' },
-          { value: '180', label: '180°' },
-          { value: '270', label: '270° (90° Counter-clockwise)' },
-        ],
-      },
-    ],
-    engine: { kind: 'browser', id: 'pdf-engine' },
-    limits: { maxFileSizeMB: 100, maxFiles: 10 },
-  },
-  {
-    id: 'remove-pdf-pages',
-    name: 'Remove PDF Pages',
-    description: 'Delete unwanted or blank pages from any PDF document.',
-    category: 'pdf',
-    keywords: ['pdf', 'remove', 'delete', 'pages', 'cut', 'filter'],
-    inputs: {
-      extensions: ['pdf'],
-      mimeTypes: ['application/pdf'],
-      multiple: false,
-      maxFiles: 1,
-    },
-    outputs: [{ value: 'pdf', label: 'PDF' }],
-    options: [
-      {
-        id: 'pagesToRemove',
-        label: 'Pages to remove (comma-separated, e.g. 2, 4)',
-        type: 'text',
-        default: '',
-      },
-    ],
-    engine: { kind: 'browser', id: 'pdf-engine' },
-    limits: { maxFileSizeMB: 100, maxFiles: 1 },
-  },
-  {
-    id: 'images-to-pdf',
-    name: 'Images to PDF',
-    description: 'Bundle multiple PNG, JPG, or WEBP photos into a single PDF document.',
-    category: 'pdf',
-    keywords: ['images', 'pdf', 'photos', 'album', 'scan', 'bundle', 'jpg to pdf', 'png to pdf'],
-    inputs: {
-      extensions: ['png', 'jpg', 'jpeg', 'webp'],
-      mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+      extensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+      mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
       multiple: true,
       maxFiles: 50,
     },
     outputs: [{ value: 'pdf', label: 'PDF' }],
-    options: [
-      {
-        id: 'fit',
-        label: 'Page fit',
-        type: 'select',
-        default: 'fit',
-        choices: [
-          { value: 'fit', label: 'Fit to standard A4' },
-          { value: 'original', label: 'Match image dimensions' },
-        ],
-      },
-    ],
-    engine: { kind: 'browser', id: 'pdf-engine' },
+    options: [],
+    engine: { kind: 'browser', id: 'pdf-editor' },
     limits: { maxFileSizeMB: 100, maxFiles: 50 },
   },
   {
@@ -793,19 +693,6 @@ export const TOOLS: ToolDefinition[] = [
     limits: { maxFileSizeMB: 50, maxFiles: 10 },
   },
 
-  {
-    id: 'organize-pdf',
-    name: 'Organize PDF pages',
-    description: 'Reorder, rotate and delete pages by dragging thumbnails, then save a new PDF.',
-    category: 'pdf',
-    keywords: ['organize', 'reorder', 'rearrange', 'sort', 'rotate', 'delete', 'pages', 'pdf', 'move'],
-    popular: true,
-    inputs: { extensions: ['pdf'], mimeTypes: ['application/pdf'], multiple: false },
-    outputs: [{ value: 'pdf', label: 'PDF' }],
-    options: [],
-    engine: { kind: 'browser', id: 'pdf-organize' },
-    limits: { maxFileSizeMB: 100, maxFiles: 1 },
-  },
   {
     id: 'compress-pdf',
     name: 'Compress PDF',
@@ -1077,12 +964,11 @@ export const KNOWN_ENGINE_IDS = new Set([
   'ffmpeg-audio',
   'ffmpeg-video',
   'sheetjs-data',
-  'pdf-engine',
   'pdf-render',
   'pdf-compress',
   'pdf-security',
   'pdf-ocr',
-  'pdf-organize',
+  'pdf-editor',
   'pdf-sign',
   'image-metadata',
   'bg-removal',
@@ -1092,6 +978,19 @@ export const KNOWN_ENGINE_IDS = new Set([
   'pdfplumber',
   'yt-dlp',
 ]);
+
+/**
+ * Tools that were folded into a combined tool. Their old URLs open the new tool
+ * (see #43), so bookmarks and shared links keep working.
+ */
+export const TOOL_REDIRECTS: Readonly<Record<string, string>> = {
+  'merge-pdf': 'pdf-editor',
+  'split-pdf': 'pdf-editor',
+  'rotate-pdf': 'pdf-editor',
+  'remove-pdf-pages': 'pdf-editor',
+  'organize-pdf': 'pdf-editor',
+  'images-to-pdf': 'pdf-editor',
+};
 
 export function getToolById(id: string): ToolDefinition | undefined {
   return TOOLS.find((tool) => tool.id === id);

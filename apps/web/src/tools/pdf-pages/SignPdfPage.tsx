@@ -9,11 +9,12 @@ import {
   Loader2,
   PenLine,
   Type,
+  Upload,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropZone } from "@/components/tool/DropZone";
-import { downloadBlob } from "@/tools/image-editor/render";
+import { decodeImage, downloadBlob } from "@/tools/image-editor/render";
 import { cn } from "@/lib/utils";
 import type { FractionRect } from "@/features/engines/pdfGeometry";
 import {
@@ -31,6 +32,7 @@ import {
   trimCanvas,
   type StampImage,
 } from "./stampImages";
+import { cleanupSignature } from "./signatureCleanup";
 import { ErrorBanner, ToolPageHeader } from "./ToolPageHeader";
 
 const MAX_FILE_MB = 100;
@@ -46,7 +48,33 @@ interface PlacedStamp extends StampImage {
   rect: FractionRect;
 }
 
-type Mode = "draw" | "type";
+type Mode = "draw" | "type" | "upload";
+
+/** Signatures don't need more pixels than this; it keeps cleanup instant on phone photos. */
+const MAX_UPLOAD_SIDE = 1600;
+const MAX_UPLOAD_MB = 25;
+/** Light checkerboard, so dark and transparent ink both show in either theme. */
+const CHECKERBOARD: React.CSSProperties = {
+  background: "repeating-conic-gradient(#e5e7eb 0% 25%, #ffffff 0% 50%) 50% / 16px 16px",
+};
+
+interface UploadedSignature {
+  canvas: HTMLCanvasElement;
+  url: string;
+  keptTransparency: boolean;
+}
+
+/** Decode an image (HEIC and phone rotation included) at most MAX_UPLOAD_SIDE on its long side. */
+async function loadSignatureImage(file: File): Promise<HTMLCanvasElement> {
+  const full = await decodeImage(file);
+  const scale = Math.min(1, MAX_UPLOAD_SIDE / Math.max(full.width, full.height));
+  if (scale === 1) return full;
+  const out = document.createElement("canvas");
+  out.width = Math.round(full.width * scale);
+  out.height = Math.round(full.height * scale);
+  out.getContext("2d")?.drawImage(full, 0, 0, out.width, out.height);
+  return out;
+}
 
 let nextStampId = 1;
 
@@ -67,6 +95,13 @@ export default function SignPdfPage(): React.ReactElement {
   const [typedName, setTypedName] = React.useState("");
   const [text, setText] = React.useState("");
   const [hasInk, setHasInk] = React.useState(false);
+  const [uploadSource, setUploadSource] = React.useState<HTMLCanvasElement | null>(null);
+  const [uploadInk, setUploadInk] = React.useState<string | null>(null);
+  const [cleanup, setCleanup] = React.useState(50);
+  const [uploaded, setUploaded] = React.useState<UploadedSignature | null>(null);
+  const [uploadBusy, setUploadBusy] = React.useState(false);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const uploadInputRef = React.useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -101,6 +136,63 @@ export default function SignPdfPage(): React.ReactElement {
       cancelled = true;
     };
   }, [pdf, pageIndex]);
+
+  // Clean up the uploaded signature whenever the image, cleanup level or ink changes.
+  React.useEffect(() => {
+    if (!uploadSource) {
+      setUploaded(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const ctx = uploadSource.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return;
+      const { width, height } = uploadSource;
+      const result = cleanupSignature(
+        { data: ctx.getImageData(0, 0, width, height).data, width, height },
+        { cleanup, ink: uploadInk },
+      );
+      if (!result) {
+        setUploaded(null);
+        setUploadError(
+          "No signature found in this image. Lower the cleanup, or use a closer photo with dark ink.",
+        );
+        return;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = result.image.width;
+      canvas.height = result.image.height;
+      const out = canvas.getContext("2d");
+      if (out) {
+        const pixels = out.createImageData(result.image.width, result.image.height);
+        pixels.data.set(result.image.data);
+        out.putImageData(pixels, 0, 0);
+      }
+      setUploadError(null);
+      setUploaded({
+        canvas,
+        url: canvas.toDataURL("image/png"),
+        keptTransparency: result.keptTransparency,
+      });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [uploadSource, cleanup, uploadInk]);
+
+  const chooseSignatureImage = async (next: File | undefined): Promise<void> => {
+    if (!next) return;
+    setUploadError(null);
+    if (next.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setUploadError(`That image is larger than ${MAX_UPLOAD_MB} MB.`);
+      return;
+    }
+    setUploadBusy(true);
+    try {
+      setUploadSource(await loadSignatureImage(next));
+    } catch {
+      setUploadError("This file is not an image your browser can open.");
+    } finally {
+      setUploadBusy(false);
+    }
+  };
 
   const open = async (next: File): Promise<void> => {
     setError(null);
@@ -162,6 +254,9 @@ export default function SignPdfPage(): React.ReactElement {
       const trimmed = canvas ? trimCanvas(canvas) : null;
       if (!trimmed) return setError("Draw your signature first.");
       place(await canvasToStamp(trimmed), 0.3);
+    } else if (mode === "upload") {
+      if (!uploaded) return setError("Choose an image of your signature first.");
+      place(await canvasToStamp(uploaded.canvas), 0.3);
     } else {
       const image = await textToStamp(typedName, {
         signature: true,
@@ -316,7 +411,7 @@ export default function SignPdfPage(): React.ReactElement {
           />
         )
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
           <section className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
@@ -428,11 +523,12 @@ export default function SignPdfPage(): React.ReactElement {
 
           <aside className="space-y-4">
             <Panel title="Signature">
-              <div className="grid grid-cols-2 rounded-btn bg-muted p-0.5 text-xs font-medium">
+              <div className="grid grid-cols-3 rounded-btn bg-muted p-0.5 text-xs font-medium">
                 {(
                   [
                     ["draw", "Draw", PenLine],
                     ["type", "Type", Type],
+                    ["upload", "Upload", Upload],
                   ] as const
                 ).map(([value, label, Icon]) => (
                   <button
@@ -457,6 +553,85 @@ export default function SignPdfPage(): React.ReactElement {
               </div>
               {mode === "draw" ? (
                 <SignaturePad ref={padRef} color={ink} onChange={setHasInk} />
+              ) : mode === "upload" ? (
+                <div className="space-y-2">
+                  <input
+                    ref={uploadInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,.heic,.heif"
+                    className="sr-only"
+                    aria-label="Signature image"
+                    onChange={(e) => {
+                      void chooseSignatureImage(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      void chooseSignatureImage(e.dataTransfer.files[0]);
+                    }}
+                    className="flex min-h-[96px] items-center justify-center rounded-btn border border-dashed border-border p-2"
+                    style={uploaded ? CHECKERBOARD : undefined}
+                  >
+                    {uploadBusy ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    ) : uploaded ? (
+                      <img
+                        src={uploaded.url}
+                        alt="Signature preview"
+                        className="max-h-28 max-w-full object-contain"
+                      />
+                    ) : (
+                      <p className="px-2 text-center text-xs text-muted-foreground">
+                        A photo or scan of your signature on paper, or a PNG with a
+                        transparent background.
+                      </p>
+                    )}
+                  </div>
+                  {uploadError && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {uploadError}
+                    </p>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => uploadInputRef.current?.click()}
+                  >
+                    <Upload className="mr-1.5 h-3.5 w-3.5" />
+                    {uploadSource ? "Choose another image" : "Choose image"}
+                  </Button>
+                  {uploaded?.keptTransparency ? (
+                    <p className="text-xs text-muted-foreground">
+                      Transparent background found: used as it is.
+                    </p>
+                  ) : (
+                    uploadSource && (
+                      <label className="block space-y-1 text-xs text-muted-foreground">
+                        <span className="flex justify-between">
+                          <span>Cleanup</span>
+                          <span className="font-mono">{cleanup}</span>
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={cleanup}
+                          onChange={(e) => setCleanup(Number(e.target.value))}
+                          aria-label="Background cleanup"
+                          className="w-full accent-[var(--primary)]"
+                        />
+                        <span className="block">
+                          Raise it if shadows or marks remain; lower it if thin
+                          strokes fade.
+                        </span>
+                      </label>
+                    )
+                  )}
+                </div>
               ) : (
                 <div className="space-y-2">
                   <input
@@ -476,26 +651,47 @@ export default function SignPdfPage(): React.ReactElement {
               )}
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">Ink</span>
-                {INKS.map((option) => (
+                {mode === "upload" && (
                   <button
-                    key={option.value}
                     type="button"
-                    aria-label={`${option.label} ink`}
-                    aria-pressed={ink === option.value}
-                    onClick={() => setInk(option.value)}
+                    aria-label="Original ink colour"
+                    title="Original colour"
+                    aria-pressed={uploadInk === null}
+                    onClick={() => setUploadInk(null)}
                     className={cn(
                       "h-6 w-6 rounded-full border-2 ring-1 ring-border",
-                      ink === option.value ? "border-primary" : "border-card",
+                      uploadInk === null ? "border-primary" : "border-card",
                     )}
-                    style={{ backgroundColor: option.value }}
+                    style={{ background: "conic-gradient(#111827, #1d4ed8, #7c3aed, #111827)" }}
                   />
-                ))}
+                )}
+                {INKS.map((option) => {
+                  const active = mode === "upload" ? uploadInk === option.value : ink === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-label={`${option.label} ink`}
+                      aria-pressed={active}
+                      onClick={() =>
+                        mode === "upload" ? setUploadInk(option.value) : setInk(option.value)
+                      }
+                      className={cn(
+                        "h-6 w-6 rounded-full border-2 ring-1 ring-border",
+                        active ? "border-primary" : "border-card",
+                      )}
+                      style={{ backgroundColor: option.value }}
+                    />
+                  );
+                })}
               </div>
               <Button
                 size="sm"
                 className="w-full"
                 onClick={() => void addSignature()}
-                disabled={mode === "draw" ? !hasInk : !typedName.trim()}
+                disabled={
+                  mode === "draw" ? !hasInk : mode === "upload" ? !uploaded : !typedName.trim()
+                }
               >
                 Place signature on page {pageIndex + 1}
               </Button>

@@ -25,7 +25,7 @@ describe('Tool Registry Validation', () => {
     const popularIds = popular.map((t) => t.id);
 
     const expectedPopular = [
-      'merge-pdf',
+      'pdf-editor',
       'pdf-to-word',
       'image-compress',
       'audio-convert',
