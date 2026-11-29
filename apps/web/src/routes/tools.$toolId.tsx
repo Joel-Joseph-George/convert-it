@@ -145,7 +145,7 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
   const isConverting = toolItems.some((i) => i.status === 'converting');
 
   return (
-    <div className="mx-auto max-w-content space-y-6">
+    <div className="mx-auto max-w-content space-y-6 lg:max-w-6xl 2xl:max-w-7xl">
       {/* Breadcrumb & Navigation */}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link
@@ -171,7 +171,7 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
           <EngineBadge engine={tool.engine.kind} badge={tool.badge} />
         </div>
 
-        <p className="text-sm text-muted-foreground">{tool.description}</p>
+        <p className="max-w-3xl text-sm text-muted-foreground">{tool.description}</p>
 
         {tool.notes && (
           <div className="rounded-btn border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
@@ -208,91 +208,100 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
         />
       )}
 
-      {/* DropZone */}
-      <DropZone
-        onFilesAdded={handleFilesAdded}
-        acceptedExtensions={tool.inputs.extensions}
-        maxFileSizeMB={effectiveMaxFileSizeMB}
-        multiple={tool.inputs.multiple}
-        compact={toolItems.length > 0}
-        categoryName={tool.category}
-      />
+      {/* Files on the left, settings on the right on wide screens; stacked otherwise. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="min-w-0 space-y-6">
+          {/* DropZone */}
+          <DropZone
+            onFilesAdded={handleFilesAdded}
+            acceptedExtensions={tool.inputs.extensions}
+            maxFileSizeMB={effectiveMaxFileSizeMB}
+            multiple={tool.inputs.multiple}
+            compact={toolItems.length > 0}
+            categoryName={tool.category}
+          />
 
-      {/* Data Preview Table for Tabular Data Tools */}
-      {tool.id === 'remove-metadata' && toolItems.length > 0 && (
-        <MetadataPreview files={toolItems.map((item) => item.file)} />
-      )}
+          {/* Data Preview Table for Tabular Data Tools */}
+          {tool.id === 'remove-metadata' && toolItems.length > 0 && (
+            <MetadataPreview files={toolItems.map((item) => item.file)} />
+          )}
 
-      {tool.category === 'data' && toolItems.length > 0 && (
-        <DataPreviewTable file={toolItems[0]?.file} />
-      )}
+          {tool.category === 'data' && toolItems.length > 0 && (
+            <DataPreviewTable file={toolItems[0]?.file} />
+          )}
 
-      {/* File Queue */}
-      <FileQueue
-        items={toolItems}
-        onRemoveItem={(id) => removeItem(tool.id, id)}
-        onClearQueue={() => clearQueue(tool.id)}
-        onRetryItem={(id) => retryItem(tool.id, id)}
-        onDownloadAllZip={() => downloadAllZip(tool.id)}
-      />
+          {/* File Queue */}
+          <FileQueue
+            items={toolItems}
+            onRemoveItem={(id) => removeItem(tool.id, id)}
+            onClearQueue={() => clearQueue(tool.id)}
+            onRetryItem={(id) => retryItem(tool.id, id)}
+            onDownloadAllZip={() => downloadAllZip(tool.id)}
+          />
 
-      {/* Target Format Selector */}
-      <FormatPills
-        outputs={tool.outputs}
-        selectedFormat={currentFormat}
-        onSelectFormat={changeFormat}
-      />
-
-      {/* Tool Options */}
-      {tool.options.length > 0 && (
-        <OptionsPanel
-          options={tool.options}
-          values={currentOptions}
-          onChange={(optId, val) => setOption(tool.id, optId, val)}
-        />
-      )}
-
-      <ChainEditor first={first} tail={tail} onChange={(steps) => setTail(tool.id, steps)} />
-      <ConversionLibrary
-        key={toolId}
-        first={first} busy={isConverting} storageError={storageError}
-        apply={preset => {
-          changeFormat(preset.format);
-          for (const [id, value] of Object.entries({ ...defaultStep(tool).options, ...preset.options })) {
-            setOption(tool.id, id, value);
-          }
-        }}
-        replay={async (steps, files) => {
-          // Queue the run (with its chain and settings) on its own tool, show
-          // that page, then convert there so progress and cancel are visible.
-          const run = prepareReplay(steps, files);
-          if (run.toolId !== toolId) {
-            await navigate({ to: '/tools/$toolId', params: { toolId: run.toolId } });
-          }
-          await startConversion(run.toolId, { ids: run.ids, record: false });
-        }}
-      />
-
-      {/* Main Convert Action Button */}
-      {toolItems.length > 0 && (
-        <div className="pt-2">
-          <Button
-            size="lg"
-            onClick={handleConvert}
-            disabled={!hasPendingItems || isConverting || isToolUnavailable}
-            className="w-full h-11 text-sm font-medium gap-2 shadow-none"
-          >
-            <Play className="h-4 w-4 fill-current" />
-            <span>
-              {isConverting
-                ? 'Processing queue...'
-                : hasPendingItems
-                ? 'Convert remaining files'
-                : 'All files converted'}
-            </span>
-          </Button>
         </div>
-      )}
+
+        <aside aria-label="Conversion settings" className="min-w-0 space-y-6">
+          {/* Target Format Selector */}
+          <FormatPills
+            outputs={tool.outputs}
+            selectedFormat={currentFormat}
+            onSelectFormat={changeFormat}
+          />
+
+          {/* Tool Options */}
+          {tool.options.length > 0 && (
+            <OptionsPanel
+              options={tool.options}
+              values={currentOptions}
+              onChange={(optId, val) => setOption(tool.id, optId, val)}
+            />
+          )}
+
+          <ChainEditor first={first} tail={tail} onChange={(steps) => setTail(tool.id, steps)} />
+          <ConversionLibrary
+            key={toolId}
+            first={first} busy={isConverting} storageError={storageError}
+            apply={preset => {
+              changeFormat(preset.format);
+              for (const [id, value] of Object.entries({ ...defaultStep(tool).options, ...preset.options })) {
+                setOption(tool.id, id, value);
+              }
+            }}
+            replay={async (steps, files) => {
+              // Queue the run (with its chain and settings) on its own tool, show
+              // that page, then convert there so progress and cancel are visible.
+              const run = prepareReplay(steps, files);
+              if (run.toolId !== toolId) {
+                await navigate({ to: '/tools/$toolId', params: { toolId: run.toolId } });
+              }
+              await startConversion(run.toolId, { ids: run.ids, record: false });
+            }}
+          />
+
+          {/* Main Convert Action Button */}
+          {toolItems.length > 0 && (
+            <div className="pt-2">
+              <Button
+                size="lg"
+                onClick={handleConvert}
+                disabled={!hasPendingItems || isConverting || isToolUnavailable}
+                className="w-full h-11 text-sm font-medium gap-2 shadow-none"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                <span>
+                  {isConverting
+                    ? 'Processing queue...'
+                    : hasPendingItems
+                    ? 'Convert remaining files'
+                    : 'All files converted'}
+                </span>
+              </Button>
+            </div>
+          )}
+
+        </aside>
+      </div>
 
       {/* Footer Engine / Sandbox Status Strip */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-border pt-4 text-[11px] font-mono text-muted-foreground">

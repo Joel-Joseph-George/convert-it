@@ -41,7 +41,7 @@ export default function YouTubePage(): React.ReactElement {
   const youtubeEnabled = limits ? limits.youtubeEnabled : true;
 
   return (
-    <div className="mx-auto max-w-content space-y-6">
+    <div className="mx-auto max-w-content space-y-6 lg:max-w-3xl">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link
           to="/tools"

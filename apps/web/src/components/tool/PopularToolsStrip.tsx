@@ -67,7 +67,7 @@ export const PopularToolsStrip: React.FC<PopularToolsStripProps> = ({
         <span className="text-muted-foreground">Client-side • Instant</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
         {popularTools.map((tool) => {
           const Icon = getPopularToolIcon(tool.id);
           return (

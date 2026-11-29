@@ -262,7 +262,7 @@ export default function OrganizePdfPage(): React.ReactElement {
               Every page was deleted. Press Reset to bring them back.
             </p>
           ) : (
-            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
               {pages.map((page, index) => {
                 const thumb = thumbs[page.source];
                 const sideways = page.rotation % 180 !== 0;

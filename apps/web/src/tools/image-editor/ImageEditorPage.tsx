@@ -311,7 +311,7 @@ export default function ImageEditorPage(): React.ReactElement {
           </div>
         )
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
           {/* Stage */}
           <section className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

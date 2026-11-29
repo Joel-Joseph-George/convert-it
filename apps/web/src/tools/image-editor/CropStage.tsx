@@ -23,7 +23,8 @@ export interface CropStageProps {
   className?: string;
 }
 
-const MAX_STAGE_HEIGHT = 560;
+// The viewport height also caps the stage, so this only matters on very tall screens.
+const MAX_STAGE_HEIGHT = 820;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.min(Math.max(v, min), max);
