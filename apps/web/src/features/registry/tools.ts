@@ -225,7 +225,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'remove-background',
     name: 'Remove background',
-    description: 'Cut people out of photos: make the background transparent, white or black. Runs in your browser.',
+    description: 'Cut people out of photos with clean edges around hair: make the background transparent, white or black. Runs in your browser.',
     category: 'image',
     keywords: ['background', 'remove', 'transparent', 'cutout', 'portrait', 'person', 'selfie', 'bg', 'erase'],
     popular: true,
@@ -254,7 +254,7 @@ export const TOOLS: ToolDefinition[] = [
       },
     ],
     notes:
-      'Made for photos of people (portraits, selfies, ID photos); it does not cut out objects or products. The first run loads a 26 MB model from this site, then it is cached. JPG has no transparency, so it gets a white background.',
+      'Made for photos of people (portraits, selfies, ID photos); objects and products may not cut out cleanly. The first run loads a 44–176 MB model from this site (smaller on most devices), then it is cached. JPG has no transparency, so it gets a white background.',
     engine: { kind: 'browser', id: 'bg-removal' },
     limits: { maxFileSizeMB: 25, maxFiles: 10 },
   },

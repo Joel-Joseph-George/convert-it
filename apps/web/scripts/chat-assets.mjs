@@ -1,5 +1,8 @@
 // Prepare same-origin assets before dev/build. No model host is contacted by the browser.
-import { mkdir, access, writeFile, rename, copyFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { mkdir, access, rename, copyFile, rm } from "node:fs/promises";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import {
   BG_MODEL_ID,
@@ -41,11 +44,17 @@ async function fetchModel(outDir, id, revision, files) {
       continue;
     await mkdir(path.dirname(target), { recursive: true });
     const url = `https://huggingface.co/${id}/resolve/${revision}/${name}`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(180_000) });
-    if (!res.ok)
+    // Large models (hundreds of MB) stream to disk with a generous timeout.
+    const res = await fetch(url, { signal: AbortSignal.timeout(1_200_000) });
+    if (!res.ok || !res.body)
       throw new Error(`Model asset ${name} returned HTTP ${res.status}`);
     const temp = target + "." + process.pid + ".tmp";
-    await writeFile(temp, new Uint8Array(await res.arrayBuffer()));
+    try {
+      await pipeline(Readable.fromWeb(res.body), createWriteStream(temp));
+    } catch (error) {
+      await rm(temp, { force: true });
+      throw error;
+    }
     await rename(temp, target);
   }
 }
@@ -59,12 +68,15 @@ await fetchModel(modelsOut, MODEL_ID, MODEL_REVISION, [
   "onnx/model_quantized.onnx",
 ]);
 
-// Background removal model (Remove background tool).
+// Background removal model (Remove background, passport backgrounds). The worker
+// loads fp16 on WebGPU with shader-f16, fp32 on other GPUs and the 8-bit model on
+// the CPU, so a browser downloads only one of them.
 const bgOut = publicDir(paths.bgModels);
 pruneSiblings(bgOut);
 await fetchModel(bgOut, BG_MODEL_ID, BG_MODEL_REVISION, [
   "config.json",
   "preprocessor_config.json",
-  // The worker loads the full-precision model (dtype fp32).
   "onnx/model.onnx",
+  "onnx/model_fp16.onnx",
+  "onnx/model_quantized.onnx",
 ]);

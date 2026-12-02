@@ -46,6 +46,7 @@ The home page leads with a photo editor (`/tools/image-editor`). Drop a photo on
 | **Crop** | Drag handles or arrow keys. Presets: Free, 1:1, 4:5, 3:2, 16:9, 9:16. |
 | **Social sizes** | Exact sizes for Instagram posts and stories, X/Twitter, Facebook, LinkedIn, YouTube thumbnails, banners and profile pictures. |
 | **Passport photos** | India, US, UK, Schengen/EU, Canada and Australia sizes, with a face-guide oval sized to each country's head-height rule. Output at exact pixel size for 300 DPI. |
+| **Passport background** | Replace the photo's background with white, off-white, light grey, light blue or any colour. Defaults to the colour each country asks for. The person is cut out in the browser (ORMBG). |
 | **Print sheet** | Tiles as many passport copies as fit on a 6×4 in sheet, with cut lines. |
 | **Rotate / flip / resize** | 90° rotation, horizontal and vertical flip, resize by pixels or percentage. |
 | **Export** | JPG, PNG or WebP with a quality slider and a live size estimate. An optional **max file size (KB)** finds the highest quality that fits. |
@@ -151,7 +152,7 @@ The directory contains **35 tools**. The home page leads with the Image Editor; 
 | **Image** | Compress Image | PNG, JPG, WEBP | JPG, WebP, PNG at Low / Balanced / High, or under a target size in KB; never larger than the original | In your browser (Canvas) |
 | **Image** | SVG to PNG | SVG | PNG, WebP (1×, 2×, 4×) | In your browser (Canvas) |
 | **Image** | Resize Image | Image file | Resized image | In your browser (Canvas) |
-| **Image** | Remove Background | Photos of people (JPG, PNG, WebP) | PNG/WebP with transparency, or a white/black background | In your browser (MODNet via ONNX) |
+| **Image** | Remove Background | Photos of people (JPG, PNG, WebP) | PNG/WebP with transparency, or a white/black background | In your browser (ORMBG via ONNX) |
 | **Image** | Remove Photo Metadata | JPG, PNG, WebP | Same format without EXIF/GPS/XMP, pixels untouched | In your browser |
 | **PDF** | PDF Editor | PDFs and JPG, PNG, WebP images | One PDF, only the selected pages, or one PDF per page (ZIP). Merge files, reorder (drag and drop), rotate one, selected or all pages, delete pages. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links open it | In your browser (pdf.js + pdf-lib) |
 | **PDF** | PDF to Text | Selectable PDF text | TXT | In your browser (pdfjs-dist) |

@@ -1,5 +1,5 @@
 import { BrowserEngine, ConvertResult, EngineError } from "./types";
-import type { BgReply, BgRequest } from "../../workers/bgRemoval.worker";
+import { removeBackground } from "./bgRemovalClient";
 
 /** Engines for Remove photo metadata and Remove background. */
 
@@ -43,53 +43,6 @@ export const imageMetadataEngine: BrowserEngine = {
     return results;
   },
 };
-
-let worker: Worker | undefined;
-let nextId = 1;
-
-function removeBackgroundInWorker(
-  image: Blob,
-  signal?: AbortSignal,
-): Promise<{ width: number; height: number; rgba: Uint8ClampedArray }> {
-  worker ??= new Worker(
-    new URL("../../workers/bgRemoval.worker.ts", import.meta.url),
-    {
-      type: "module",
-    },
-  );
-  const w = worker;
-  const id = nextId++;
-  return new Promise((resolve, reject) => {
-    const cleanup = () => {
-      w.removeEventListener("message", onMessage);
-      signal?.removeEventListener("abort", onAbort);
-    };
-    const onAbort = () => {
-      cleanup();
-      // Stop the model mid-run; the next call starts a fresh worker.
-      w.terminate();
-      if (worker === w) worker = undefined;
-      reject(new EngineError("CONVERSION_CANCELLED", "Cancelled."));
-    };
-    const onMessage = ({ data }: MessageEvent<BgReply>) => {
-      if (data.id !== id || "progress" in data) return;
-      cleanup();
-      if ("error" in data) {
-        reject(
-          new EngineError(
-            "CONVERSION_FAILED",
-            `Background removal failed: ${data.error}`,
-          ),
-        );
-      } else {
-        resolve(data);
-      }
-    };
-    w.addEventListener("message", onMessage);
-    signal?.addEventListener("abort", onAbort, { once: true });
-    w.postMessage({ id, image } satisfies BgRequest);
-  });
-}
 
 /**
  * Below this, the model found no subject (e.g. a photo without a person): the
@@ -175,10 +128,9 @@ export const bgRemovalEngine: BrowserEngine = {
       if (ctx.signal?.aborted)
         throw new EngineError("CONVERSION_CANCELLED", "Cancelled.");
       ctx.onProgress(Math.round(((i + 0.1) / files.length) * 100));
-      const { width, height, rgba } = await removeBackgroundInWorker(
-        file,
-        ctx.signal,
-      );
+      const { width, height, rgba } = await removeBackground(file, {
+        signal: ctx.signal,
+      });
       if (largestSubjectShare(rgba, width, height) < MIN_SUBJECT_SHARE) {
         throw new EngineError(
           "NO_SUBJECT",

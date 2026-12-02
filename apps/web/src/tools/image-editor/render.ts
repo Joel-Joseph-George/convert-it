@@ -270,3 +270,22 @@ export function centeredCrop(w: number, h: number, ratio: number | null): CropRe
   }
   return { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch };
 }
+
+/** Canvas from a background-removal result (RGBA with a transparent background). */
+export function cutoutToCanvas(cutout: { width: number; height: number; rgba: Uint8ClampedArray }): HTMLCanvasElement {
+  const canvas = makeCanvas(cutout.width, cutout.height);
+  const pixels = new Uint8ClampedArray(cutout.rgba.length);
+  pixels.set(cutout.rgba);
+  ctx2d(canvas).putImageData(new ImageData(pixels, cutout.width, cutout.height), 0, 0);
+  return canvas;
+}
+
+/** Draw a cut-out subject over a solid colour. */
+export function composeOnBackground(cutout: HTMLCanvasElement, color: string): HTMLCanvasElement {
+  const canvas = makeCanvas(cutout.width, cutout.height);
+  const ctx = ctx2d(canvas);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(cutout, 0, 0);
+  return canvas;
+}

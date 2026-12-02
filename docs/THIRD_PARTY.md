@@ -42,7 +42,7 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `@neslinesli93/qpdf-wasm` | `0.3.1` | ISC (package), Apache-2.0 (qpdf 12) | Protect / Unlock PDF (AES-256 encryption) |
 | `exifr` | `7.1.3` | MIT | Reads EXIF/GPS for the metadata preview |
 | `@fontsource/dancing-script` | `5.3.0` | OFL-1.1 | Handwriting font for typed signatures |
-| Xenova/modnet | `fa2fa54` | Apache-2.0 | Self-hosted portrait matting ONNX model for Remove background. [Model card](https://huggingface.co/Xenova/modnet) |
+| onnx-community/ormbg-ONNX | `034e2d8` | Apache-2.0 | Self-hosted background removal ONNX model (ISNet trained on people) for Remove background and passport backgrounds. [Model card](https://huggingface.co/onnx-community/ormbg-ONNX) |
 
 ### Development Dependencies
 

@@ -12,9 +12,9 @@ const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MODEL_ID = "Xenova/all-MiniLM-L6-v2";
 export const MODEL_REVISION = "751bff37182d3f1213fa05d7196b954e230abad9";
 
-// Background removal (portrait matting), Apache-2.0.
-export const BG_MODEL_ID = "Xenova/modnet";
-export const BG_MODEL_REVISION = "fa2fa546052fba4c08921230a26cc69a333fca12";
+// Background removal (ORMBG: ISNet trained on people, 1024 px input), Apache-2.0.
+export const BG_MODEL_ID = "onnx-community/ormbg-ONNX";
+export const BG_MODEL_REVISION = "034e2d884afbab897e10e78fc5bb566b29533fd6";
 
 /**
  * Directory of an installed package (workspace or repo-root node_modules).

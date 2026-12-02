@@ -537,6 +537,62 @@ test("Remove background: produces a same-size PNG with transparency", async ({
   expect(transparent).toBeLessThan(0.98);
 });
 
+test("Passport photo: replacing the background paints it white", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto("/tools/image-editor");
+  const base64 = await page.evaluate(async () => {
+    // Head and shoulders on a saturated blue backdrop.
+    const canvas = document.createElement("canvas");
+    canvas.width = 600;
+    canvas.height = 800;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.fillStyle = "#2f6fd0";
+    ctx.fillRect(0, 0, 600, 800);
+    ctx.fillStyle = "#e8b98f";
+    ctx.beginPath();
+    ctx.ellipse(300, 320, 110, 140, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#333a56";
+    ctx.beginPath();
+    ctx.ellipse(300, 840, 270, 330, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const data = canvas.toDataURL("image/png");
+    return data.slice(data.indexOf(",") + 1);
+  });
+  await page.locator("input[type=file]").first().setInputFiles({
+    name: "portrait.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(base64, "base64"),
+  });
+  await page.getByRole("button", { name: "Passport", exact: true }).click();
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  await expect(page.getByText("Removing the background…")).toBeVisible();
+  await expect(page.getByText("Removing the background…")).toBeHidden({
+    timeout: 90_000,
+  });
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download JPG/ }).click();
+  const file = await download;
+  const path = await file.path();
+  const bytes = await (await import("node:fs/promises")).readFile(path);
+  const [corner, face] = await page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)]));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    ctx.drawImage(bitmap, 0, 0);
+    const at = (x: number, y: number) =>
+      Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+    return [at(8, 8), at(bitmap.width / 2, bitmap.height * 0.4)];
+  }, Array.from(bytes));
+  // The blue backdrop is now white; the face keeps its colour.
+  expect(Math.min(...corner)).toBeGreaterThan(235);
+  expect(face[2]).toBeLessThan(200);
+});
+
 test("Remove background: a photo with no person gets a clear message", async ({
   page,
 }) => {
