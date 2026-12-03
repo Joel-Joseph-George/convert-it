@@ -44,6 +44,14 @@ export interface ToolDefinition {
     kind: EngineKind;
     id: string;
   };
+  /**
+   * Old formats the browser engine can't read (e.g. Word 97 .doc). Files with
+   * these extensions are sent to the server instead; everything else stays on
+   * the device. The tool still counts as a browser tool.
+   */
+  serverFallback?: {
+    extensions: string[];
+  };
   limits: {
     maxFileSizeMB: number;
     maxFiles?: number;

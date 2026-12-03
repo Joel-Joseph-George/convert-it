@@ -9,7 +9,8 @@ import { DropZone } from '@/components/tool/DropZone';
 import { FormatPills } from '@/components/tool/FormatPills';
 import { OptionsPanel } from '@/components/tool/OptionsPanel';
 import { ChainEditor, ConversionLibrary } from '@/components/tool/ConversionWorkflow';
-import { defaultStep, nextTools, type Step } from '@/features/workflows/conversion';
+import { defaultStep, needsServerFallback, nextTools, type Step } from '@/features/workflows/conversion';
+import { ServerFallbackNotice } from '@/components/tool/ServerFallbackNotice';
 import { FileQueue } from '@/components/tool/FileQueue';
 import { DataPreviewTable } from '@/components/tool/DataPreviewTable';
 import { MetadataPreview } from '@/components/tool/MetadataPreview';
@@ -90,10 +91,18 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
   }, [limits?.maxUploadMB, setServerMaxUploadMB]);
 
   const isServerTool = tool?.engine.kind === 'server';
+  // Old formats (.doc, .ppt) in the queue go to the server even though the tool is a browser tool.
+  const fallbackFiles = tool ? toolItems.filter((item) => needsServerFallback(tool, item.file)) : [];
+  const usesFallback = fallbackFiles.some((item) => item.status !== 'done');
+  // The whole run goes to the server (privacy line, footer)…
   const usesServer = isServerTool || tail.some(step => getToolById(step.toolId)?.engine.kind === 'server');
+  // …or at least one file does (server wake-up and offline banners).
+  const needsServer = usesServer || usesFallback;
+  const serverRefuses = (id: string) => limits?.serverTools?.[id] === false;
   const isToolUnavailable =
-    limits?.serverTools !== undefined &&
-    [toolId, ...tail.map(step => step.toolId)].some(id => limits.serverTools?.[id] === false);
+    (isServerTool && serverRefuses(toolId)) ||
+    tail.some(step => getToolById(step.toolId)?.engine.kind === 'server' && serverRefuses(step.toolId));
+  const fallbackExtensions = [...new Set(fallbackFiles.map((item) => item.file.name.split('.').pop()?.toLowerCase() ?? ''))];
 
   const effectiveMaxFileSizeMB =
     (isServerTool && limits?.maxUploadMB
@@ -193,10 +202,10 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
       </div>
 
       {/* Server wake up banner */}
-      {usesServer && isWakingUp && <ServerWakeBanner />}
+      {needsServer && isWakingUp && <ServerWakeBanner />}
 
       {/* Server offline error */}
-      {usesServer && serverError && (
+      {needsServer && serverError && (
         <ErrorAlert
           error={{
             code: 'SERVER_OFFLINE',
@@ -230,6 +239,14 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
             categoryName={tool.category}
           />
 
+          {fallbackFiles.length > 0 && (
+            <ServerFallbackNotice
+              extensions={fallbackExtensions}
+              localExtensions={tool.inputs.extensions.filter((ext) => !tool.serverFallback?.extensions.includes(ext))}
+              unavailable={serverRefuses(tool.id)}
+            />
+          )}
+
           {/* Data Preview Table for Tabular Data Tools */}
           {tool.id === 'remove-metadata' && toolItems.length > 0 && (
             <MetadataPreview files={toolItems.map((item) => item.file)} />
@@ -246,6 +263,7 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
             onClearQueue={() => clearQueue(tool.id)}
             onRetryItem={(id) => retryItem(tool.id, id)}
             onDownloadAllZip={() => downloadAllZip(tool.id)}
+            isServerItem={(item) => needsServerFallback(tool, item.file)}
           />
 
         </div>

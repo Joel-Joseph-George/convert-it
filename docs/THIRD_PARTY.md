@@ -25,6 +25,11 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `@radix-ui/react-dialog` | `^1.1.6` | MIT | Accessible modal dialog primitives |
 | `@radix-ui/react-dropdown-menu` | `^2.1.6` | MIT | Accessible menu and popover primitives |
 | `@radix-ui/react-tooltip` | `^1.1.8` | MIT | Accessible tooltip primitives |
+| `docx-preview` | `0.4.1` | Apache-2.0 | Word (.docx) layout for Word to PDF |
+| `@aiden0z/pptx-renderer` | `1.4.0` | Apache-2.0 | PowerPoint (.pptx) slide rendering for PowerPoint to PDF |
+| `exceljs` | `4.4.0` | MIT | Excel cell styles, merges and print titles for Excel to PDF |
+| `docx` | `9.15.4` | MIT | Writing .docx files for PDF to Word |
+| `modern-screenshot` | `4.7.0` | MIT | Drawing laid-out document pages to images for the Office to PDF tools |
 | `pdf-lib` | `^1.17.1` | MIT | PDF manipulation (merge, split, rotate, remove, bundle) |
 | `pdfjs-dist` | `^6.5.438` | Apache-2.0 | PDF rendering to images and raw text extraction |
 | `@huggingface/transformers` | `^4.3.2` | Apache-2.0 | Local tokenizer and embedding pipeline |

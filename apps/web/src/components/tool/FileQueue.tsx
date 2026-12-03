@@ -11,6 +11,8 @@ export interface FileQueueProps {
   onClearQueue: () => void;
   onRetryItem?: (id: string) => void;
   onDownloadAllZip?: () => void;
+  /** Files that will be uploaded to the server (old formats). */
+  isServerItem?: (item: QueueItem) => boolean;
   className?: string;
 }
 
@@ -20,6 +22,7 @@ export const FileQueue: React.FC<FileQueueProps> = ({
   onClearQueue,
   onRetryItem,
   onDownloadAllZip,
+  isServerItem,
   className,
 }) => {
   const completedCount = items.filter((i) => i.status === 'done').length;
@@ -90,6 +93,7 @@ export const FileQueue: React.FC<FileQueueProps> = ({
             item={item}
             onRemove={onRemoveItem}
             onRetry={onRetryItem}
+            viaServer={isServerItem?.(item)}
           />
         ))}
       </div>

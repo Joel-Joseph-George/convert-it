@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useQueueStore } from '@/features/queue/queueStore';
 import * as serverConversionModule from '@/features/server/serverConversion';
 import { dedupeZipNames } from '@/features/engines/zipUtil';
+import { pretendServerTool } from './helpers/serverTool';
 
 const TOOL = 'pdf-to-word';
 
@@ -28,7 +29,10 @@ const result = (name: string) => ({
 });
 
 describe('queue batch behaviour (#8)', () => {
+  let restoreTool: () => void = () => undefined;
+
   beforeEach(() => {
+    restoreTool = pretendServerTool(TOOL);
     useQueueStore.setState({ items: {}, selectedFormat: {}, options: {} });
     const files = ['a.pdf', 'b.pdf', 'c.pdf'].map((n) => new File(['%PDF'], n));
     useQueueStore.getState().addFiles(TOOL, files, 'docx');
@@ -36,6 +40,7 @@ describe('queue batch behaviour (#8)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    restoreTool();
   });
 
   it('skips items removed while the batch is running', async () => {

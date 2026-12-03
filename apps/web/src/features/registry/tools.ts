@@ -832,9 +832,9 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'word-to-pdf',
     name: 'Word to PDF',
-    description: 'Convert Microsoft Word DOCX and DOC documents into pristine PDF files.',
+    description: 'Convert Word documents into PDF files.',
     category: 'documents',
-    keywords: ['word', 'doc', 'docx', 'pdf', 'libreoffice', 'convert'],
+    keywords: ['word', 'doc', 'docx', 'pdf', 'convert'],
     inputs: {
       extensions: ['docx', 'doc'],
       mimeTypes: [
@@ -846,8 +846,10 @@ export const TOOLS: ToolDefinition[] = [
     },
     outputs: [{ value: 'pdf', label: 'PDF' }],
     options: [],
-    engine: { kind: 'server', id: 'libreoffice' },
+    engine: { kind: 'browser', id: 'office-pdf' },
+    serverFallback: { extensions: ['doc'] },
     limits: { maxFileSizeMB: 25, maxFiles: 10 },
+    notes: 'Each page is saved as a sharp image with its text kept selectable and searchable.',
   },
   {
     id: 'powerpoint-to-pdf',
@@ -866,15 +868,17 @@ export const TOOLS: ToolDefinition[] = [
     },
     outputs: [{ value: 'pdf', label: 'PDF' }],
     options: [],
-    engine: { kind: 'server', id: 'libreoffice' },
+    engine: { kind: 'browser', id: 'office-pdf' },
+    serverFallback: { extensions: ['ppt'] },
     limits: { maxFileSizeMB: 25, maxFiles: 10 },
+    notes: 'Each page is saved as a sharp image with its text kept selectable and searchable.',
   },
   {
     id: 'excel-to-pdf',
     name: 'Excel to PDF',
     description: 'Render Excel workbooks and sheets directly as paginated PDF documents.',
     category: 'documents',
-    keywords: ['excel', 'xlsx', 'xls', 'pdf', 'sheets', 'libreoffice'],
+    keywords: ['excel', 'xlsx', 'xls', 'pdf', 'sheets'],
     inputs: {
       extensions: ['xlsx', 'xls'],
       mimeTypes: [
@@ -886,8 +890,9 @@ export const TOOLS: ToolDefinition[] = [
     },
     outputs: [{ value: 'pdf', label: 'PDF' }],
     options: [],
-    engine: { kind: 'server', id: 'libreoffice' },
+    engine: { kind: 'browser', id: 'office-pdf' },
     limits: { maxFileSizeMB: 25, maxFiles: 10 },
+    notes: 'Each page is saved as a sharp image with its text kept selectable and searchable. Formulas show the result Excel last saved.',
   },
   {
     id: 'pdf-to-word',
@@ -905,9 +910,9 @@ export const TOOLS: ToolDefinition[] = [
     },
     outputs: [{ value: 'docx', label: 'DOCX' }],
     options: [],
-    engine: { kind: 'server', id: 'pdf2docx' },
+    engine: { kind: 'browser', id: 'pdf-docx' },
     limits: { maxFileSizeMB: 25, maxFiles: 5 },
-    notes: 'Preserves fonts, paragraphs, and layouts. Scanned documents may require OCR.',
+    notes: 'Keeps the text, paragraphs, headings, bold and italic. Images and exact layout are not kept. Scanned PDFs need OCR first.',
   },
   {
     id: 'pdf-to-excel',
@@ -938,7 +943,7 @@ export const TOOLS: ToolDefinition[] = [
         ],
       },
     ],
-    engine: { kind: 'server', id: 'pdfplumber' },
+    engine: { kind: 'browser', id: 'pdf-tables' },
     limits: { maxFileSizeMB: 25, maxFiles: 5 },
     notes: 'Works best on PDFs with real tables. Scanned PDFs may need OCR.',
   },
@@ -974,9 +979,9 @@ export const KNOWN_ENGINE_IDS = new Set([
   'image-metadata',
   'bg-removal',
   'text-engine',
-  'libreoffice',
-  'pdf2docx',
-  'pdfplumber',
+  'office-pdf',
+  'pdf-tables',
+  'pdf-docx',
   'yt-dlp',
 ]);
 

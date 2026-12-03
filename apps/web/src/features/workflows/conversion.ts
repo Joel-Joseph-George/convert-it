@@ -43,6 +43,20 @@ export function nextTools(previous: Step): ToolDefinition[] {
   );
 }
 
+function extensionOf(file: File): string {
+  return file.name.split('.').pop()?.toLowerCase() ?? '';
+}
+
+/** Is this file an old format the tool hands to the server? */
+export function needsServerFallback(tool: ToolDefinition, file: File): boolean {
+  return tool.serverFallback?.extensions.includes(extensionOf(file)) ?? false;
+}
+
+/** Will this batch of files be uploaded to the server for this tool? */
+export function runsOnServer(tool: ToolDefinition, files: File[]): boolean {
+  return tool.engine.kind === 'server' || files.some((file) => needsServerFallback(tool, file));
+}
+
 export function combinesFiles(step: Step): boolean {
   return step.toolId === 'merge-pdf' || step.toolId === 'images-to-pdf';
 }
@@ -93,7 +107,7 @@ export async function runWorkflow(
             );
           }
           const maxMB =
-            tool.engine.kind === 'server' && limits.serverMaxUploadMB
+            runsOnServer(tool, [file]) && limits.serverMaxUploadMB
               ? Math.min(tool.limits.maxFileSizeMB, limits.serverMaxUploadMB)
               : tool.limits.maxFileSizeMB;
           if (file.size > maxMB * 1024 * 1024) {
@@ -115,7 +129,7 @@ export async function runWorkflow(
           ),
       };
       const results =
-        tool.engine.kind === 'server'
+        runsOnServer(tool, batch)
           ? [
               await runServerConversion(
                 tool.id,
