@@ -825,6 +825,42 @@ export const TOOLS: ToolDefinition[] = [
     engine: { kind: 'browser', id: 'text-engine' },
     limits: { maxFileSizeMB: 10, maxFiles: 10 },
   },
+  {
+    id: 'word-counter',
+    name: 'Word & Character Counter',
+    description: 'Count words, characters, sentences and paragraphs, with reading and speaking time.',
+    category: 'text',
+    keywords: ['word count', 'character count', 'letters', 'sentences', 'paragraphs', 'reading time', 'essay', 'limit'],
+    inputs: {
+      extensions: ['txt', 'md', 'markdown', 'html', 'htm', 'csv'],
+      mimeTypes: ['text/plain', 'text/markdown', 'text/html', 'text/csv'],
+      multiple: false,
+      maxFiles: 1,
+    },
+    outputs: [{ value: 'txt', label: 'Text' }],
+    options: [],
+    engine: { kind: 'browser', id: 'instant' },
+    limits: { maxFileSizeMB: 10, maxFiles: 1 },
+    instant: { placeholder: 'Type or paste your text, or open a text file…' },
+  },
+  {
+    id: 'case-converter',
+    name: 'Case Converter',
+    description: 'Change text to UPPER, lower, Title or Sentence case, or camelCase, snake_case and kebab-case.',
+    category: 'text',
+    keywords: ['case', 'uppercase', 'lowercase', 'title case', 'sentence case', 'camelcase', 'snake_case', 'kebab-case', 'capitalize'],
+    inputs: {
+      extensions: ['txt', 'md', 'markdown', 'csv'],
+      mimeTypes: ['text/plain', 'text/markdown', 'text/csv'],
+      multiple: false,
+      maxFiles: 1,
+    },
+    outputs: [{ value: 'txt', label: 'Text' }],
+    options: [],
+    engine: { kind: 'browser', id: 'instant' },
+    limits: { maxFileSizeMB: 10, maxFiles: 1 },
+    instant: { placeholder: 'Type or paste the text to convert…' },
+  },
 
   // ==========================================
   // Server Document Tools (Phase 5)
@@ -963,6 +999,7 @@ export const TOOLS: ToolDefinition[] = [
 ];
 
 export const KNOWN_ENGINE_IDS = new Set([
+  'instant',
   'gemini-chat',
   'image-editor',
   'image-engine',

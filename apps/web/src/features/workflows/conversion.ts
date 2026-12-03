@@ -38,6 +38,7 @@ export function nextTools(previous: Step): ToolDefinition[] {
   return TOOLS.filter(
     (tool) =>
       !CUSTOM_PAGE_TOOLS.has(tool.id) &&
+      !tool.instant &&
       extensions.length > 0 &&
       extensions.every((ext) => tool.inputs.extensions.includes(ext))
   );

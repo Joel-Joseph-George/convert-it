@@ -33,6 +33,7 @@ const ImageEditorPage = React.lazy(() => import('@/tools/image-editor/ImageEdito
 const YouTubePage = React.lazy(() => import('@/tools/youtube/YouTubePage'));
 const PdfEditorPage = React.lazy(() => import('@/tools/pdf-pages/PdfEditorPage'));
 const SignPdfPage = React.lazy(() => import('@/tools/pdf-pages/SignPdfPage'));
+const InstantToolPage = React.lazy(() => import('@/tools/instant/InstantToolPage'));
 
 function ToolPage(): React.ReactElement {
   const { toolId } = Route.useParams();
@@ -55,6 +56,14 @@ function ToolPage(): React.ReactElement {
   }
   if (toolId === 'sign-pdf') {
     return <React.Suspense fallback={<p role="status">Opening PDF signer…</p>}><SignPdfPage /></React.Suspense>;
+  }
+  const instantTool = getToolById(toolId);
+  if (instantTool?.instant) {
+    return (
+      <React.Suspense fallback={<p role="status">Opening {instantTool.name}…</p>}>
+        <InstantToolPage key={toolId} tool={instantTool} />
+      </React.Suspense>
+    );
   }
   if (toolId === 'youtube') {
     return <React.Suspense fallback={<p role="status">Opening downloader…</p>}><YouTubePage /></React.Suspense>;

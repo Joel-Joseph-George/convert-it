@@ -65,6 +65,7 @@ export function pickToolForFiles(files: File[]): ToolDefinition | null {
     TOOLS.find(
       (tool) =>
         tool.inputs.extensions.includes(ext) &&
+        !tool.instant &&
         (HANDOFF_TOOLS.has(tool.id) || !CUSTOM_PAGE_TOOLS.has(tool.id))
     ) ?? null
   );
