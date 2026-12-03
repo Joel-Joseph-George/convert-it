@@ -34,6 +34,7 @@ import {
 } from "./stampImages";
 import { cleanupSignature } from "./signatureCleanup";
 import { ErrorBanner, ToolPageHeader } from "./ToolPageHeader";
+import { takeSignPdfHandoff } from "./handoff";
 
 const MAX_FILE_MB = 100;
 const PREVIEW_WIDTH = 900;
@@ -223,6 +224,12 @@ export default function SignPdfPage(): React.ReactElement {
       setLoading(false);
     }
   };
+
+  // A PDF dropped on the home page.
+  React.useEffect(() => {
+    const handed = takeSignPdfHandoff();
+    if (handed) void open(handed);
+  }, []);
 
   /** Put a new stamp in the middle of the current page. */
   const place = (image: StampImage, widthFraction: number): void => {

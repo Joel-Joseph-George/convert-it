@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConvertIt home v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="../convertit_v2_shared.css">
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#"><i data-lucide="arrow-right-left"></i><span>Convert<b>It</b></span></a>
+  <nav class="nav">
+    <a href="#"><i data-lucide="layout-grid"></i><span class="lbl">All tools</span></a>
+    <button><i data-lucide="search"></i><span class="lbl">Search</span><kbd>⌘K</kbd></button>
+    <button aria-label="Toggle theme"><i data-lucide="moon"></i></button>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap">
+
+  <div class="hero">
+    <span class="pill">FREE <span>•</span> NO ADS <span>•</span> NO SIGN-UP</span>
+    <h1>Convert any file without uploading it.</h1>
+    <p class="lede">PDFs, photos, video, documents and data, processed right in your browser. Your files never leave your device.</p>
+  </div>
+
+  <!-- STATE: empty -->
+  <div data-state="empty">
+    <div class="drop">
+      <span class="ico"><i data-lucide="file-up"></i></span>
+      <h2>Drop any file to get started</h2>
+      <div class="types">PDF, images, video, audio, Word, Excel, PowerPoint, CSV, JSON or ZIP</div>
+      <div class="actions">
+        <button class="btn primary">Choose files <i data-lucide="arrow-right"></i></button>
+        <button class="btn"><i data-lucide="clipboard"></i>Paste <kbd>⌘V</kbd></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATE: single PDF dropped -->
+  <div data-state="pdf">
+    <div class="file">
+      <div class="fhead">
+        <div class="thumb"><span>PDF</span></div>
+        <div class="meta"><b>rental-agreement.pdf</b><small>PDF · 4.2 MB · 12 pages</small></div>
+        <button class="btn sm hide-sm"><i data-lucide="refresh-cw"></i>Choose another</button>
+        <button class="iconbtn" aria-label="Remove"><i data-lucide="x"></i></button>
+      </div>
+      <div class="fbody">
+        <p class="q">What would you like to do with it?</p>
+        <div class="acts">
+          <div class="act best"><span class="ci"><i data-lucide="minimize-2"></i></span><div><b>Compress</b><small>Make it smaller for email and upload forms</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="files"></i></span><div><b>Edit pages</b><small>Reorder, rotate, delete, split or merge</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="pen-line"></i></span><div><b>Sign</b><small>Draw, type or upload your signature</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="file-text"></i></span><div><b>Convert to Word</b><small>Editable text with basic layout</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="images"></i></span><div><b>Convert to images</b><small>Each page as JPG or PNG</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="lock"></i></span><div><b>Protect</b><small>Add a password</small></div></div>
+        </div>
+      </div>
+      <div class="ffoot"><span style="display:inline-flex;gap:6px;align-items:center"><i data-lucide="shield-check" style="color:var(--success)"></i>This file stays on your device</span><a href="#">All 24 PDF tools <i data-lucide="arrow-right"></i></a></div>
+    </div>
+  </div>
+
+  <!-- STATE: several files dropped -->
+  <div data-state="multi">
+    <div class="file">
+      <div class="fhead">
+        <div class="meta"><b>3 files</b><small>2 PDFs, 1 image · 7.9 MB</small></div>
+        <button class="btn sm hide-sm"><i data-lucide="plus"></i>Add files</button>
+        <button class="iconbtn" aria-label="Clear"><i data-lucide="x"></i></button>
+      </div>
+      <div class="flist">
+        <div class="frow"><span class="ft" style="color:#dc2626">PDF</span><span class="n">invoice-march.pdf</span><small>2.1 MB</small></div>
+        <div class="frow"><span class="ft" style="color:#dc2626">PDF</span><span class="n">invoice-april.pdf</span><small>1.9 MB</small></div>
+        <div class="frow"><span class="ft">JPG</span><span class="n">receipt-scan.jpg</span><small>3.9 MB</small></div>
+      </div>
+      <div class="fbody">
+        <p class="q">What would you like to do with them?</p>
+        <div class="acts">
+          <div class="act best"><span class="ci"><i data-lucide="combine"></i></span><div><b>Merge into one PDF</b><small>In this order; drag to reorder next</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="minimize-2"></i></span><div><b>Compress all</b><small>Each file made smaller</small></div></div>
+          <div class="act"><span class="ci"><i data-lucide="folder-archive"></i></span><div><b>Put in a ZIP</b><small>One download for everything</small></div></div>
+        </div>
+      </div>
+      <div class="ffoot"><span style="display:inline-flex;gap:6px;align-items:center"><i data-lucide="shield-check" style="color:var(--success)"></i>These files stay on your device</span><a href="#">Browse all tools <i data-lucide="arrow-right"></i></a></div>
+    </div>
+  </div>
+
+  <div data-state="empty"><div class="note"><i data-lucide="shield-check"></i>107 of 109 tools run entirely in your browser</div></div>
+
+  <!-- Recently used (only shown when there is history) -->
+  <section style="margin-top:36px">
+    <div class="sh"><h3><i data-lucide="history"></i>Recently used</h3><a href="#">Clear</a></div>
+    <div class="chips">
+      <a class="chip" href="#"><i data-lucide="files"></i>PDF Editor</a>
+      <a class="chip" href="#"><i data-lucide="image"></i>HEIC to JPG</a>
+      <a class="chip" href="#"><i data-lucide="film"></i>Compress video</a>
+      <a class="chip" href="#"><i data-lucide="star"></i>QR code generator</a>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><h3><i data-lucide="sparkles"></i>Popular tools</h3><a href="#">All tools →</a></div>
+    <div class="grid6">
+      <a class="tool" href="#"><span class="ti"><i data-lucide="minimize-2"></i></span><span>Compress PDF</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="files"></i></span><span>PDF Editor</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="pen-line"></i></span><span>Sign PDF</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="file-text"></i></span><span>PDF to Word</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="file-type"></i></span><span>Word to PDF</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="scan-text"></i></span><span>OCR PDF</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="image-down"></i></span><span>Compress image</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="image"></i></span><span>HEIC to JPG</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="eraser"></i></span><span>Remove background</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="scissors"></i></span><span>Trim video</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="sheet"></i></span><span>Excel to CSV</span></a>
+      <a class="tool" href="#"><span class="ti"><i data-lucide="qr-code"></i></span><span>QR code</span></a>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><h3><i data-lucide="layout-grid"></i>Browse by category</h3></div>
+    <div class="grid4">
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="file-text"></i></span><span class="n">26</span></div><h4>PDF</h4><p>Edit, compress, sign, protect, OCR</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="image"></i></span><span class="n">24</span></div><h4>Images</h4><p>Convert, resize, remove background</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="film"></i></span><span class="n">18</span></div><h4>Video and audio</h4><p>Trim, compress, convert, GIF</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="file-type"></i></span><span class="n">5</span></div><h4>Documents</h4><p>Word, Excel, PowerPoint ⇄ PDF</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="sheet"></i></span><span class="n">13</span></div><h4>Data</h4><p>CSV, Excel, JSON, YAML, XML</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="type"></i></span><span class="n">8</span></div><h4>Text</h4><p>Count, compare, clean, Markdown</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="folder-lock"></i></span><span class="n">7</span></div><h4>Files and security</h4><p>ZIP, checksum, encrypt, passwords</p></a>
+      <a class="cat" href="#"><div class="top"><span class="ci"><i data-lucide="wrench"></i></span><span class="n">8</span></div><h4>Utilities</h4><p>QR codes, Base64, timestamps</p></a>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><h3><i data-lucide="server"></i>Also available, using our server</h3></div>
+    <div class="server-row">
+      <a class="srv" href="#"><span class="ci"><i data-lucide="messages-square"></i></span><div><b>Chat with PDF</b><small>Ask questions and open the cited pages</small></div><span class="badge server"><i></i>Server</span></a>
+      <a class="srv" href="#"><span class="ci"><i data-lucide="youtube"></i></span><div><b>YouTube downloader</b><small>Save a video or just its audio</small></div><span class="badge server"><i></i>Server</span></a>
+    </div>
+  </section>
+
+  <section>
+    <div class="callout">
+      <div><div class="t"><i data-lucide="shield-check"></i>Private by architecture</div><p>Tools run on your own device using the browser's canvas and WebAssembly. Nothing is uploaded, and there is nothing to sign up for.</p></div>
+      <div style="display:flex;gap:8px"><div class="stat"><b>100%</b><span>In memory</span></div><div class="stat"><b>0 bytes</b><span>Uploaded</span></div></div>
+    </div>
+  </section>
+
+</div>
+</main>
+<footer><div class="bar"><span>Made for personal use · Files processed in your browser</span><i data-lucide="github"></i></div></footer>
+<script>
+const p = new URLSearchParams(location.search);
+document.body.classList.add('s-' + (p.get('state') || 'empty'));
+if (p.get('theme') === 'dark') document.documentElement.classList.add('dark');
+lucide.createIcons();
+</script>
+</body>
+</html>
