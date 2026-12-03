@@ -1,7 +1,6 @@
-"""Unit and golden tests for Phase 5 Server Conversion Engines (Section 11)."""
+"""Tests for the LibreOffice server engine (Office to PDF, incl. legacy .doc/.ppt)."""
 
 import asyncio
-import csv
 import os
 import shutil
 from collections.abc import AsyncGenerator
@@ -9,14 +8,11 @@ from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
-import openpyxl
 import pytest
 
 from app.core.config import settings
 from app.core.errors import AppError
 from app.engines.libreoffice import convert_with_libreoffice
-from app.engines.pdf_to_excel import convert_pdf_to_excel
-from app.engines.pdf_to_word import convert_pdf_to_word
 from app.jobs.models import JobRecord
 from app.jobs.queue import MemoryJobQueue
 from app.jobs.runner import JobRunner
@@ -24,20 +20,7 @@ from app.jobs.store import MemoryJobStore
 from app.main import app
 
 FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
-TABLE_PDF = os.path.join(FIXTURES_DIR, "sample_table.pdf")
-PLAIN_PDF = os.path.join(FIXTURES_DIR, "sample_plain.pdf")
 SAMPLE_DOC = os.path.join(FIXTURES_DIR, "sample_doc.docx")
-
-
-@pytest.fixture
-def clean_job_env(tmp_path: Any) -> tuple[str, str]:
-    """Create a temporary job directory with a copy of sample_table.pdf."""
-    job_id = "test-job-server"
-    job_dir = str(tmp_path / job_id)
-    os.makedirs(job_dir, exist_ok=True)
-    input_file = os.path.join(job_dir, "input.pdf")
-    shutil.copy2(TABLE_PDF, input_file)
-    return job_dir, input_file
 
 
 @pytest.fixture
@@ -50,9 +33,8 @@ async def test_app(tmp_path: Any) -> AsyncGenerator[httpx.AsyncClient, None]:
         queue = MemoryJobQueue()
         runner = JobRunner(store, queue)
 
-        runner.register_engine("pdf-to-word", convert_pdf_to_word)
-        runner.register_engine("pdf-to-excel", convert_pdf_to_excel)
         runner.register_engine("word-to-pdf", convert_with_libreoffice)
+        runner.register_engine("powerpoint-to-pdf", convert_with_libreoffice)
         await runner.start()
 
         app.state.store = store
@@ -68,141 +50,6 @@ async def test_app(tmp_path: Any) -> AsyncGenerator[httpx.AsyncClient, None]:
         await runner.stop()
     finally:
         settings.TMP_DIR = old_tmp
-
-
-# --- pdf-to-word tests ---
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_word_golden_success(clean_job_env: tuple[str, str]) -> None:
-    """PDF to Word conversion produces a valid .docx file."""
-    _, input_file = clean_job_env
-    job = JobRecord(
-        id="job-pdf-word",
-        type="convert",
-        toolId="pdf-to-word",
-        inputPath=input_file,
-        originalFilename="financial_report.pdf",
-    )
-
-    progress_reports: list[tuple[int, str | None]] = []
-
-    async def update_prog(pct: int, stage: str | None) -> None:
-        progress_reports.append((pct, stage))
-
-    result = await convert_pdf_to_word(job, update_prog)
-
-    assert result.filename == "financial_report.docx"
-    assert result.mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    assert result.sizeBytes > 0
-    assert job.outputPath is not None
-    assert os.path.exists(job.outputPath)
-    assert os.path.getsize(job.outputPath) == result.sizeBytes
-    assert len(progress_reports) >= 2
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_word_missing_file() -> None:
-    """PDF to Word with missing input raises FILE_CORRUPT."""
-    job = JobRecord(
-        id="job-missing",
-        type="convert",
-        toolId="pdf-to-word",
-        inputPath="/tmp/nonexistent_convertit_file.pdf",
-    )
-    with pytest.raises(AppError) as exc_info:
-        await convert_pdf_to_word(job, AsyncMock())
-    assert exc_info.value.code == "FILE_CORRUPT"
-
-
-# --- pdf-to-excel tests ---
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_excel_golden_success(clean_job_env: tuple[str, str]) -> None:
-    """PDF to Excel extracts table cells into an .xlsx workbook."""
-    _, input_file = clean_job_env
-    job = JobRecord(
-        id="job-pdf-excel",
-        type="convert",
-        toolId="pdf-to-excel",
-        inputPath=input_file,
-        originalFilename="quarterly_data.pdf",
-    )
-
-    progress_reports: list[tuple[int, str | None]] = []
-
-    async def update_prog(pct: int, stage: str | None) -> None:
-        progress_reports.append((pct, stage))
-
-    result = await convert_pdf_to_excel(job, update_prog)
-
-    assert result.filename == "quarterly_data.xlsx"
-    assert result.mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    assert result.sizeBytes > 0
-    assert job.outputPath is not None
-    assert os.path.exists(job.outputPath)
-
-    # Verify openpyxl can load the spreadsheet and read the extracted cells
-    wb = openpyxl.load_workbook(job.outputPath)
-    assert "Page 1" in wb.sheetnames
-    ws = wb["Page 1"]
-    rows = list(ws.iter_rows(values_only=True))
-    assert len(rows) >= 2
-    # Verify table content
-    assert rows[0][0] == "Header A"
-    assert rows[0][1] == "Header B"
-    assert rows[1][0] == "Data 1"
-    assert rows[1][1] == "Data 2"
-    wb.close()
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_excel_csv_output(clean_job_env: tuple[str, str]) -> None:
-    """Choosing CSV as the output format writes a CSV instead of a workbook."""
-    _, input_file = clean_job_env
-    job = JobRecord(
-        id="job-pdf-csv",
-        type="convert",
-        toolId="pdf-to-excel",
-        inputPath=input_file,
-        originalFilename="quarterly_data.pdf",
-        options={"format": "csv", "mode": "lattice"},
-    )
-
-    result = await convert_pdf_to_excel(job, AsyncMock())
-
-    assert result.filename == "quarterly_data.csv"
-    assert result.mime == "text/csv"
-    assert job.outputPath is not None
-    with open(job.outputPath, encoding="utf-8") as fh:
-        rows = list(csv.reader(fh))
-    assert rows[0][:2] == ["Header A", "Header B"]
-    assert rows[1][:2] == ["Data 1", "Data 2"]
-
-
-@pytest.mark.asyncio
-async def test_pdf_to_excel_no_tables_rejection(tmp_path: Any) -> None:
-    """PDF without tables raises NO_TABLES_FOUND (Section 11)."""
-    job_dir = str(tmp_path / "job-plain")
-    os.makedirs(job_dir, exist_ok=True)
-    plain_input = os.path.join(job_dir, "input.pdf")
-    shutil.copy2(PLAIN_PDF, plain_input)
-
-    job = JobRecord(
-        id="job-plain",
-        type="convert",
-        toolId="pdf-to-excel",
-        inputPath=plain_input,
-        originalFilename="essay.pdf",
-    )
-
-    with pytest.raises(AppError) as exc_info:
-        await convert_pdf_to_excel(job, AsyncMock())
-
-    assert exc_info.value.code == "NO_TABLES_FOUND"
-    assert "No tables found. Scanned PDFs may need OCR" in exc_info.value.message
-    assert exc_info.value.status_code == 422
 
 
 # --- libreoffice tests ---
@@ -307,71 +154,82 @@ async def test_libreoffice_timeout_handling(tmp_path: Any) -> None:
 # --- API Integration Tests ---
 
 
+def _fake_soffice(*cmd: Any, **_kwargs: Any) -> Any:
+    """Stand-in for soffice: writes <input>.pdf next to the input, as LibreOffice does."""
+    input_path = cmd[-1]
+    out_dir = cmd[cmd.index("--outdir") + 1]
+    base, _ = os.path.splitext(os.path.basename(input_path))
+    with open(os.path.join(out_dir, f"{base}.pdf"), "wb") as f:
+        f.write(b"%PDF-1.4\n%Fake PDF\n%%EOF")
+    proc = AsyncMock()
+    proc.returncode = 0
+    proc.communicate.return_value = (b"", b"")
+    return proc
+
+
 @pytest.mark.asyncio
-async def test_api_convert_pdf_to_word_lifecycle(test_app: httpx.AsyncClient) -> None:
-    """Test full API lifecycle for pdf-to-word from upload to download."""
-    with open(TABLE_PDF, "rb") as f:
-        pdf_bytes = f.read()
+@pytest.mark.parametrize(
+    ("tool_id", "filename", "mime"),
+    [
+        ("word-to-pdf", "legacy.doc", "application/msword"),
+        ("powerpoint-to-pdf", "slides.ppt", "application/vnd.ms-powerpoint"),
+    ],
+)
+async def test_api_converts_legacy_office_files(
+    test_app: httpx.AsyncClient, tool_id: str, filename: str, mime: str
+) -> None:
+    """The web app sends old binary .doc/.ppt files here; they go through LibreOffice."""
+    with (
+        patch("app.engines.libreoffice.find_libreoffice_binary", return_value="/usr/bin/soffice"),
+        patch("asyncio.create_subprocess_exec", side_effect=_fake_soffice),
+    ):
+        response = await test_app.post(
+            "/api/jobs/convert",
+            data={"toolId": tool_id},
+            # OLE2 compound-file header, as in real .doc/.ppt files
+            files={"file": (filename, b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 504, mime)},
+        )
+        assert response.status_code == 202
+        job_id = response.json()["jobId"]
 
-    # 1. Upload
-    response = await test_app.post(
-        "/api/jobs/convert",
-        data={"toolId": "pdf-to-word"},
-        files={"file": ("test_table.pdf", pdf_bytes, "application/pdf")},
-    )
-    assert response.status_code == 202
-    job_id = response.json()["jobId"]
+        for _ in range(40):
+            await asyncio.sleep(0.1)
+            res = await test_app.get(f"/api/jobs/{job_id}")
+            assert res.status_code == 200
+            snap = res.json()
+            if snap["status"] == "succeeded":
+                break
+            if snap["status"] == "failed":
+                pytest.fail(f"Job failed unexpectedly: {snap.get('error')}")
+        else:
+            pytest.fail("Job did not finish in time")
 
-    # 2. Wait for completion
-    for _ in range(40):
-        await asyncio.sleep(0.1)
-        res = await test_app.get(f"/api/jobs/{job_id}")
-        assert res.status_code == 200
-        snap = res.json()
-        if snap["status"] == "succeeded":
-            break
-        if snap["status"] == "failed":
-            pytest.fail(f"Job failed unexpectedly: {snap.get('error')}")
-    else:
-        pytest.fail("Job did not finish in time")
-
-    assert snap["status"] == "succeeded"
-    assert snap["result"]["filename"] == "test_table.docx"
-
-    # 3. Download
+    expected = os.path.splitext(filename)[0] + ".pdf"
+    assert snap["result"]["filename"] == expected
     download_res = await test_app.get(f"/api/jobs/{job_id}/download")
     assert download_res.status_code == 200
-    assert len(download_res.content) > 0
-    assert "test_table.docx" in download_res.headers.get("content-disposition", "")
+    assert download_res.content.startswith(b"%PDF")
 
 
 @pytest.mark.asyncio
-async def test_api_convert_pdf_to_excel_no_tables_error(test_app: httpx.AsyncClient) -> None:
-    """Test API rejects plain PDF with NO_TABLES_FOUND."""
-    with open(PLAIN_PDF, "rb") as f:
-        pdf_bytes = f.read()
-
-    response = await test_app.post(
-        "/api/jobs/convert",
-        data={"toolId": "pdf-to-excel"},
-        files={"file": ("plain.pdf", pdf_bytes, "application/pdf")},
-    )
-    assert response.status_code == 202
-    job_id = response.json()["jobId"]
-
-    for _ in range(40):
-        await asyncio.sleep(0.1)
-        res = await test_app.get(f"/api/jobs/{job_id}")
-        assert res.status_code == 200
-        snap = res.json()
-        if snap["status"] in ("done", "failed"):
-            break
-    else:
-        pytest.fail("Job did not finish in time")
-
-    assert snap["status"] == "failed"
-    assert snap["error"]["code"] == "NO_TABLES_FOUND"
-    assert "No tables found" in snap["error"]["message"]
+async def test_api_rejects_removed_pdf_converters(test_app: httpx.AsyncClient) -> None:
+    """PDF to Word/Excel now run in the browser; the API no longer has engines for them."""
+    for tool_id in ("pdf-to-word", "pdf-to-excel"):
+        response = await test_app.post(
+            "/api/jobs/convert",
+            data={"toolId": tool_id},
+            files={"file": ("a.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")},
+        )
+        if response.status_code == 202:
+            job_id = response.json()["jobId"]
+            for _ in range(40):
+                await asyncio.sleep(0.05)
+                snap = (await test_app.get(f"/api/jobs/{job_id}")).json()
+                if snap["status"] in ("succeeded", "failed"):
+                    break
+            assert snap["status"] == "failed"
+        else:
+            assert response.status_code >= 400
 
 
 @pytest.mark.asyncio
@@ -382,6 +240,6 @@ async def test_api_limits_exposes_server_tools(test_app: httpx.AsyncClient) -> N
     data = res.json()
     assert "serverTools" in data
     server_tools = data["serverTools"]
-    assert server_tools["pdf-to-word"] is True
-    assert server_tools["pdf-to-excel"] is True
+    assert "pdf-to-word" not in server_tools
+    assert "pdf-to-excel" not in server_tools
     assert "word-to-pdf" in server_tools

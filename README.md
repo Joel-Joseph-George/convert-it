@@ -95,6 +95,7 @@ flowchart TD
             WASM["@ffmpeg/ffmpeg.wasm\n(Audio/Video Transcode)"]
             PDFJS["pdf-lib & pdfjs-dist\n(Merge, Split, Render)"]
             SheetJS["xlsx (SheetJS)\n(CSV ↔ Excel ↔ JSON)"]
+            Office["docx-preview, pptx-renderer, exceljs, docx\n(Office → PDF, PDF → Word/Excel)"]
             TextImg["marked, turndown, heic2any\n(Markdown, HEIC, Image Canvas)"]
             Editor["Image Editor\n(Canvas crop, resize, passport, export to KB)"]
             PDFChat["PDF.js → MiniLM worker → IndexedDB → top 5 excerpts"]
@@ -110,9 +111,7 @@ flowchart TD
         
         subgraph ServerEngines ["Server Engines"]
             YTDLP["yt-dlp + ffmpeg\n(YouTube Download & Transcode)"]
-            PDF2DOCX["pdf2docx\n(PDF → Word .docx)"]
-            PDFPlumber["pdfplumber + openpyxl\n(PDF → Multi-sheet Excel)"]
-            LibreOffice["Headless LibreOffice\n(-env:UserInstallation Isolated)"]
+            LibreOffice["Headless LibreOffice\n(legacy .doc/.ppt → PDF fallback)"]
         end
     end
 

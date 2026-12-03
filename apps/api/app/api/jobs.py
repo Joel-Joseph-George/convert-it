@@ -120,8 +120,6 @@ async def create_convert_job(
         "heavy"
         if toolId
         in (
-            "pdf-to-word",
-            "pdf-to-excel",
             "word-to-pdf",
             "excel-to-pdf",
             "powerpoint-to-pdf",

@@ -32,8 +32,6 @@ async def get_limits() -> LimitsResponse:
     """Public limits endpoint exposing active server quotas and feature flags."""
     has_lo = find_libreoffice_binary() is not None
     tools_map = {
-        "pdf-to-word": True,
-        "pdf-to-excel": True,
         "word-to-pdf": has_lo,
         "excel-to-pdf": has_lo,
         "powerpoint-to-pdf": has_lo,
