@@ -22,6 +22,8 @@ export interface FileRowProps {
   item: QueueItem;
   onRemove: (id: string) => void;
   onRetry?: (id: string) => void;
+  /** This file is an old format that is converted on the server. */
+  viaServer?: boolean;
   className?: string;
 }
 
@@ -50,6 +52,7 @@ export const FileRow: React.FC<FileRowProps> = ({
   item,
   onRemove,
   onRetry,
+  viaServer = false,
   className,
 }) => {
   const Icon = getFileIcon(item.file.name);
@@ -88,6 +91,14 @@ export const FileRow: React.FC<FileRowProps> = ({
             <span className="uppercase text-primary font-medium">
               → {item.result?.filename.split('.').pop() || item.targetFormat}
             </span>
+            {viaServer && item.status !== 'done' && (
+              <>
+                <span>•</span>
+                <span className="font-sans font-medium text-warning" title="This older format is converted on our server">
+                  Server
+                </span>
+              </>
+            )}
             {item.result && (
               <>
                 <span>•</span>

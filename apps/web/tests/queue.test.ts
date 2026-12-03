@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { onTestFinished, describe, it, expect, beforeEach, vi } from 'vitest';
 import { useQueueStore } from '@/features/queue/queueStore';
 import * as serverConversionModule from '@/features/server/serverConversion';
+import { pretendServerTool } from './helpers/serverTool';
 
 describe('Queue Store State Machine', () => {
   beforeEach(() => {
@@ -66,6 +67,8 @@ describe('Queue Store State Machine', () => {
   });
 
   it('routes server tools through runServerConversion', async () => {
+    const restoreTool = pretendServerTool('pdf-to-word');
+    onTestFinished(restoreTool);
     const file = new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' });
     useQueueStore.getState().addFiles('pdf-to-word', [file], 'docx');
 

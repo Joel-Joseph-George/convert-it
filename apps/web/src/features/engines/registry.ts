@@ -15,6 +15,9 @@ const ENGINE_LOADERS: Record<string, () => Promise<BrowserEngine>> = {
   'bg-removal': async () => (await import('./imageToolsEngine')).bgRemovalEngine,
   'ffmpeg-audio': async () => (await import('./ffmpegEngine')).ffmpegAudioEngine,
   'ffmpeg-video': async () => (await import('./ffmpegEngine')).ffmpegVideoEngine,
+  'office-pdf': async () => (await import('./officeEngine')).officePdfEngine,
+  'pdf-tables': async () => (await import('./pdfTables')).pdfTablesEngine,
+  'pdf-docx': async () => (await import('./pdfToDocx')).pdfDocxEngine,
 };
 
 export async function getEngine(id: string): Promise<BrowserEngine | undefined> {
