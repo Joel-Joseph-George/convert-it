@@ -101,8 +101,8 @@ Public server configuration and limits. Allows frontend to reflect actual server
 Ingests multipart form uploads for server-side processing. Streams data directly to disk without buffering in RAM.
 
 **Request (`multipart/form-data`)**:
-- `toolId` (string, required): Registered tool ID (e.g. `echo-convert`, `pdf-to-word`)
-- `options` (string, optional): JSON-encoded options object (defaults to `{}`). The web app adds `format` with the chosen output (for example `"csv"` for `pdf-to-excel`). `pdf-to-excel` also reads `mode`: `"lattice"` (ruling lines, default) or `"stream"` (whitespace-separated columns).
+- `toolId` (string, required): Registered tool ID (e.g. `word-to-pdf`, `powerpoint-to-pdf`)
+- `options` (string, optional): JSON-encoded options object (defaults to `{}`). The web app adds `format` with the chosen output.
 - `file` (binary file, required): Raw file payload
 
 **Response `202 Accepted`**:
