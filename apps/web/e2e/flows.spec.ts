@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('ConvertIt E2E Flows (Section 13)', () => {
-  test('1. Home: Choosing a photo opens the image editor', async ({ page }) => {
+  test('1. Home: Choosing a photo suggests tools and opens the image editor', async ({ page }) => {
     await page.goto('/');
 
     // 1×1 transparent PNG
@@ -9,11 +9,14 @@ test.describe('ConvertIt E2E Flows (Section 13)', () => {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
       'base64'
     );
-    await page.locator('input[aria-label="Choose a photo to edit"]').setInputFiles({
+    await page.locator('input[aria-label="Choose files"]').setInputFiles({
       name: 'photo.png',
       mimeType: 'image/png',
       buffer: png,
     });
+
+    await expect(page.getByText('What would you like to do with it?')).toBeVisible();
+    await page.getByRole('button', { name: /^Crop/ }).click();
 
     await expect(page).toHaveURL(/\/tools\/image-editor$/);
     await expect(page.locator('h1')).toContainText('Image editor');
