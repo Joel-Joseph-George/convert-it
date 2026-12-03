@@ -8,6 +8,12 @@
 
 ## 1. What Has Been Completed
 
+### Unreleased (December 2026)
+
+- [x] **Home page takes any file** (#54): drop, choose or paste any file and get the matching tools.
+- [x] **Office and PDF documents in the browser** (#55): Word, PowerPoint and Excel to PDF (docx-preview, pptx-renderer, ExcelJS) and PDF to Word / PDF to Excel (pdfjs + docx / SheetJS) no longer upload the file. Old binary `.doc` and `.ppt` files still go to the server's LibreOffice, with a notice in the UI.
+- [x] **Server PDF converters removed** (#56): the API no longer ships `pdf2docx` (and the AGPL PyMuPDF it pulled in), `pdfplumber` or `openpyxl`. The backend now serves Chat with PDF, the YouTube downloader and the legacy `.doc`/`.ppt` fallback.
+
 ### v0.3.0 (November 2026)
 
 - [x] **New PDF tools** (#17, #36): Organize pages, Compress, OCR to searchable PDF or text (English), Sign, Protect and Unlock (AES-256 via qpdf WASM). All in the browser.
@@ -59,8 +65,8 @@
 - [x] **Multi-Backend Queueing:** Support for in-memory asyncio worker pools (default) and Redis queues (`fakeredis` supported).
 - [x] **Ephemeral Disk Cleaner:** Automated disk wiper on startup; completed files deleted 60 seconds after first download or at 15-minute TTL.
 - [x] **Server Document Tools:**
-  - `pdf2docx`: PDF to Word `.docx` with layout reconstruction.
-  - `pdfplumber` + `openpyxl`: Multi-sheet PDF to Excel table extractor with scanned-PDF detection returning `NO_TABLES_FOUND`.
+  - `pdf2docx`: PDF to Word `.docx` with layout reconstruction. *(Removed in #56; now in the browser.)*
+  - `pdfplumber` + `openpyxl`: Multi-sheet PDF to Excel table extractor with scanned-PDF detection returning `NO_TABLES_FOUND`. *(Removed in #56; now in the browser.)*
   - LibreOffice Headless: Isolated user installation profiles (`-env:UserInstallation`) to prevent concurrency locks, with SIGTERM process group termination on timeout.
 - [x] **Multi-Stage Dockerfile:** Non-root user (`appuser:10001`), lightweight base, with `ARG INSTALL_LIBREOFFICE=true|false`.
 
@@ -73,6 +79,13 @@
 ---
 
 ## 2. Immediate Next Steps
+
+### Planned work (GitHub issues)
+The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked as issues:
+- **Platform:** #57 command palette, #58 favorites and recent tools, #59 static page per tool, #60 "Runs in your browser" badges, #61 simple-tool template, #62 8 categories.
+- **Media:** #63 Mediabunny engine with ffmpeg.wasm fallback, then #64 Trim/Compress Video and Trim Audio.
+- **New tools (P1):** #65 PDF, #66 images, #67 data and text, #68 files and utilities.
+- **Follow-ups:** #69 Office fonts and better PDF to Word/Excel, #70 add a LICENSE.
 
 ### Open bugs and chores (GitHub issues)
 - [ ] **#1** YouTube downloads blocked on Render (bot check). Needs cookies or a proxy; see `apps/api/README.md`.
@@ -99,7 +112,7 @@
   - Set `ACCESS_CODE` in `.env` if lightweight passphrase protection is desired for private personal hosting.
 - [ ] **Candidate Host Smoke Test:**
   - Run `python scripts/youtube_smoke_test.py` on the target server to verify that the host IP is not flagged by YouTube bot detection.
-- [x] **LibreOffice Host Decision:** enabled on Render; Word and Excel to PDF were verified against the live API.
+- [x] **LibreOffice Host Decision:** enabled on Render; Word and Excel to PDF were verified against the live API. Since #55 it only handles old `.doc` and `.ppt` files.
 
 ---
 
