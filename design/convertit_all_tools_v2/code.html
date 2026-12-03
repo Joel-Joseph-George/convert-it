@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConvertIt all tools v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="../convertit_v2_shared.css">
+<style>
+.page-h{margin-bottom:24px}
+.page-h h1{font-size:32px;margin:6px 0 4px;text-align:left}
+.eyebrow{font-size:12px;color:var(--muted-foreground)}
+.search{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border:1px solid var(--border);background:var(--card);border-radius:var(--r-card);color:var(--muted-foreground)}
+.search span{flex:1}
+.filters{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 8px;flex-wrap:wrap}
+.cats{display:flex;gap:6px;flex-wrap:wrap}
+.c{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--border);background:var(--card);font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--foreground)}
+.c small{font:11px "JetBrains Mono",monospace;color:var(--muted-foreground)}
+.c.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.c.on small{color:inherit;opacity:.8}
+.sort{font-size:12px;color:var(--muted-foreground);display:inline-flex;gap:6px;align-items:center}
+.sort b{font-weight:500;color:var(--foreground)}
+.sub{display:flex;gap:6px;margin:4px 0 20px;flex-wrap:wrap}
+.sub .c{height:26px;font-size:12px;color:var(--muted-foreground)}
+.sub .c.on{background:var(--muted);border-color:var(--border);color:var(--foreground)}
+.group{margin-top:28px}
+.group h2{font-size:13px;font-weight:500;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.group h2 small{font:11px "JetBrains Mono",monospace;color:var(--muted-foreground)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tc{position:relative;border:1px solid var(--border);background:var(--card);border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.tc:hover{background:var(--muted)}
+.tc .row{display:flex;justify-content:space-between;align-items:center}
+.tc .ci{width:30px;height:30px;border-radius:8px;background:var(--muted);color:var(--muted-foreground);display:inline-flex;align-items:center;justify-content:center}
+.tc:hover .ci{background:var(--card)}
+.tc b{font-weight:500;font-size:14px;margin-top:6px}
+.tc p{margin:0;font-size:12px;color:var(--muted-foreground);line-height:1.5}
+.star{color:var(--muted-foreground);opacity:.6}
+.star.on{color:var(--warning);opacity:1}
+.star.on svg{fill:currentColor}
+.new{font-size:10px;font-weight:600;letter-spacing:.04em;color:var(--primary);background:var(--primary-soft);padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:2px}
+@media (max-width:760px){
+ .cards{grid-template-columns:1fr;gap:8px}
+ .tc{min-height:0;display:grid;grid-template-columns:30px 1fr 18px;column-gap:12px;row-gap:0;padding:12px;align-items:start}
+ .tc .row{display:contents}
+ .tc .row .ci{grid-row:1/3}
+ .tc .row .star{grid-column:3;grid-row:1}
+ .tc b{margin:0;grid-column:2;grid-row:1}
+ .tc p{grid-column:2;grid-row:2}
+ .page-h h1{font-size:26px}
+ .search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .search kbd{display:none}
+ .cats,.sub{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding-right:16px;scrollbar-width:none}
+ .c{flex:none}
+ .filters{flex-direction:column;align-items:stretch}
+ .sort{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#"><i data-lucide="arrow-right-left"></i><span>Convert<b>It</b></span></a>
+  <nav class="nav">
+    <a href="#" style="background:var(--muted);color:var(--foreground)"><i data-lucide="layout-grid"></i><span class="lbl">All tools</span></a>
+    <button><i data-lucide="search"></i><span class="lbl">Search</span><kbd>⌘K</kbd></button>
+    <button aria-label="Toggle theme"><i data-lucide="moon"></i></button>
+  </nav>
+</div></header>
+<main><div class="wrap" style="max-width:1000px">
+  <div class="page-h">
+    <div class="eyebrow">109 tools · 107 run in your browser</div>
+    <h1>PDF tools</h1>
+    <div class="muted">Edit, compress, sign and secure PDFs. Everything runs on your device.</div>
+  </div>
+  <div class="search"><i data-lucide="search"></i><span>Search tools, e.g. PDF to Word, compress, QR</span><kbd>⌘K</kbd></div>
+  <div class="filters">
+    <div class="cats">
+      <a class="c" href="#">All <small>109</small></a>
+      <a class="c on" href="#">PDF <small>26</small></a>
+      <a class="c" href="#">Images <small>24</small></a>
+      <a class="c" href="#">Video and audio <small>18</small></a>
+      <a class="c" href="#">Documents <small>5</small></a>
+      <a class="c" href="#">Data <small>13</small></a>
+      <a class="c" href="#">Text <small>8</small></a>
+      <a class="c" href="#">Files and security <small>7</small></a>
+      <a class="c" href="#">Utilities <small>8</small></a>
+    </div>
+    <span class="sort">Sort <b>Popular</b><i data-lucide="chevron-down"></i></span>
+  </div>
+  <div class="sub">
+    <a class="c on" href="#">All PDF</a><a class="c" href="#">Organize</a><a class="c" href="#">Convert</a><a class="c" href="#">Edit and sign</a><a class="c" href="#">Security</a>
+  </div>
+
+  <div class="group"><h2>Organize <small>6</small></h2><div class="cards">
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="files"></i></span><span class="star on"><i data-lucide="star"></i></span></div><b>PDF Editor</b><p>Merge PDFs and images, reorder, rotate, delete or split pages.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="minimize-2"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Compress PDF</b><p>Shrink PDFs by re-compressing photos. Text stays sharp.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="hash"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Add page numbers<span class="new">NEW</span></b><p>Choose the position, format and starting number.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="crop"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Crop PDF<span class="new">NEW</span></b><p>Trim margins, with automatic white-space detection.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="layout-grid"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Pages per sheet<span class="new">NEW</span></b><p>Print 2, 4 or 9 pages on one sheet.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="arrow-down-up"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Merge front and back scans<span class="new">NEW</span></b><p>Interleave two single-sided scans into one document.</p></a>
+  </div></div>
+
+  <div class="group"><h2>Edit and sign <small>4</small></h2><div class="cards">
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="pen-line"></i></span><span class="star on"><i data-lucide="star"></i></span></div><b>Sign PDF</b><p>Draw, type or upload your signature, then place it on any page.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="stamp"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Add watermark<span class="new">NEW</span></b><p>Stamp text or a logo across every page.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="text-cursor-input"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Fill PDF form<span class="new">NEW</span></b><p>Type into form fields, then flatten so they can't be changed.</p></a>
+  </div></div>
+
+  <div class="group"><h2>Security <small>3</small></h2><div class="cards">
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="lock"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Protect PDF</b><p>Add a password (AES-256) so only you can open it.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="square-dashed"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Redact PDF<span class="new">NEW</span></b><p>Black out text so it is removed for good, not just covered.</p></a>
+    <a class="tc" href="#"><div class="row"><span class="ci"><i data-lucide="eraser"></i></span><span class="star"><i data-lucide="star"></i></span></div><b>Remove PDF metadata<span class="new">NEW</span></b><p>Strip the author, software and hidden document info.</p></a>
+  </div></div>
+</div></main>
+<footer><div class="bar"><span>Made for personal use · Files processed in your browser</span><i data-lucide="github"></i></div></footer>
+<script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.classList.add('dark'); lucide.createIcons();</script>
+</body>
+</html>

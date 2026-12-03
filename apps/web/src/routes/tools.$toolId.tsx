@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { useServerHealth } from '@/features/server/useServerHealth';
 import { ServerWakeBanner } from '@/features/server/ServerWakeBanner';
 import { ErrorAlert } from '@/components/shared/ErrorAlert';
+import { recordToolVisit } from '@/features/home/recentTools';
 
 export const Route = createFileRoute('/tools/$toolId')({
   component: ToolPage,
@@ -35,6 +36,9 @@ const SignPdfPage = React.lazy(() => import('@/tools/pdf-pages/SignPdfPage'));
 function ToolPage(): React.ReactElement {
   const { toolId } = Route.useParams();
   const redirect = TOOL_REDIRECTS[toolId];
+  React.useEffect(() => {
+    if (!redirect && getToolById(toolId)) recordToolVisit(toolId);
+  }, [toolId, redirect]);
   if (redirect) {
     // Old links to tools that now live inside a combined tool.
     return <Navigate to="/tools/$toolId" params={{ toolId: redirect }} replace />;

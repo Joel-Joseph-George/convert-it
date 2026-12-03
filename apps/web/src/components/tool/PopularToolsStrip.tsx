@@ -1,56 +1,13 @@
 import * as React from 'react';
 import { Link } from '@tanstack/react-router';
-import {
-  Zap,
-  ArrowRight,
-  FileText,
-  FileSpreadsheet,
-  Music,
-  Video,
-  Image as ImageIcon,
-  Minimize2,
-  File,
-  FileDown,
-  LayoutGrid,
-  PenLine,
-  Eraser,
-  ScanText,
-} from 'lucide-react';
+import { Zap, ArrowRight } from 'lucide-react';
 import { getPopularTools } from '@/features/registry/tools';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { toolIcon } from '@/components/tool/toolIcons';
 
 export interface PopularToolsStripProps {
   className?: string;
-}
-
-function getPopularToolIcon(id: string): React.ComponentType<{ className?: string }> {
-  switch (id) {
-    case 'pdf-to-word':
-      return FileText;
-    case 'image-compress':
-      return Minimize2;
-    case 'compress-pdf':
-      return FileDown;
-    case 'pdf-editor':
-      return LayoutGrid;
-    case 'sign-pdf':
-      return PenLine;
-    case 'remove-background':
-      return Eraser;
-    case 'ocr-pdf':
-      return ScanText;
-    case 'audio-convert':
-      return Music;
-    case 'excel-to-csv':
-      return FileSpreadsheet;
-    case 'video-to-gif':
-      return Video;
-    case 'heic-to-jpg':
-      return ImageIcon;
-    default:
-      return File;
-  }
 }
 
 export const PopularToolsStrip: React.FC<PopularToolsStripProps> = ({
@@ -68,9 +25,9 @@ export const PopularToolsStrip: React.FC<PopularToolsStripProps> = ({
         <span className="text-muted-foreground">Client-side • Instant</span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {popularTools.map((tool) => {
-          const Icon = getPopularToolIcon(tool.id);
+          const Icon = toolIcon(tool.id);
           return (
             <Link
               key={tool.id}
@@ -81,7 +38,7 @@ export const PopularToolsStrip: React.FC<PopularToolsStripProps> = ({
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-btn bg-muted text-muted-foreground">
                 <Icon className="h-3.5 w-3.5 stroke-[1.75]" />
               </div>
-              <span className="text-xs font-medium text-foreground truncate">
+              <span className="text-xs font-medium leading-tight text-foreground">
                 {tool.name}
               </span>
             </Link>
