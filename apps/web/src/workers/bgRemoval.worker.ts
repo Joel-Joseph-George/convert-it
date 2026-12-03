@@ -2,18 +2,46 @@
 import type { BackgroundRemovalPipeline } from "@huggingface/transformers";
 import { pickDevice, configureLocalOnnx } from "@/lib/onnxEnv";
 
-/** Background removal (MODNet portrait matting) off the main thread. */
+/**
+ * Background removal (ORMBG: ISNet trained on people, 1024 px input) off the
+ * main thread. Used by Remove background and passport backgrounds.
+ */
 
-export type BgRequest = { id: number; image: Blob };
+export type BgRequest = {
+  id: number;
+  image: Blob;
+  /** Skip WebGPU (set after a GPU run failed in an earlier worker). */
+  cpu?: boolean;
+};
 export type BgReply =
   | { id: number; progress: string }
   | { id: number; width: number; height: number; rgba: Uint8ClampedArray }
-  | { id: number; error: string };
+  | { id: number; error: string; gpuFailed?: boolean };
 
-const MODEL = "Xenova/modnet";
-let segmenter: Promise<BackgroundRemovalPipeline> | undefined;
+const MODEL = "onnx-community/ormbg-ONNX";
 
-function load(id: number): Promise<BackgroundRemovalPipeline> {
+type Device = "webgpu" | "wasm";
+interface Loaded {
+  run: BackgroundRemovalPipeline;
+  device: Device;
+}
+
+let segmenter: Promise<Loaded> | undefined;
+
+async function gpuSupportsF16(): Promise<boolean> {
+  if (!("gpu" in navigator)) return false;
+  const gpu = (
+    navigator as Navigator & {
+      gpu: {
+        requestAdapter(): Promise<{ features: ReadonlySet<string> } | null>;
+      };
+    }
+  ).gpu;
+  const adapter = await gpu.requestAdapter().catch(() => null);
+  return adapter?.features.has("shader-f16") ?? false;
+}
+
+function load(id: number, cpu: boolean): Promise<Loaded> {
   segmenter ??= (async () => {
     postMessage({
       id,
@@ -21,12 +49,17 @@ function load(id: number): Promise<BackgroundRemovalPipeline> {
     } satisfies BgReply);
     const { env, pipeline } = await import("@huggingface/transformers");
     configureLocalOnnx(env, __VENDOR__.bgModels, "convertit-bg-model");
-    const create = (device: "webgpu" | "wasm") =>
-      pipeline("background-removal", MODEL, {
+    const create = async (device: Device): Promise<Loaded> => {
+      // 8-bit on the CPU (44 MB); half precision on GPUs that support it (88 MB).
+      const dtype =
+        device === "wasm" ? "q8" : (await gpuSupportsF16()) ? "fp16" : "fp32";
+      const run = (await pipeline("background-removal", MODEL, {
         device,
-        dtype: "fp32",
-      }) as Promise<BackgroundRemovalPipeline>;
-    const device = await pickDevice();
+        dtype,
+      })) as BackgroundRemovalPipeline;
+      return { run, device };
+    };
+    const device = cpu ? "wasm" : await pickDevice();
     try {
       return await create(device);
     } catch (error) {
@@ -41,13 +74,15 @@ function load(id: number): Promise<BackgroundRemovalPipeline> {
 }
 
 self.onmessage = async ({ data }: MessageEvent<BgRequest>) => {
-  const { id, image } = data;
+  const { id, image, cpu = false } = data;
+  let device: Device | undefined;
   try {
-    const run = await load(id);
+    const ready = await load(id, cpu);
+    device = ready.device;
     postMessage({ id, progress: "Finding the subject…" } satisfies BgReply);
     const { RawImage } = await import("@huggingface/transformers");
     const input = await RawImage.fromBlob(image);
-    const result = (await run(input)) as InstanceType<typeof RawImage>;
+    const result = (await ready.run(input)) as InstanceType<typeof RawImage>;
     const rgba = result.channels === 4 ? result : result.rgba();
     const pixels = new Uint8ClampedArray(rgba.data);
     postMessage(
@@ -65,6 +100,10 @@ self.onmessage = async ({ data }: MessageEvent<BgRequest>) => {
     postMessage({
       id,
       error: error instanceof Error ? error.message : String(error),
+      // Some GPUs load a model but can't run it (e.g. too few storage buffers
+      // per shader). ONNX Runtime can't switch back in the same worker, so the
+      // caller retries in a fresh worker on the CPU.
+      gpuFailed: device === "webgpu",
     } satisfies BgReply);
   }
 };

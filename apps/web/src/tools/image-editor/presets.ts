@@ -50,15 +50,25 @@ export interface PassportPreset {
   /** Allowed head height (chin to crown) in millimetres, used for the face guide. */
   headMinMm: number;
   headMaxMm: number;
+  /** Background colour the rules ask for, used when the background is replaced. */
+  background: string;
 }
 
 export const PASSPORT_PRESETS: PassportPreset[] = [
-  { id: 'in', label: 'India', widthMm: 35, heightMm: 45, headMinMm: 25, headMaxMm: 35 },
-  { id: 'us', label: 'United States', widthMm: 51, heightMm: 51, headMinMm: 25, headMaxMm: 35 },
-  { id: 'uk', label: 'United Kingdom', widthMm: 35, heightMm: 45, headMinMm: 29, headMaxMm: 34 },
-  { id: 'schengen', label: 'Schengen / EU', widthMm: 35, heightMm: 45, headMinMm: 32, headMaxMm: 36 },
-  { id: 'ca', label: 'Canada', widthMm: 50, heightMm: 70, headMinMm: 31, headMaxMm: 36 },
-  { id: 'au', label: 'Australia', widthMm: 35, heightMm: 45, headMinMm: 32, headMaxMm: 36 },
+  { id: 'in', label: 'India', widthMm: 35, heightMm: 45, headMinMm: 25, headMaxMm: 35, background: '#ffffff' },
+  { id: 'us', label: 'United States', widthMm: 51, heightMm: 51, headMinMm: 25, headMaxMm: 35, background: '#ffffff' },
+  { id: 'uk', label: 'United Kingdom', widthMm: 35, heightMm: 45, headMinMm: 29, headMaxMm: 34, background: '#e6e6e6' },
+  { id: 'schengen', label: 'Schengen / EU', widthMm: 35, heightMm: 45, headMinMm: 32, headMaxMm: 36, background: '#e6e6e6' },
+  { id: 'ca', label: 'Canada', widthMm: 50, heightMm: 70, headMinMm: 31, headMaxMm: 36, background: '#ffffff' },
+  { id: 'au', label: 'Australia', widthMm: 35, heightMm: 45, headMinMm: 32, headMaxMm: 36, background: '#ffffff' },
+];
+
+/** Background colours offered when replacing a passport photo's background. */
+export const PASSPORT_BACKGROUNDS: { value: string; label: string }[] = [
+  { value: '#ffffff', label: 'White' },
+  { value: '#f5f3ee', label: 'Off-white' },
+  { value: '#e6e6e6', label: 'Light grey' },
+  { value: '#d6e6f5', label: 'Light blue' },
 ];
 
 /** Print resolution used for passport output and the print sheet. */

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Check,
   Download,
+  Eraser,
   FlipHorizontal,
   FlipVertical,
   ImagePlus,
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { CropStage } from './CropStage';
 import {
   ASPECT_PRESETS,
+  PASSPORT_BACKGROUNDS,
   PASSPORT_PRESETS,
   PRINT_DPI,
   SOCIAL_PRESETS,
@@ -31,7 +33,10 @@ import {
 } from './presets';
 import {
   buildPrintSheet,
+  canvasToBlob,
   centeredCrop,
+  composeOnBackground,
+  cutoutToCanvas,
   decodeImage,
   downloadBlob,
   encode,
@@ -101,6 +106,11 @@ export default function ImageEditorPage(): React.ReactElement {
   const [estimate, setEstimate] = React.useState<Estimate | null>(null);
   const [estimating, setEstimating] = React.useState(false);
   const [busy, setBusy] = React.useState<null | 'download' | 'sheet'>(null);
+  /** Passport background colour, or null to keep the photo's own background. */
+  const [bgColor, setBgColor] = React.useState<string | null>(null);
+  /** `source` with its background made transparent; kept in step with rotations and flips. */
+  const [cutout, setCutout] = React.useState<HTMLCanvasElement | null>(null);
+  const [removingBg, setRemovingBg] = React.useState(false);
   const changeInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const passport = mode.kind === 'passport' ? getPassportPreset(mode.id) : undefined;
@@ -110,6 +120,14 @@ export default function ImageEditorPage(): React.ReactElement {
     : social
       ? social.width / social.height
       : (ASPECT_PRESETS.find((p) => p.id === mode.id)?.ratio ?? null);
+
+  const replaceBg = passport && bgColor ? bgColor : null;
+  const composed = React.useMemo(
+    () => (replaceBg && cutout ? composeOnBackground(cutout, replaceBg) : null),
+    [cutout, replaceBg]
+  );
+  /** What the crop stage and every export draw from. */
+  const shown = composed ?? source;
 
   const loadFile = React.useCallback(async (file: File) => {
     setLoading(true);
@@ -121,6 +139,7 @@ export default function ImageEditorPage(): React.ReactElement {
       const canvas = await decodeImage(file);
       setOriginal(canvas);
       setSource(canvas);
+      setCutout(null);
       setFileName(file.name);
       setOutWidth(null);
       setFormat(/\.png$/i.test(file.name) ? 'png' : 'jpg');
@@ -148,6 +167,32 @@ export default function ImageEditorPage(): React.ReactElement {
     if (source) setCrop(centeredCrop(source.width, source.height, ratio));
   }, [source, ratio]);
 
+  // Cut the person out once, the first time a new background is asked for.
+  React.useEffect(() => {
+    if (!replaceBg || !source || cutout) return;
+    const controller = new AbortController();
+    setRemovingBg(true);
+    setError(null);
+    void (async () => {
+      try {
+        const { removeBackground } = await import('@/features/engines/bgRemovalClient');
+        const blob = await canvasToBlob(source, 'png', 1);
+        const result = await removeBackground(blob, { signal: controller.signal });
+        if (!controller.signal.aborted) setCutout(cutoutToCanvas(result));
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setBgColor(null);
+        setError((err as Error).message || 'Could not remove the background.');
+      } finally {
+        if (!controller.signal.aborted) setRemovingBg(false);
+      }
+    })();
+    return () => {
+      controller.abort();
+      setRemovingBg(false);
+    };
+  }, [replaceBg, source, cutout]);
+
   // Passport photos are always printed on white, so default to JPG.
   React.useEffect(() => {
     if (passport) setFormat('jpg');
@@ -171,12 +216,12 @@ export default function ImageEditorPage(): React.ReactElement {
 
   // Live size estimate, debounced while the crop is being dragged.
   React.useEffect(() => {
-    if (!source) return;
+    if (!shown) return;
     let cancelled = false;
     setEstimating(true);
     const t = window.setTimeout(async () => {
       try {
-        const canvas = renderOutput(source, crop, outW, outH, background);
+        const canvas = renderOutput(shown, crop, outW, outH, background);
         const res = await encode(canvas, format, q, maxBytes);
         if (cancelled) return;
         const url = URL.createObjectURL(res.blob);
@@ -194,7 +239,7 @@ export default function ImageEditorPage(): React.ReactElement {
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [source, crop, outW, outH, background, format, q, maxBytes]);
+  }, [shown, crop, outW, outH, background, format, q, maxBytes]);
 
   const estimateUrlRef = React.useRef<string | null>(null);
   estimateUrlRef.current = estimate?.url ?? null;
@@ -208,21 +253,24 @@ export default function ImageEditorPage(): React.ReactElement {
   const applyTransform = (op: Transform): void => {
     if (!source) return;
     setSource(transformSource(source, op));
+    setCutout((c) => (c ? transformSource(c, op) : c));
   };
 
   const resetAll = (): void => {
     if (!original) return;
     setSource(original);
+    setCutout(null);
+    setBgColor(null);
     setOutWidth(null);
     setMode({ kind: 'aspect', id: 'free' });
   };
 
   const handleDownload = async (): Promise<void> => {
-    if (!source) return;
+    if (!shown) return;
     setBusy('download');
     setError(null);
     try {
-      const canvas = renderOutput(source, crop, outW, outH, background);
+      const canvas = renderOutput(shown, crop, outW, outH, background);
       const res = await encode(canvas, format, q, maxBytes);
       const suffix = passport ? `passport-${passport.id}` : social ? social.id : 'edited';
       downloadBlob(res.blob, `${baseName(fileName)}-${suffix}.${format}`);
@@ -234,11 +282,11 @@ export default function ImageEditorPage(): React.ReactElement {
   };
 
   const handlePrintSheet = async (): Promise<void> => {
-    if (!source || !passport) return;
+    if (!shown || !passport) return;
     setBusy('sheet');
     setError(null);
     try {
-      const photo = renderOutput(source, crop, outW, outH, '#ffffff');
+      const photo = renderOutput(shown, crop, outW, outH, '#ffffff');
       const sheet = buildPrintSheet(photo, passport);
       const res = await encode(sheet, 'jpg', 0.95);
       downloadBlob(res.blob, `${baseName(fileName)}-passport-${passport.id}-4x6.jpg`);
@@ -358,10 +406,11 @@ export default function ImageEditorPage(): React.ReactElement {
             </div>
 
             <div className="relative rounded-btn bg-muted/50 p-3 sm:p-5">
-              <CropStage source={source} crop={crop} onCropChange={setCrop} ratio={ratio} passport={passport} />
-              {loading && (
-                <div className="absolute inset-0 flex items-center justify-center rounded-btn bg-background/70">
+              <CropStage source={shown ?? source} crop={crop} onCropChange={setCrop} ratio={ratio} passport={passport} />
+              {(loading || removingBg) && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-btn bg-background/70 text-xs text-muted-foreground">
                   <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  {removingBg && <span>Removing the background…</span>}
                 </div>
               )}
             </div>
@@ -431,7 +480,11 @@ export default function ImageEditorPage(): React.ReactElement {
                     <span className="text-xs text-muted-foreground">Country / document</span>
                     <select
                       value={mode.id}
-                      onChange={(e) => setMode({ kind: 'passport', id: e.target.value })}
+                      onChange={(e) => {
+                        setMode({ kind: 'passport', id: e.target.value });
+                        const next = getPassportPreset(e.target.value);
+                        if (bgColor && next) setBgColor(next.background);
+                      }}
                       className="h-9 w-full rounded-btn border border-input bg-card px-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                       {PASSPORT_PRESETS.map((p) => (
@@ -451,6 +504,82 @@ export default function ImageEditorPage(): React.ReactElement {
                 </div>
               )}
             </Panel>
+
+            {passport && (
+              <Panel title="Background">
+                <div className="grid grid-cols-2 rounded-btn bg-muted p-0.5 text-xs font-medium">
+                  {[
+                    { on: false, label: 'Keep original' },
+                    { on: true, label: 'Replace' },
+                  ].map(({ on, label }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={Boolean(bgColor) === on}
+                      disabled={removingBg}
+                      onClick={() => setBgColor(on ? passport.background : null)}
+                      className={cn(
+                        'h-8 rounded-[8px] transition-colors',
+                        Boolean(bgColor) === on
+                          ? 'bg-card text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {bgColor ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {PASSPORT_BACKGROUNDS.map((c) => (
+                        <button
+                          key={c.value}
+                          type="button"
+                          aria-label={c.label}
+                          aria-pressed={bgColor === c.value}
+                          title={c.label}
+                          onClick={() => setBgColor(c.value)}
+                          className={cn(
+                            'h-8 w-8 rounded-full border border-border transition-shadow',
+                            bgColor === c.value && 'ring-2 ring-primary ring-offset-2 ring-offset-card'
+                          )}
+                          style={{ backgroundColor: c.value }}
+                        />
+                      ))}
+                      <label
+                        title="Custom colour"
+                        className={cn(
+                          'relative h-8 w-8 cursor-pointer overflow-hidden rounded-full border border-border',
+                          !PASSPORT_BACKGROUNDS.some((c) => c.value === bgColor) &&
+                            'ring-2 ring-primary ring-offset-2 ring-offset-card'
+                        )}
+                        style={{ background: 'conic-gradient(#ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)' }}
+                      >
+                        <input
+                          type="color"
+                          aria-label="Custom background colour"
+                          value={bgColor}
+                          onChange={(e) => setBgColor(e.target.value)}
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                        />
+                      </label>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      {passport.label} photos usually need a{' '}
+                      {PASSPORT_BACKGROUNDS.find((c) => c.value === passport.background)?.label.toLowerCase() ??
+                        'plain light'}{' '}
+                      background. Check the edges around hair before you submit.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                    <Eraser className="mt-0.5 h-3 w-3 shrink-0" />
+                    Replace a busy or coloured background. The first time loads a 44–176 MB model from this site, then it is cached.
+                  </p>
+                )}
+              </Panel>
+            )}
 
             <Panel title="Size">
               {social ? (
