@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: 'npm'
@@ -36,13 +36,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Cache PDF chat model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/web/public/vendor/models/751bff37182d/Xenova/all-MiniLM-L6-v2
           key: minilm-q8-751bff37182d3f1213fa05d7196b954e230abad9
 
       - name: Cache background removal model
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/web/public/vendor/bg-models/fa2fa546052f/Xenova/modnet
           key: modnet-fp32-fa2fa546052fba4c08921230a26cc69a333fca12
@@ -70,10 +70,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: 'pip'
