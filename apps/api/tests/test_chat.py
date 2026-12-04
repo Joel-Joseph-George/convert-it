@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
+import httpx2
 import openai
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -127,8 +127,8 @@ async def test_stream_and_privacy(client: AsyncClient, caplog: pytest.LogCapture
 )
 async def test_provider_errors(client: AsyncClient, status: int, code: str) -> None:
     sdk, create = mock_client()
-    req = httpx.Request("POST", "https://provider.invalid")
-    response = httpx.Response(status, request=req)
+    req = httpx2.Request("POST", "https://provider.invalid")
+    response = httpx2.Response(status, request=req)
     if status == 504:
         create.side_effect = openai.APITimeoutError(request=req)
     else:
@@ -161,10 +161,10 @@ async def test_provider_bad_request_errors(
     client: AsyncClient, caplog: pytest.LogCaptureFixture, status: int, message: str, code: str
 ) -> None:
     sdk, create = mock_client()
-    req = httpx.Request("POST", "https://provider.invalid")
+    req = httpx2.Request("POST", "https://provider.invalid")
     error_type = openai.NotFoundError if status == 404 else openai.BadRequestError
     create.side_effect = error_type(
-        message, response=httpx.Response(status, request=req), body=None
+        message, response=httpx2.Response(status, request=req), body=None
     )
     with patch("app.api.chat.openai.AsyncOpenAI", return_value=sdk):
         res = await client.post("/api/chat", json=BODY)
@@ -177,8 +177,8 @@ async def test_provider_bad_request_errors(
 
 async def test_provider_quota_exhausted_error(client: AsyncClient) -> None:
     sdk, create = mock_client()
-    req = httpx.Request("POST", "https://provider.invalid")
-    response = httpx.Response(429, request=req)
+    req = httpx2.Request("POST", "https://provider.invalid")
+    response = httpx2.Response(429, request=req)
     create.side_effect = openai.RateLimitError(
         "Resource has been exhausted (e.g. check quota)", response=response, body=None
     )
@@ -191,8 +191,8 @@ async def test_provider_quota_exhausted_error(client: AsyncClient) -> None:
 
 async def test_provider_rate_limit_honors_retry_after_header(client: AsyncClient) -> None:
     sdk, create = mock_client()
-    req = httpx.Request("POST", "https://provider.invalid")
-    response = httpx.Response(429, request=req, headers={"retry-after": "12"})
+    req = httpx2.Request("POST", "https://provider.invalid")
+    response = httpx2.Response(429, request=req, headers={"retry-after": "12"})
     create.side_effect = openai.RateLimitError("Rate limit reached", response=response, body=None)
     with patch("app.api.chat.openai.AsyncOpenAI", return_value=sdk):
         res = await client.post("/api/chat", json=BODY)
@@ -205,7 +205,7 @@ async def test_provider_rate_limit_honors_retry_after_header(client: AsyncClient
 async def test_midstream_failure(client: AsyncClient) -> None:
     sdk, create = mock_client()
     stream = MagicMock()
-    stream.__aiter__.side_effect = httpx.ReadTimeout("private-detail")
+    stream.__aiter__.side_effect = httpx2.ReadTimeout("private-detail")
     create.return_value = stream
     with patch("app.api.chat.openai.AsyncOpenAI", return_value=sdk):
         res = await client.post("/api/chat", json=BODY)

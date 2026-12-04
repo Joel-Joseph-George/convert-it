@@ -54,7 +54,7 @@ describe('runServerConversion', () => {
       responseText: '',
     };
 
-    window.XMLHttpRequest = vi.fn(() => mockXHR) as unknown as typeof XMLHttpRequest;
+    window.XMLHttpRequest = vi.fn(function () { return mockXHR; }) as unknown as typeof XMLHttpRequest;
 
     // Mock apiClient.getJob
     vi.spyOn(apiClient, 'getJob').mockResolvedValueOnce({
@@ -124,7 +124,7 @@ describe('runServerConversion', () => {
       responseText: '',
     };
 
-    window.XMLHttpRequest = vi.fn(() => mockXHR) as unknown as typeof XMLHttpRequest;
+    window.XMLHttpRequest = vi.fn(function () { return mockXHR; }) as unknown as typeof XMLHttpRequest;
 
     vi.spyOn(apiClient, 'getJob').mockResolvedValueOnce({
       id: 'failed-job-999',
@@ -183,7 +183,7 @@ describe('runServerConversion', () => {
       responseText: '',
     };
 
-    window.XMLHttpRequest = vi.fn(() => mockXHR) as unknown as typeof XMLHttpRequest;
+    window.XMLHttpRequest = vi.fn(function () { return mockXHR; }) as unknown as typeof XMLHttpRequest;
 
     const cancelSpy = vi
       .spyOn(apiClient, 'cancelJob')

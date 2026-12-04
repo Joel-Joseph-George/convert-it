@@ -11,7 +11,7 @@ from typing import Literal
 from uuid import uuid4
 
 import anyio
-import httpx
+import httpx2
 import openai
 from fastapi import APIRouter, Request
 from openai.types.chat import ChatCompletionChunk, ChatCompletionMessageParam
@@ -133,7 +133,7 @@ def _classify_provider_error(exc: Exception) -> AppError:
             msg_text,
             retry_after_sec=retry_sec,
         )
-    if isinstance(exc, (TimeoutError, openai.APITimeoutError, httpx.TimeoutException)):
+    if isinstance(exc, (TimeoutError, openai.APITimeoutError, httpx2.TimeoutException)):
         return AppError(
             "PROVIDER_TIMEOUT", "Gemini timed out while generating the response. Please try again."
         )

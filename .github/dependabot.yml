@@ -8,6 +8,14 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      # Major versions that need a migration, not a bump: Tailwind 4 changes the
+      # whole config and CSS setup; react-hooks 6+ adds React Compiler rules
+      # that flag many components. Upgrade these on purpose, in their own PR.
+      - dependency-name: tailwindcss
+        update-types: ['version-update:semver-major']
+      - dependency-name: eslint-plugin-react-hooks
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]

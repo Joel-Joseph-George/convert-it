@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 // Ensure arrayBuffer and text on Blob and File in jsdom
 if (typeof Blob !== 'undefined') {
