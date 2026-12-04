@@ -33,13 +33,21 @@ export const pdfWatermarkEngine: BrowserEngine = {
         'diagonal',
       ),
       pages: options.pages === 'range' ? String(options.pageRange ?? '') : '',
+      logoScale: num(options.logoScale, 30),
     };
+    const useLogo = options.mark === 'logo';
     if (options.pages === 'range' && !settings.pages.trim()) {
       return Promise.reject(new EngineError('INVALID_OPTIONS', 'Type the pages to watermark, like 1-3, 5.'));
     }
+    let logo: Promise<{ bytes: Uint8Array; kind: 'png' | 'jpg' }> | undefined;
     return eachFile(files, ctx, async (file) => {
       const { addWatermark } = await import('./watermark');
-      return pdfResult(await addWatermark(await file.arrayBuffer(), settings, `"${file.name}"`), `${baseNameOf(file)}_watermarked.pdf`);
+      if (useLogo) {
+        const { logoForPdf } = await import('../logoImage');
+        logo ??= logoForPdf(options.logo);
+      }
+      const withLogo = useLogo ? { ...settings, logo: await logo } : settings;
+      return pdfResult(await addWatermark(await file.arrayBuffer(), withLogo, `"${file.name}"`), `${baseNameOf(file)}_watermarked.pdf`);
     });
   },
 };

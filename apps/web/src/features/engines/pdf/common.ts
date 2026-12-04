@@ -1,4 +1,4 @@
-import { PDFDocument, degrees, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib';
+import { PDFDocument, degrees, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from 'pdf-lib';
 import { EngineError, type ConvertContext, type ConvertResult } from '../types';
 import { displayRectToPdf, displaySize } from '../pdfGeometry';
 
@@ -121,4 +121,22 @@ export function drawCenteredText(
     opacity,
     rotate: degrees(at.rotate + angle),
   });
+}
+
+/** Draw an image `width` × `height` (points, as the page is shown) centred on (cx, cy), turned `angle` degrees. */
+export function drawCenteredImage(
+  page: PDFPage,
+  image: PDFImage,
+  options: { width: number; height: number; cx: number; cy: number; angle?: number; opacity?: number },
+): void {
+  const { width, height, cx, cy, angle = 0, opacity = 1 } = options;
+  const rad = (angle * Math.PI) / 180;
+  // Bottom-left corner, so the middle of the image lands on the centre point.
+  const vx = cx - (Math.cos(rad) * width) / 2 + (Math.sin(rad) * height) / 2;
+  const vy = cy - (Math.sin(rad) * width) / 2 - (Math.cos(rad) * height) / 2;
+  const rotation = page.getRotation().angle;
+  const box = page.getCropBox();
+  const { width: dw, height: dh } = displaySize(rotation, box);
+  const at = displayRectToPdf(rotation, box, { x: vx / dw, y: 1 - vy / dh, w: 0, h: 0 });
+  page.drawImage(image, { x: at.x, y: at.y, width, height, opacity, rotate: degrees(at.rotate + angle) });
 }

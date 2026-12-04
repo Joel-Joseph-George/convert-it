@@ -8,6 +8,8 @@ import { flattenForm } from '@/features/engines/pdf/flatten';
 import { encodePng, extractImages } from '@/features/engines/pdf/extractImages';
 import { markdownToSafeHtml } from '@/features/engines/pdf/markdownPdf';
 import { pdfExtractImagesEngine, pdfWatermarkEngine } from '@/features/engines/pdf/engines';
+import { decodeDataUrl, sniffImage } from '@/features/engines/logoImage';
+import { withoutSecrets } from '@/features/workflows/library';
 import { pdfMetadata } from '@/tools/instant/pdfMetadata';
 import { getToolById, TOOLS } from '@/features/registry/tools';
 import { searchTools } from '@/features/registry/search';
@@ -91,6 +93,43 @@ describe('page ranges and colours', () => {
   });
 });
 
+
+/** Where each image is painted, per page: the bottom-left corner and size in PDF points. */
+async function imageDraws(bytes: Uint8Array): Promise<{ x: number; y: number; w: number; h: number }[][]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0 });
+  const pdf = await task.promise;
+  const pages = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const ops = await (await pdf.getPage(p)).getOperatorList();
+    const draws: { x: number; y: number; w: number; h: number }[] = [];
+    let matrix = [1, 0, 0, 1, 0, 0];
+    const stack: number[][] = [];
+    ops.fnArray.forEach((fn, i) => {
+      const args = ops.argsArray[i] as number[] | undefined;
+      if (fn === pdfjs.OPS.save) stack.push(matrix);
+      else if (fn === pdfjs.OPS.restore) matrix = stack.pop() ?? [1, 0, 0, 1, 0, 0];
+      else if (fn === pdfjs.OPS.transform && args) {
+        const [a, b, c, d, e, f] = args as [number, number, number, number, number, number];
+        const [m0, m1, m2, m3, m4, m5] = matrix as [number, number, number, number, number, number];
+        matrix = [m0 * a + m2 * b, m1 * a + m3 * b, m0 * c + m2 * d, m1 * c + m3 * d, m0 * e + m2 * f + m4, m1 * e + m3 * f + m5];
+      } else if (fn === pdfjs.OPS.paintImageXObject) {
+        const [a, b, c, d, e, f] = matrix as [number, number, number, number, number, number];
+        draws.push({ x: e, y: f, w: Math.hypot(a, b), h: Math.hypot(c, d) });
+      }
+    });
+    pages.push(draws);
+  }
+  await task.destroy();
+  return pages;
+}
+
+/** A small opaque PNG logo, 40 × 20. */
+function logoPng(): Uint8Array {
+  const px = new Uint8Array(40 * 20 * 3).fill(200);
+  return encodePng(px, 40, 20, 3);
+}
+
 // ---------- watermark ----------
 
 describe('Add Watermark', () => {
@@ -130,6 +169,40 @@ describe('Add Watermark', () => {
     const mark = page?.items.find((i) => i.str === 'CONFIDENTIAL');
     expect(mark?.x).toBeLessThan(100);
     expect(mark?.y).toBeLessThan(100);
+  });
+
+  it('stamps a logo instead of text, sized to the page and kept in proportion', async () => {
+    const logo = { bytes: logoPng(), kind: 'png' as const };
+    const out = await addWatermark(await makePdf(2), { ...base, position: 'bottom-right', logo, logoScale: 25 });
+    expect((await PDFDocument.load(out)).getPageCount()).toBe(2);
+    expect((await pageTexts(out)).flatMap((p) => p.items.map((i) => i.str))).not.toContain('CONFIDENTIAL');
+    const draws = await imageDraws(out);
+    for (const [d, ...rest] of draws) {
+      expect(rest).toHaveLength(0);
+      if (!d) throw new Error('no logo drawn');
+      // makePdf pages are 600 wide: 25% of the width, 2:1 like the logo, in the bottom-right corner.
+      expect(d.w).toBeCloseTo(150, 0);
+      expect(d.h).toBeCloseTo(75, 0);
+      expect(d.x + d.w).toBeCloseTo(600 - 36, 0);
+      expect(d.y).toBeCloseTo(36, 0);
+    }
+  });
+
+  it('tiles a logo and only on the chosen pages', async () => {
+    const logo = { bytes: logoPng(), kind: 'png' as const };
+    const out = await addWatermark(await makePdf(3), { ...base, position: 'tiled', pages: '2', logo, logoScale: 15 });
+    const counts = (await imageDraws(out)).map((p) => p.length);
+    expect(counts[0]).toBe(0);
+    expect(counts[1]).toBeGreaterThan(6);
+    expect(counts[2]).toBe(0);
+  });
+
+  it('asks for a logo when Logo is picked without one', async () => {
+    await expect(
+      pdfWatermarkEngine.run([new File([(await makePdf(1)) as BlobPart], 'a.pdf', { type: 'application/pdf' })], { mark: 'logo', logo: '' }, 'pdf', {
+        onProgress: () => {},
+      }),
+    ).rejects.toThrow(/Choose a logo/);
   });
 
   it('explains missing or unsupported text', async () => {
@@ -413,5 +486,26 @@ describe('registry entries', () => {
     expect(searchTools(TOOLS, 'pdf watermark').map((t) => t.id)).toContain('add-watermark');
     expect(searchTools(TOOLS, 'page numbers').map((t) => t.id)).toContain('add-page-numbers');
     expect(searchTools(TOOLS, 'flatten').map((t) => t.id)).toContain('flatten-pdf');
+  });
+});
+
+describe('Logo option', () => {
+  it('decodes data URLs and recognises PNG and JPEG', () => {
+    const png = logoPng();
+    let binary = '';
+    for (const b of png) binary += String.fromCharCode(b);
+    const decoded = decodeDataUrl(`data:image/png;base64,${btoa(binary)}`);
+    expect(decoded?.mime).toBe('image/png');
+    expect(decoded?.bytes).toEqual(png);
+    expect(sniffImage(png)).toBe('png');
+    expect(sniffImage(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0]))).toBe('jpg');
+    expect(sniffImage(new TextEncoder().encode('<svg/>'))).toBeNull();
+    expect(decodeDataUrl('data:image/svg+xml,%3Csvg%2F%3E')?.bytes).toEqual(new TextEncoder().encode('<svg/>'));
+    expect(decodeDataUrl('https://example.com/logo.png')).toBeNull();
+  });
+
+  it('is never kept in presets or history', () => {
+    const step = { toolId: 'image-watermark', format: 'same', options: { mark: 'logo', logo: 'data:image/png;base64,AAAA', opacity: 40 } };
+    expect(withoutSecrets(step).options).toEqual({ mark: 'logo', opacity: 40 });
   });
 });

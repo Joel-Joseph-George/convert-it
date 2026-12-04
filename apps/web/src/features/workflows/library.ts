@@ -1,10 +1,10 @@
 import { getToolById } from '../registry/tools';
 import type { Step } from './conversion';
 
-/** Drop secret options (passwords) so they never reach browser storage. */
+/** Drop secret options (passwords) and picked images so they never reach browser storage. */
 export function withoutSecrets<T extends Step>(step: T): T {
   const secrets = new Set(
-    (getToolById(step.toolId)?.options ?? []).filter((o) => o.secret).map((o) => o.id)
+    (getToolById(step.toolId)?.options ?? []).filter((o) => o.secret || o.type === 'image').map((o) => o.id)
   );
   if (secrets.size === 0) return step;
   return {

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 
 /**
  * Add Watermark, Add Page Numbers, Flatten PDF Form, PDF Metadata, Extract PDF
@@ -62,6 +62,29 @@ async function expectNoSeriousA11yIssues(page: Page) {
   expect(serious, serious.join('\n')).toEqual([]);
 }
 
+/** A solid red PNG logo, drawn in the page. */
+async function redLogo(page: Page, width = 100, height = 50): Promise<Buffer> {
+  const b64 = await page.evaluate(
+    async ({ width, height }) => {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('no canvas');
+      ctx.fillStyle = '#ff0000';
+      ctx.fillRect(0, 0, width, height);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('no blob');
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = '';
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin);
+    },
+    { width, height },
+  );
+  return Buffer.from(b64, 'base64');
+}
+
 test('Add Watermark: text on the chosen pages', async ({ page }) => {
   await page.goto('/tools/add-watermark');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add Watermark');
@@ -78,6 +101,25 @@ test('Add Watermark: text on the chosen pages', async ({ page }) => {
   expect(pages[0]).toContain('DRAFT COPY');
   expect(pages[1]).not.toContain('DRAFT COPY');
   expect(pages[2]).toContain('DRAFT COPY');
+});
+
+test('Add Watermark: a logo on every page', async ({ page }) => {
+  await page.goto('/tools/add-watermark');
+  await upload(page, 'deck.pdf', await textPdf(2));
+  await page.getByLabel('Watermark type').selectOption('logo');
+  await page.getByLabel('Logo image').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: await redLogo(page) });
+  await expect(page.getByRole('img', { name: 'Chosen logo' })).toBeVisible();
+  await page.getByLabel('Position').selectOption('center');
+  await expectNoSeriousA11yIssues(page);
+  const { name, bytes } = await convertAndDownload(page);
+  expect(name).toBe('deck_watermarked.pdf');
+  const doc = await PDFDocument.load(bytes);
+  expect(doc.getPageCount()).toBe(2);
+  for (const p of doc.getPages()) {
+    const xobjects = p.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
+    expect(xobjects?.keys().map((k) => k.asString()).join(' ') ?? '').toMatch(/Image/);
+  }
+  expect((await pdfText(bytes)).join(' ')).not.toContain('CONFIDENTIAL');
 });
 
 test('Add Page Numbers: "Page 1 of N", skipping the cover', async ({ page }) => {

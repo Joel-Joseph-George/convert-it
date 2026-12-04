@@ -194,6 +194,29 @@ test('Redact image: keyboard-placed areas black out and pixelate, metadata is st
   for (let c = 0; c < 3; c++) expect(Math.abs((p1?.[c] ?? 0) - (p2?.[c] ?? 0))).toBeLessThan(25);
 });
 
+/** A solid red PNG logo, drawn in the page. */
+async function redLogo(page: Page, width = 100, height = 50): Promise<Buffer> {
+  const b64 = await page.evaluate(
+    async ({ width, height }) => {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('no canvas');
+      ctx.fillStyle = '#ff0000';
+      ctx.fillRect(0, 0, width, height);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('no blob');
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = '';
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin);
+    },
+    { width, height },
+  );
+  return Buffer.from(b64, 'base64');
+}
+
 test('Watermark image: tiled copies cover the whole image', async ({ page }) => {
   await page.goto('/tools/image-watermark');
   await page.getByLabel('Watermark text').fill('PROOF');
@@ -227,6 +250,28 @@ test('Watermark image: tiled copies cover the whole image', async ({ page }) => 
   }, bytes.toString('base64'));
   expect(dark.size).toEqual([600, 400]);
   for (const q of dark.quads) expect(q).toBeGreaterThan(50);
+});
+
+test('Watermark image: a logo in the bottom-right corner, never saved in presets', async ({ page }) => {
+  await page.goto('/tools/image-watermark');
+  const white = await canvasImage(page, 600, 400, 'white');
+  await page.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: white });
+  await page.getByLabel('Watermark type').selectOption('logo');
+  // Text-only settings are hidden, including the custom colour under Colour.
+  await expect(page.getByLabel('Watermark text')).toHaveCount(0);
+  await expect(page.getByLabel('Colour', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Logo image').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: await redLogo(page) });
+  await expect(page.getByRole('img', { name: 'Chosen logo' })).toBeVisible();
+  await noSeriousA11yIssues(page);
+  const { name, bytes } = await convertAndDownload(page);
+  expect(name).toBe('photo_watermarked.png');
+  // 20% of 600 px = 120 × 60, 12 px (3%) from the edges; opacity 50% over white is pink.
+  const { px } = await inspect(page, bytes, 'image/png', [[528, 358], [10, 10], [600 - 12 - 125, 358]]);
+  const [inLogo, corner, beside] = px as [number[], number[], number[]];
+  expect(inLogo[0]).toBeGreaterThan(240);
+  expect(inLogo[1]).toBeLessThan(160);
+  expect(corner).toEqual([255, 255, 255, 255]);
+  expect(beside[1]).toBeGreaterThan(240);
 });
 
 test('Favicon generator: ZIP with ICO, PNG sizes, manifest and snippet', async ({ page }) => {
