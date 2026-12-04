@@ -21,6 +21,8 @@ test.describe('Finding tools', () => {
 
   test('Ctrl+K opens the palette on any page; ? lists shortcuts', async ({ page }) => {
     await page.goto('/tools/csv-to-json');
+    // Wait for the app to render so its key handlers are attached.
+    await expect(page.locator('h1')).toContainText('CSV to JSON');
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
     await page.keyboard.press('Escape');

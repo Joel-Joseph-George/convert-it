@@ -63,15 +63,18 @@ export default function ChatPdfPage() {
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
         input.current &&
-        !input.current.disabled
+        !input.current.disabled &&
+        // Already in the box: let the command palette open instead.
+        document.activeElement !== input.current
       ) {
         e.preventDefault();
         input.current.focus();
       }
     };
-    window.addEventListener("keydown", focus);
+    // Capture phase: runs before the site-wide command palette shortcut.
+    window.addEventListener("keydown", focus, true);
     return () => {
-      window.removeEventListener("keydown", focus);
+      window.removeEventListener("keydown", focus, true);
       reset();
     };
   }, []);

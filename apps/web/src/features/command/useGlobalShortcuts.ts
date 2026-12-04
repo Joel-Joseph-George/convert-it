@@ -7,6 +7,8 @@ export function useGlobalShortcuts(): void {
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       const { paletteOpen, setPaletteOpen, setShortcutsOpen } = useCommandStore.getState();
+      // A page can claim the key first (Chat with PDF jumps to its question box).
+      if (e.defaultPrevented) return;
       if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen(!paletteOpen);

@@ -20,6 +20,7 @@ export interface Shortcut {
  */
 export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ['mod', 'K'], description: 'Open the command palette: find a tool or run an action' },
+  { keys: ['mod', 'K'], description: 'In Chat with PDF: jump to the question box (press again for the palette)' },
   { keys: ['?'], description: 'Show keyboard shortcuts' },
   { keys: ['mod', 'V'], description: 'Paste files from the clipboard on the home page or a tool page' },
   { keys: ['↑', '↓'], description: 'Move through command palette results' },

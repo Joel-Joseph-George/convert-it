@@ -120,7 +120,7 @@ function ToolsPage(): React.ReactElement {
             Showing {filteredTools.length}{' '}
             {filteredTools.length === 1 ? 'tool' : 'tools'}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <label className="flex items-center gap-1.5 whitespace-nowrap">
               <span>Works with</span>
               <select
