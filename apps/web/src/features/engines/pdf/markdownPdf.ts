@@ -29,7 +29,11 @@ const DROP_TAGS = 'script, style, iframe, frame, frameset, object, embed, link, 
  * from the web becomes its description, so nothing leaves the device).
  */
 export function markdownToSafeHtml(markdown: string): string {
-  const html = marked.parse(markdown, { async: false, gfm: true, breaks: false });
+  return sanitizeHtml(marked.parse(markdown, { async: false, gfm: true, breaks: false }));
+}
+
+/** The same clean-up for HTML from elsewhere (e.g. an e-book's chapters). Embedded `data:` images are kept. */
+export function sanitizeHtml(html: string): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   doc.querySelectorAll(DROP_TAGS).forEach((el) => el.remove());
   for (const el of doc.body.querySelectorAll('*')) {
@@ -151,6 +155,19 @@ export async function markdownToPdf(
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
   if (!markdown.trim()) throw new EngineError('CONVERSION_FAILED', 'This Markdown file is empty.');
+  return htmlToPdf(markdownToSafeHtml(markdown), options, onProgress, signal);
+}
+
+/**
+ * Typeset clean HTML (from markdownToSafeHtml or sanitizeHtml) as PDF pages.
+ * `title` sets the PDF title; by default it is the first heading.
+ */
+export async function htmlToPdf(
+  safeHtml: string,
+  options: { paper: PaperSize; face: TypeFace; title?: string; author?: string },
+  onProgress: (fraction: number) => void = () => {},
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
   if (options.face === 'serif') {
     const { loadOfficeFonts } = await import('../office/fonts');
     await loadOfficeFonts();
@@ -163,7 +180,7 @@ export async function markdownToPdf(
     const article = document.createElement('article');
     article.className = 'md-pdf';
     article.style.cssText = `width:${pageWidth - MARGIN * 2}px;position:relative;`;
-    article.innerHTML = markdownToSafeHtml(markdown);
+    article.innerHTML = safeHtml;
     host.append(style, article);
     await waitForImages(article);
     await document.fonts.ready;
@@ -171,10 +188,11 @@ export async function markdownToPdf(
     article.remove();
     onProgress(0.1);
     const bytes = await pagesToPdf(pages, (f) => onProgress(0.1 + f * 0.85), signal);
-    const title = titleOf(article);
-    if (!title) return bytes;
+    const title = options.title?.trim() || titleOf(article);
+    if (!title && !options.author) return bytes;
     const doc = await PDFDocument.load(bytes);
-    doc.setTitle(title);
+    if (title) doc.setTitle(title);
+    if (options.author) doc.setAuthor(options.author);
     return await doc.save();
   } finally {
     host.remove();

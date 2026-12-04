@@ -1,6 +1,12 @@
 # ConvertIt API Service
 
-FastAPI backend for ConvertIt. Handles media extraction, server-side document conversions, job queues, and progress reporting.
+FastAPI backend for ConvertIt. Almost every tool runs in the browser, so the API does only three jobs:
+
+- **YouTube downloader:** `POST /api/youtube/info` and `POST /api/jobs/youtube` (yt-dlp + ffmpeg).
+- **Chat with PDF:** `POST /api/chat` streams Gemini answers for excerpts the browser has already found.
+- **Old Office files:** `POST /api/jobs/convert` turns `.doc` and `.ppt` files into PDF with headless LibreOffice for Word to PDF and PowerPoint to PDF. Newer Office files are converted in the browser.
+
+Jobs share a queue (in memory, or Redis) with admission control, rate limits, progress over Server-Sent Events and automatic file cleanup. `GET /api/health` and `GET /api/limits` report status and limits. The full contract is in [`docs/API.md`](../../docs/API.md).
 
 ## YouTube on hosted servers
 

@@ -1,6 +1,6 @@
 # ConvertIt Backend API Specification
 
-This document defines the HTTP API contract for the ConvertIt backend service. All endpoints are prefixed with `/api`. Responses are serialized as JSON unless streaming media or binary attachments.
+This document defines the HTTP API contract for the ConvertIt backend service. Since v0.4.0 almost every tool runs in the browser, so the API serves only three things: the YouTube downloader, Chat with PDF, and converting old `.doc` and `.ppt` files with LibreOffice. All endpoints are prefixed with `/api`. Responses are serialized as JSON unless streaming media or binary attachments.
 
 ---
 
@@ -35,16 +35,21 @@ When an error occurs, the server responds with a standardized error object:
 | `AUTH_REQUIRED` | 401 | Missing or invalid `X-Access-Code` | No |
 | `INVALID_URL` | 400 | Malformed or non-YouTube URL | No |
 | `UNSUPPORTED_URL` | 400 | Channel, playlist, or unsupported host | No |
+| `VIDEO_UNAVAILABLE` / `AGE_RESTRICTED` / `LIVE_NOT_SUPPORTED` / `VIDEO_TOO_LONG` | 422 | YouTube video can't be downloaded | No |
+| `FORMAT_UNAVAILABLE` | 422 | Requested YouTube format not offered | Yes |
+| `UPSTREAM_BLOCKED` | 502 | YouTube blocked the server (bot check); see `apps/api/README.md` | Yes |
 | `FILE_TOO_LARGE` | 413 | Uploaded payload exceeds `MAX_UPLOAD_MB` | No |
 | `UNSUPPORTED_FILE_TYPE` | 415 | File extension or magic bytes not permitted | No |
 | `FILE_CORRUPT` | 422 | Empty (0-byte) or corrupted file payload | No |
 | `INVALID_OPTIONS` | 422 | Malformed tool options JSON | No |
-| `NO_TABLES_FOUND` | 422 | PDF to Excel found no tables (scanned PDFs need OCR) | No |
+| `TOOL_DISABLED` | 503 | YouTube disabled (`ENABLE_YOUTUBE=false`) or LibreOffice not installed | No |
+| `TOOL_NOT_FOUND` | 404 | No server engine for the job's `toolId` (reported on the job) | No |
 | `JOB_NOT_FOUND` | 404 | Job ID not found or already deleted | No |
 | `JOB_EXPIRED` | 410 | Result file exceeded TTL (default 15m) | No |
 | `RATE_LIMITED` | 429 | Exceeded per-minute requests or active jobs | Yes (`Retry-After`) |
 | `QUEUE_FULL` | 503 | Global queue capacity reached (default 20) | Yes (`Retry-After`) |
 | `SERVER_BUSY` | 503 | Server disk full or server draining for shutdown | Yes (`Retry-After`) |
+| `CONVERSION_FAILED` | 500 | The engine failed (LibreOffice, yt-dlp or ffmpeg) | No |
 | `CONVERSION_TIMEOUT` | 504 | Job exceeded maximum allowed duration | No |
 | `INTERNAL` | 500 | Unhandled internal exception (returns requestId) | Yes |
 
@@ -60,15 +65,18 @@ Public operational health status. Does not touch third-party upstreams or YouTub
 ```json
 {
   "status": "ok",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "uptimeSec": 420,
-  "ytdlpVersion": "2025.01.26",
+  "ytdlpVersion": "2026.10.26",
+  "ytCookiesFileAvailable": false,
   "queue": {
     "running": 1,
     "queued": 0
   }
 }
 ```
+
+`status` is `draining` while the server shuts down. `ytCookiesFileAvailable` is `true` when `YT_COOKIES_FILE` points to a readable, nonempty file; it says nothing about whether the cookies are still valid.
 
 ---
 
@@ -87,12 +95,20 @@ Public server configuration and limits. Allows frontend to reflect actual server
   "youtubeEnabled": true,
   "concurrency": {
     "heavy": 1,
-    "youtube": 2,
+    "youtube": 1,
     "light": 2
   },
-  "maxQueueLength": 20
+  "maxQueueLength": 20,
+  "serverTools": {
+    "word-to-pdf": true,
+    "excel-to-pdf": true,
+    "powerpoint-to-pdf": true,
+    "chat-pdf": true
+  }
 }
 ```
+
+`serverTools` says which server-side tools this instance can run: the three Office tools need LibreOffice installed, and `chat-pdf` needs `GEMINI_API_KEY`. The web app uses it to tell people when old `.doc`/`.ppt` files or Chat with PDF are unavailable.
 
 ---
 
@@ -100,8 +116,10 @@ Public server configuration and limits. Allows frontend to reflect actual server
 
 Ingests multipart form uploads for server-side processing. Streams data directly to disk without buffering in RAM.
 
+The only file tools with a server engine are `word-to-pdf`, `excel-to-pdf` and `powerpoint-to-pdf` (headless LibreOffice, heavy job class). The web app sends them only old `.doc` and `.ppt` files; `.docx`, `.pptx` and Excel files are converted in the browser. A job for any other `toolId` fails with `TOOL_NOT_FOUND`.
+
 **Request (`multipart/form-data`)**:
-- `toolId` (string, required): Registered tool ID (e.g. `word-to-pdf`, `powerpoint-to-pdf`)
+- `toolId` (string, required): `word-to-pdf`, `excel-to-pdf` or `powerpoint-to-pdf`
 - `options` (string, optional): JSON-encoded options object (defaults to `{}`). The web app adds `format` with the chosen output.
 - `file` (binary file, required): Raw file payload
 
@@ -123,7 +141,7 @@ Retrieves the current state and progress snapshot of a job.
 {
   "id": "q6yX-pL_9aBk87zM2sK4wQ",
   "type": "convert",
-  "toolId": "echo-convert",
+  "toolId": "word-to-pdf",
   "status": "succeeded",
   "stage": null,
   "progress": 100,
@@ -133,9 +151,9 @@ Retrieves the current state and progress snapshot of a job.
   "finishedAt": "2026-02-19T06:00:03Z",
   "error": null,
   "result": {
-    "filename": "converted_report.txt",
-    "sizeBytes": 1024,
-    "mime": "text/plain",
+    "filename": "report.pdf",
+    "sizeBytes": 48213,
+    "mime": "application/pdf",
     "expiresAt": "2026-02-19T06:15:03Z",
     "downloadToken": null
   }
@@ -188,7 +206,61 @@ When `ACCESS_CODE` is set, send either the `X-Access-Code` header or `?token=<re
   - `X-Content-Type-Options: nosniff`
 - Body: Binary stream
 
-### 8. `POST /api/chat`
+### 8. `POST /api/youtube/info`
+
+Returns metadata and the available formats for a YouTube link. Requires the access code when enabled. Returns `TOOL_DISABLED` when `ENABLE_YOUTUBE=false`.
+
+**Request (JSON)**:
+```json
+{ "url": "https://www.youtube.com/watch?v=jNQXAC9IVRw" }
+```
+
+**Response `200 OK`** (abridged):
+```json
+{
+  "id": "jNQXAC9IVRw",
+  "title": "…",
+  "channel": "…",
+  "durationSec": 19,
+  "durationFormatted": "0:19",
+  "thumbnailUrl": "https://i.ytimg.com/…",
+  "viewCount": 123,
+  "uploadDate": "20050424",
+  "tooLong": false,
+  "maxDurationMin": 60,
+  "videoFormats": [{ "formatId": "134", "height": 360, "note": "360p", "ext": "mp4", "filesizeApproxMB": 1.2 }],
+  "audioFormats": [{ "format": "mp3", "bitrates": [128, 192, 256, 320] }]
+}
+```
+
+Links from youtube.com (watch and Shorts), youtu.be and music.youtube.com are accepted and turned into a canonical `https://www.youtube.com/watch?v=<id>` URL. Playlists, channels and other hosts return `UNSUPPORTED_URL`.
+
+---
+
+### 9. `POST /api/jobs/youtube`
+
+Queues a YouTube download in the `youtube` job class. Track and download it with the job endpoints above.
+
+**Request (JSON)**:
+
+| Field | Contract |
+|---|---|
+| `url` | String, up to 2,048 characters, required |
+| `mode` | `video` (default) or `audio` |
+| `format` | Default `mp4`; must suit the mode (video: `mp4`, `webm`; audio: `mp3`, `m4a`, `opus`, `wav`) |
+| `quality` | Optional video height, 144–4320 (capped by `YT_MAX_HEIGHT`) |
+| `bitrate` | Optional audio bitrate in kbps, 32–320 |
+| `trimStart`, `trimEnd` | Optional timestamps such as `90`, `1:30` or `00:01:30` |
+| `embedThumbnail`, `embedMetadata` | Optional booleans, default `false` |
+
+**Response `202 Accepted`**:
+```json
+{ "jobId": "q6yX-pL_9aBk87zM2sK4wQ" }
+```
+
+---
+
+### 10. `POST /api/chat`
 
 Streams a Google Gemini answer grounded in page-numbered excerpts. The browser extracts and searches the PDF locally. Send JSON with `Accept: text/event-stream` and the usual access-code header when enabled.
 
