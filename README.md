@@ -92,7 +92,7 @@ flowchart TD
         QueueStore["Zustand Queue Store"]
         
         subgraph BrowserEngines ["In-Browser Engines (WebAssembly & JS)"]
-            WASM["@ffmpeg/ffmpeg.wasm\n(Audio/Video Transcode)"]
+            WASM["Mediabunny (WebCodecs)\nffmpeg.wasm fallback\n(Audio/Video)"]
             PDFJS["pdf-lib & pdfjs-dist\n(Merge, Split, Render)"]
             SheetJS["xlsx (SheetJS)\n(CSV ↔ Excel ↔ JSON)"]
             Office["docx-preview, pptx-renderer, exceljs, docx\n(Office → PDF, PDF → Word/Excel)"]
@@ -141,10 +141,10 @@ The directory contains **35 tools**. The home page leads with the Image Editor; 
 
 | Category | Tool | Input Format | Output Format | Engine |
 |---|---|---|---|---|
-| **Audio** | Audio Converter | MP3, WAV, AAC, OGG, FLAC, M4A | MP3, WAV, AAC, OGG, FLAC, M4A | In your browser (WASM) |
-| **Video** | Video Converter | Video file | MP4, WebM | In your browser (WASM) |
-| **Video** | Video to GIF | Video clip | GIF | In your browser (WASM) |
-| **Video** | Extract Audio | MP4, MOV, AVI, MKV, WEBM | MP3, WAV, AAC, M4A | In your browser (WASM) |
+| **Audio** | Audio Converter | MP3, WAV, AAC, OGG, FLAC, M4A | MP3, WAV, AAC, OGG (Opus), FLAC, M4A | In your browser (Mediabunny; ffmpeg.wasm for WMA/AIFF) |
+| **Video** | Video Converter | Video file | MP4, WebM | In your browser (Mediabunny; ffmpeg.wasm for AVI) |
+| **Video** | Video to GIF | Video clip | GIF | In your browser (Mediabunny + gifenc) |
+| **Video** | Extract Audio | MP4, MOV, MKV, WEBM | MP3, WAV, M4A | In your browser (Mediabunny) |
 | **Image** | Image Editor | JPG, PNG, WebP, AVIF, GIF, BMP, HEIC | JPG, PNG, WebP (crop, resize, rotate, passport, target KB) | In your browser (Canvas) |
 | **Image** | Image Converter | PNG, JPG, WEBP, AVIF | PNG, JPG, WEBP | In your browser (Canvas) |
 | **Image** | HEIC to JPG | HEIC, HEIF | JPG, PNG | In your browser (heic2any) |

@@ -39,7 +39,12 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `marked` | `^18.2.1` | MIT | Markdown to HTML compiler |
 | `turndown` | `^7.2.5` | MIT | HTML to Markdown converter |
 | `heic2any` | `^0.0.4` | MIT | Apple HEIC/HEIF to JPEG/PNG decoding |
-| `@ffmpeg/ffmpeg` | `^0.12.15` | MIT | WebAssembly FFmpeg runner for browser audio/video |
+| `mediabunny` | `1.66.5` | MPL-2.0 | Audio and video conversion with the browser's WebCodecs encoders |
+| `@mediabunny/mp3-encoder` | `1.66.5` | MPL-2.0 (package), LGPL-2.0 (LAME) | MP3 encoding, which no browser has; loaded only for MP3 |
+| `@mediabunny/flac-encoder` | `1.66.5` | MPL-2.0 (package), BSD-3-Clause (libFLAC) | FLAC encoding where the browser has none |
+| `@mediabunny/aac-encoder` | `1.66.5` | MPL-2.0 (package), LGPL-2.1-or-later (FFmpeg AAC) | AAC encoding where the browser has none (Firefox) |
+| `gifenc` | `1.0.3` | MIT | GIF palettes and encoding for Video to GIF |
+| `@ffmpeg/ffmpeg` | `^0.12.15` | MIT | WebAssembly FFmpeg runner, now only a fallback for what WebCodecs can't do |
 | `@ffmpeg/util` | `^0.12.2` | MIT | FFmpeg utilities for file fetching and memory management |
 | `@ffmpeg/core` | `^0.12.10` | GPL-2.0-or-later | Single-threaded FFmpeg WebAssembly core binary |
 | `tesseract.js` (+ `tesseract.js-core`) | `7.0.0` | Apache-2.0 | OCR PDF: text recognition in a Web Worker |

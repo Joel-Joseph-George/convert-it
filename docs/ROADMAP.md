@@ -46,7 +46,7 @@
 - [x] **Code-Split Engine Architecture:** Dynamic asynchronous loading reducing the initial web bundle by **75%** (down to 463 kB).
 - [x] **Data Engine (SheetJS):** Bidirectional conversions between CSV, JSON, and XLSX with live table previewing.
 - [x] **PDF Tools (pdf-lib & pdfjs-dist):** Merge PDF, extract PDF pages, render PDF to PNG/JPEG, images to PDF, with canvas-based preview rendering.
-- [x] **Audio & Video (ffmpeg.wasm):** WebAssembly FFmpeg single-threaded runner with local vendor asset hosting for transcode, container conversion, and bitrate selection.
+- [x] **Audio & Video (Mediabunny, #63):** WebCodecs conversion through Mediabunny (~200 KB gzip) with encoder add-ons for MP3, FLAC and Firefox AAC, and gifenc for GIFs. ffmpeg.wasm (single-threaded, self-hosted) is downloaded only for inputs or formats the browser can't handle, such as AVI, WMA and AIFF.
 - [x] **Image Tools:** Canvas-based JPEG, PNG, WebP converters with quality sliders, and `heic2any` decoder for Apple HEIC photos.
 - [x] **Text Tools:** Markdown to HTML (`marked`) and HTML to Markdown (`turndown`).
 - [x] **Batch Archiving:** In-browser client ZIP generation via `fflate` for multi-file downloads.

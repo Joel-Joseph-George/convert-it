@@ -326,7 +326,7 @@ export const TOOLS: ToolDefinition[] = [
         advanced: true,
       },
     ],
-    engine: { kind: 'browser', id: 'ffmpeg-audio' },
+    engine: { kind: 'browser', id: 'media-audio' },
     limits: { maxFileSizeMB: 300, maxFiles: 20 },
   },
 
@@ -362,7 +362,7 @@ export const TOOLS: ToolDefinition[] = [
         ],
       },
     ],
-    engine: { kind: 'browser', id: 'ffmpeg-video' },
+    engine: { kind: 'browser', id: 'media-video' },
     limits: { maxFileSizeMB: 200, maxFiles: 1 },
   },
   {
@@ -425,7 +425,7 @@ export const TOOLS: ToolDefinition[] = [
         advanced: true,
       },
     ],
-    engine: { kind: 'browser', id: 'ffmpeg-video' },
+    engine: { kind: 'browser', id: 'media-video' },
     limits: { maxFileSizeMB: 100, maxFiles: 1 },
   },
   {
@@ -458,7 +458,7 @@ export const TOOLS: ToolDefinition[] = [
         ],
       },
     ],
-    engine: { kind: 'browser', id: 'ffmpeg-audio' },
+    engine: { kind: 'browser', id: 'media-audio' },
     limits: { maxFileSizeMB: 200, maxFiles: 10 },
   },
 
@@ -1004,8 +1004,8 @@ export const KNOWN_ENGINE_IDS = new Set([
   'image-editor',
   'image-engine',
   'heic-engine',
-  'ffmpeg-audio',
-  'ffmpeg-video',
+  'media-audio',
+  'media-video',
   'sheetjs-data',
   'pdf-render',
   'pdf-compress',
