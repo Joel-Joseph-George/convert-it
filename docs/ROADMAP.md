@@ -1,18 +1,31 @@
 # ConvertIt: Project Status & Roadmap
 
-> **Current Version:** `v0.3.0` (PDF and image tools, chained conversions, installable PWA)  
+> **Current Version:** `v0.4.0` (browser-first: 64 tools, 62 of them in the browser)  
 > **Repository:** [ConvertIt](https://github.com/Joel-Joseph-George/convert-it.git)  
-> **Status:** Deployed (web on Vercel, API on Render). All 32 tools were tested in November 2026; the bugs found are fixed. The YouTube downloader is kept but is no longer the home page focus, because YouTube blocks hosted servers (#1).
+> **Status:** Deployed (web on Vercel, API on Render). 64 tools in 8 categories. Only the YouTube downloader and Chat with PDF use the server (plus old `.doc`/`.ppt` files in Word and PowerPoint to PDF). The YouTube downloader is kept but is not the home page focus, because YouTube blocks hosted servers (#1).
 
 ---
 
 ## 1. What Has Been Completed
 
-### Unreleased (December 2026)
+### v0.4.0 (December 2026)
 
+- [x] **PDF Editor** (#43, #44, #50): one page grid to merge PDFs and images, reorder, rotate, delete and split. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links redirect. Sign PDF can use an uploaded signature photo, with the paper removed. Full-width responsive layout (#49).
+- [x] **Sharper background removal** (#53): ORMBG replaces MODNet, and passport photos can get a new background colour.
+- [x] **YouTube cookies on read-only mounts** (#40): each operation uses an in-memory copy of `YT_COOKIES_FILE`; `/api/health` reports `ytCookiesFileAvailable`.
 - [x] **Home page takes any file** (#54): drop, choose or paste any file and get the matching tools.
 - [x] **Office and PDF documents in the browser** (#55): Word, PowerPoint and Excel to PDF (docx-preview, pptx-renderer, ExcelJS) and PDF to Word / PDF to Excel (pdfjs + docx / SheetJS) no longer upload the file. Old binary `.doc` and `.ppt` files still go to the server's LibreOffice, with a notice in the UI.
 - [x] **Server PDF converters removed** (#56): the API no longer ships `pdf2docx` (and the AGPL PyMuPDF it pulled in), `pdfplumber` or `openpyxl`. The backend now serves Chat with PDF, the YouTube downloader and the legacy `.doc`/`.ppt` fallback.
+- [x] **Static page per tool** (#59, #73): each tool gets its own HTML page with title, description and Open Graph tags, plus `sitemap.xml` and `robots.txt`.
+- [x] **Instant-tool template** (#61, #72): one shared page for type-or-paste tools, first used by Word & Character Counter and Case Converter.
+- [x] **Office fonts and better PDF to Word / Excel** (#69, #74): Carlito and Caladea for Calibri and Cambria; PDF to Word keeps colours, pictures, ruled tables and two-column order; better stream tables in PDF to Excel.
+- [x] **Mediabunny media engine** (#63, #75): WebCodecs conversion with ffmpeg.wasm only as a fallback.
+- [x] **Command palette, favourites, 8 categories and badges** (#57, #58, #60, #62, #34, #76): ⌘K palette, ★ favourites, "Runs in your browser" / "Uses our server" badges, tools listed in more than one category, and a `?` shortcuts dialog.
+- [x] **Repo hygiene** (#70, #31, #33, #32, #30, #77): MIT license, Dependabot and blocking audits, PWA update prompt and offline banner, axe checks in e2e, streaming ZIP downloads.
+- [x] **25 new browser tools** (#64, #65, #66, #67, #68, #85): PDF watermark, page numbers, flatten, metadata, extract images, Markdown to PDF; image metadata viewer, redact, watermark, favicon, ICO, signature extractor; JSON formatter, YAML ⇄ JSON, text diff, text cleaner, CSV & Excel viewer; create/extract ZIP, file hash, QR code, Base64; Trim Video, Compress Video, Trim Audio. A keyboard test covers every tool page.
+- [x] **Logo watermarks** (#87): Watermark image and Add Watermark (PDF) take a logo or image as well as text. This closed #65 and #66.
+- [x] **EPUB tools** (#35): EPUB Converter (EPUB to Markdown, HTML or PDF; DRM-protected books get a clear error; Markdown with pictures comes as a ZIP with an images folder) and Markdown to EPUB (EPUB 3, one chapter per top-level heading). Both in the browser.
+- [x] **Dependency updates** (#78, #81, #86): Vitest 5, openai 3 (on `httpx2`), jsdom 31, GitHub Actions updates; Dependabot skips Tailwind 4 and react-hooks 7 majors for now.
 
 ### v0.3.0 (November 2026)
 
@@ -64,29 +77,30 @@
 - [x] **Admission Control & Rate Limiting:** Per-IP sliding-window rate limiter, active job limits, and PSUTIL memory guard for heavy conversions.
 - [x] **Multi-Backend Queueing:** Support for in-memory asyncio worker pools (default) and Redis queues (`fakeredis` supported).
 - [x] **Ephemeral Disk Cleaner:** Automated disk wiper on startup; completed files deleted 60 seconds after first download or at 15-minute TTL.
-- [x] **Server Document Tools:**
+- [x] **Server Document Tools** (v0.1.0):
   - `pdf2docx`: PDF to Word `.docx` with layout reconstruction. *(Removed in #56; now in the browser.)*
   - `pdfplumber` + `openpyxl`: Multi-sheet PDF to Excel table extractor with scanned-PDF detection returning `NO_TABLES_FOUND`. *(Removed in #56; now in the browser.)*
   - LibreOffice Headless: Isolated user installation profiles (`-env:UserInstallation`) to prevent concurrency locks, with SIGTERM process group termination on timeout.
 - [x] **Multi-Stage Dockerfile:** Non-root user (`appuser:10001`), lightweight base, with `ARG INSTALL_LIBREOFFICE=true|false`.
 
 ### 🧪 Verification & Testing
-- [x] **Frontend Unit & Component Tests:** 138 Vitest tests (93 at v0.2.0, 69 at v0.1.0).
-- [x] **E2E Browser Tests:** 22 Playwright tests (7 at v0.2.0): core flows, Chat with PDF, workflows (presets, chaining, history), and the new PDF and image tools.
-- [x] **Backend Integration Tests:** 111 Pytest tests (105 at v0.2.0, 44 at v0.1.0), including job lifecycle, access-code and rate-limit checks.
+- [x] **Frontend Unit & Component Tests:** 381 Vitest tests in 46 files at v0.4.0 (138 at v0.3.0, 93 at v0.2.0, 69 at v0.1.0).
+- [x] **E2E Browser Tests:** 220 Playwright tests at v0.4.0 (22 at v0.3.0, 7 at v0.2.0): core flows, Chat with PDF, workflows, every tool group, Office and media in the browser with off-device requests blocked, the PWA, axe scans and a keyboard pass over every tool page.
+- [x] **Backend Integration Tests:** 109 pytest tests at v0.4.0 (111 at v0.3.0, 105 at v0.2.0, 44 at v0.1.0), including job lifecycle, access-code and rate-limit checks. The count fell when the server PDF engines were removed (#56).
 - [x] **Security Audits:** 0 known vulnerabilities via `pip-audit`.
 
 ---
 
 ## 2. Immediate Next Steps
 
-### Planned work (GitHub issues)
-The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked as issues:
-- **Platform:** done: #59 static page per tool, #61 simple-tool template; #57 command palette, #58 favorites, #60 "Runs in your browser" badges, #62 8 categories and #34 shortcuts dialog (one PR).
-- **Media:** done: #63 Mediabunny engine with ffmpeg.wasm fallback, #64 Trim Video, Compress Video and Trim Audio.
-- **New tools (P1):** done: #65 PDF (watermark, page numbers, flatten, metadata, extract images, Markdown to PDF), #66 images (metadata viewer, redact, watermark, favicon, ICO, signature extractor), #67 data and text (JSON formatter, YAML ⇄ JSON, text diff, text cleaner, CSV/Excel viewer), #68 files and utilities (create/extract ZIP, file hash, QR code, Base64). Each group has its own files under `groups/` folders.
-- **Accessibility:** #32 automated part done (axe on every new tool page, keyboard-only pass over every tool page, skip link); a VoiceOver pass is still manual.
-- **Follow-ups:** done: #69 Office fonts and better PDF to Word/Excel. Repo hygiene in one PR: #70 MIT LICENSE, #31 Dependabot and blocking audits, #33 PWA update prompt and offline banner, #32 axe checks in e2e, #30 streaming ZIP.
+### Planned work
+The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–#70 are closed (see v0.4.0 above). Next:
+- **P2 and P3 tools** from the Jellykit research (section 4 of `docs/research/jellykit-rnd.md`), to be filed as a few bundled issues by category.
+- **UI translations (i18n):** the interface in major languages such as Japanese, Chinese, French, German, Spanish and Hindi.
+- **#19** In-browser transcription (Whisper) and subtitles.
+- **#10** Rate-limit IP behind Render's proxy: set `TRUSTED_PROXY_HOPS` on Render (see below).
+- **Hosting move:** later, undecided.
+- **Accessibility:** a VoiceOver pass on macOS and iOS is still manual (the automated part of #32 is done).
 
 ### Open bugs and chores (GitHub issues)
 - [x] **#1** YouTube downloads blocked on Render (bot check). Closed as a hosting limit: cookie and proxy support are in (#40); see `apps/api/README.md`.
@@ -114,6 +128,7 @@ The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked a
 - [ ] **Candidate Host Smoke Test:**
   - Run `python scripts/youtube_smoke_test.py` on the target server to verify that the host IP is not flagged by YouTube bot detection.
 - [x] **LibreOffice Host Decision:** enabled on Render; Word and Excel to PDF were verified against the live API. Since #55 it only handles old `.doc` and `.ppt` files.
+- [ ] **Hosting move:** later, undecided.
 
 ---
 
@@ -123,23 +138,20 @@ The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked a
 - [ ] **Web Worker Offloading for FFmpeg & HEIC:**
   - *Current:* Conversions run in asynchronous tasks on the main browser thread.
   - *Enhancement:* Move heavy WebAssembly FFmpeg encoding and `heic2any` decoding into dedicated Web Workers (`apps/web/src/workers/`) so long renders never introduce minor frame drops.
-- [ ] **Streaming ZIP Downloads:**
-  - For large batches (10+ files or >100MB total), use chunked streaming ZIP construction to minimize client memory consumption before saving.
+- [x] **Streaming ZIP Downloads** (#30): Download all streams a stored ZIP with fflate, straight to disk where `showSaveFilePicker` is available.
 
 ### ✨ User Interface & Interactions
 - [x] **Visual Page Reordering for PDF Tools** (#28): the PDF Editor (#44) merges PDFs and images on one drag-and-drop page grid.
 - [ ] **Audio Waveform Preview:**
-  - Add a lightweight visual audio waveform scrubber for YouTube audio trimming (`trimStart` / `trimEnd`) before starting the download.
-- [ ] **Keyboard Shortcut Modal:**
-  - Surface a small `?` shortcut helper modal displaying navigation shortcuts (`⌘K` for search, `Esc` to clear, `Space` on DropZone).
+  - Add a lightweight visual audio waveform scrubber for YouTube audio trimming (`trimStart` / `trimEnd`) before starting the download. (Trim Audio already has a waveform for local files, #64.)
+- [x] **Keyboard Shortcut Modal** (#34): `?` opens a shortcuts dialog, also linked from the footer.
 
 ### 📄 Document & OCR Enhancements
 - [x] **Chat with PDF.** Search selectable text on-device and stream answers from Gemini with clickable page citations. The browser caches document indexes by file hash. The API admits each stream as a light job.
-- [x] **More image tools (#18):** Remove background (portraits, MODNet in the browser), Remove photo metadata (lossless EXIF/GPS strip with a preview of what's found), social-media size presets in the editor, and target-size mode in Compress image.
+- [x] **More image tools (#18):** Remove background (portraits, MODNet in the browser; ORMBG since #53), Remove photo metadata (lossless EXIF/GPS strip with a preview of what's found), social-media size presets in the editor, and target-size mode in Compress image.
 - [x] **More PDF tools (#17):** Organize pages (drag-and-drop reorder, rotate, delete), Compress, OCR to searchable PDF or text (tesseract.js, English), Sign (drawn/typed signature, text, date), Protect and Unlock (qpdf WASM, AES-256). All in the browser.
 - [x] **OCR for PDF to Excel:** when a PDF fails with `NO_TABLES_FOUND`, the message points to OCR PDF first (#69). More OCR languages could be added as optional downloads.
-- [ ] **EPUB & E-Book Converters:**
-  - Add EPUB to PDF / EPUB to Markdown tools using lightweight browser parsers.
+- [x] **EPUB & E-Book Converters** (#35): EPUB Converter (to Markdown, HTML or PDF) and Markdown to EPUB, in the browser.
 
 ### 📱 Progressive Web App (PWA)
 - [x] **Service Worker Offline Mode** (v0.3.0; follow-ups in #33):

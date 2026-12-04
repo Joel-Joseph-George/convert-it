@@ -312,6 +312,8 @@
 
 ## Phase 5: Server Document Tools
 
+> *Later changes:* since #55 all five document tools run in the browser, and #56 removed the `pdf2docx` and `pdfplumber` engines below. LibreOffice remains only for old `.doc` and `.ppt` files. See [v0.4.0](#v040-browser-first-release-december-2026).
+
 ### 1. What was built
 - **Dependencies & Docker Configuration:**
   - Added `pdf2docx`, `pdfplumber`, `openpyxl`, `Pillow` to `apps/api/pyproject.toml` and documented in `docs/THIRD_PARTY.md`.
@@ -446,3 +448,114 @@ On the live site, Chat with PDF could fail permanently with "Could not run the l
 
 Verification: 93 Vitest tests, 7 Playwright flows and 105 pytest tests pass, along with ESLint, TypeScript, Ruff, mypy and the production build.
 
+
+## v0.4.0: Browser-First Release (December 2026)
+
+Since v0.3.0 the catalogue grew to 64 tools in 8 categories, and every conversion except the YouTube downloader and Chat with PDF moved into the browser. The sections below follow the merged pull requests in order.
+
+## PDF Editor, Signature Upload and Responsive Layout (PR #50, #51)
+
+Organize PDF grew into one **PDF Editor** (#44): PDFs and JPG/PNG/WebP images share one page grid labelled by file, with drag-and-drop reorder, rotate and delete, and saving as one PDF, only the selected pages, or one PDF per page in a ZIP. Merge, Split, Rotate, Remove Pages, Organize and Images to PDF were removed (40 → 35 tools); their old URLs redirect through `TOOL_REDIRECTS`. Search now ranks an exact keyword phrase ("jpg to pdf") first. The editor has its own page, so these jobs can no longer be steps in a chained conversion.
+
+Sign PDF gained an **Upload** tab: a transparent PNG is used as is, and a photo or scan of a signature on paper has the paper removed in the browser (`signatureCleanup.ts`, per-tile paper brightness, no model download). The header, page and footer now grow to 1600px, with two-column converter pages from 1024px (#49). PR #51 updated the Sign PDF copy and marked OCR PDF popular so the home grid has two full rows; a test keeps the popular count a multiple of 12.
+
+Verification: 149 Vitest tests; new Playwright flows for the PDF Editor and signature upload.
+
+## YouTube Cookie Isolation (PR #40)
+
+yt-dlp writes cookies back when it closes, which failed against a read-only Render secret mount. Each operation now reads `YT_COOKIES_FILE` into its own in-memory stream, so the mounted file stays unchanged and concurrent operations don't share state. `GET /api/health` reports `ytCookiesFileAvailable` without exposing the path or values.
+
+Verification: 112 pytest tests, including a regression test of yt-dlp's real write-back with two instances.
+
+## Background Removal with ORMBG and Passport Backgrounds (PR #53)
+
+MODNet was replaced by **ORMBG** (`onnx-community/ormbg-ONNX`, Apache-2.0), an ISNet model trained on people with 1024px input, for cleaner edges around hair. The worker downloads one variant: fp16 on WebGPU with `shader-f16`, fp32 on other GPUs, 8-bit on the CPU. If a GPU loads the model but can't run it, `bgRemovalClient.ts` restarts the worker on the CPU and retries once. Passport mode in the Image Editor gained a **Background** panel (white, off-white, light grey, light blue or a custom colour) with a default per country. `chat-assets.mjs` now streams model downloads to disk.
+
+## Home Page Takes Any File (PR #54)
+
+The home page accepts any file (drop, choose or paste, one or several) and lists the actions that fit, with the best one highlighted: Compress, Edit pages and Sign for a PDF; Compress, Resize and the editor's Passport photo, Crop and Reduce to KB for a photo; Merge for several PDFs. Choosing an action opens the tool with the files loaded, through the queue or an in-memory handoff. It also shows recently used tools, category tiles with live counts, and the two server tools under "Also available, using our server".
+
+Verification: 155 Vitest tests, including `tests/home/fileActions.test.ts`.
+
+## Office and PDF Documents in the Browser (PR #55, #56)
+
+Word, PowerPoint and Excel to PDF and PDF to Word and Excel moved off the server:
+
+| Tool | Before | Now |
+|---|---|---|
+| Word to PDF | LibreOffice | docx-preview → page images + hidden text layer |
+| PowerPoint to PDF | LibreOffice | @aiden0z/pptx-renderer → same |
+| Excel to PDF | LibreOffice | ExcelJS (styles) + SheetJS (number formats) → same |
+| PDF to Excel | pdfplumber | Ruling-line table detection on pdf.js (lattice/stream, XLSX/CSV) |
+| PDF to Word | pdf2docx | pdf.js text → paragraphs, headings, bold, italic → docx |
+
+Office output is one sharp image per page (about 190 dpi) with invisible text on top, so the PDF stays searchable and downloads in one click, in batches and in chains. Old binary `.doc` and `.ppt` files can't be read in a browser; a new `serverFallback` setting sends just those to the server's LibreOffice, with a notice and a "Server" tag on those rows.
+
+PR #56 then removed the server's PDF to Word and PDF to Excel engines and the `pdf2docx`, `pdfplumber` and `openpyxl` dependencies (and the AGPL PyMuPDF that pdf2docx pulled in). LibreOffice and the three Office engines stay for `.doc`/`.ppt`; a new API test uploads both through `/api/jobs/convert`.
+
+Verification: 166 Vitest tests; `e2e/office-in-browser.spec.ts` drives each tool with every off-device request blocked; 109 pytest tests after #56.
+
+## Static Page per Tool (PR #73)
+
+A Vite build plugin writes `dist/tools/<id>/index.html` for every tool, with its own title, description, canonical link and Open Graph and Twitter tags, plus pages for `/` and `/tools`, pages for redirected ids, `sitemap.xml` and `robots.txt` (site address from `SITE_URL`). The tab title follows the page in the app. The service worker caches each page under its own path.
+
+## Instant-Tool Template (PR #72)
+
+`src/tools/instant/InstantToolPage.tsx` is one shared page for tools where you type, paste or open a file and see the result as you go (stats grid, or text blocks with Copy and Download). A new instant tool is a registry entry with `engine: { kind: 'browser', id: 'instant' }`, one module exporting `InstantTool`, and one loader. First tools: **Word & Character Counter** (`Intl.Segmenter`, reading and speaking time) and **Case Converter** (nine cases, identifier cases line by line).
+
+Verification: 182 Vitest tests and 34 Playwright tests.
+
+## Office Fonts and Better PDF to Word / Excel (PR #74)
+
+Carlito and Caladea (SIL OFL 1.1) are bundled and registered as Calibri, Calibri Light and Cambria for the Office engine only. PDF to Word now keeps text colours, pictures, ruled tables (from PDF to Excel's lattice detector) and letter-spaced headings, and reads wide two-column pages column by column. PDF to Excel's stream mode joins touching words and leaves ordinary text out; "no tables found" points to OCR PDF.
+
+## Mediabunny Media Engine (PR #75)
+
+Audio Converter, Video Converter, Video to GIF and Extract Audio run on **Mediabunny** (MPL-2.0) with the browser's WebCodecs encoders: about 200 KB gzip on first use instead of ffmpeg.wasm's 32 MB. MP3, FLAC and Firefox AAC use encoder add-ons, registered only when the browser lacks the codec; Ogg output is Opus. gifenc writes GIFs. ffmpeg.wasm loads only when Mediabunny can't read the container (AVI, WMA, AIFF), drops a needed track, or fails partway. Engine ids became `media-audio` / `media-video`. In Chrome on Apple Silicon, a 30-second 720p MP4 to WebM took 3.4 s instead of 92.7 s.
+
+Verification: 179 Vitest tests; `e2e/media-in-browser.spec.ts` checks output headers and that ffmpeg is not requested.
+
+## Command Palette, Favourites, 8 Categories and Badges (PR #76)
+
+Eight categories (PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, Utilities); a tool can appear in more than one (`alsoIn`). All tools gained a "Works with" filter and sorting, and every tool page lists related tools. Cards and tool pages show "Runs in your browser" or "Uses our server", and the home page counts the tools that never upload a file. ★ favourites live in localStorage. ⌘K / Ctrl+K opens a command palette on every page with ranked results, a typo-tolerant fallback and actions (theme, shortcuts, clear stored data); `?` opens a shortcuts dialog.
+
+Verification: 239 Vitest tests and 47 Playwright tests (`e2e/discovery.spec.ts`).
+
+## Repo Hygiene: License, Dependabot, PWA Updates, Accessibility, Streaming ZIP (PR #77)
+
+MIT `LICENSE` (#70). Dependabot for npm, pip and GitHub Actions, and blocking CI audits: `npm audit --audit-level=high --omit=dev` and `pip-audit --skip-editable` (#31). A new service worker waits and the tab offers "A new version of ConvertIt is ready"; an offline banner explains what still works (#33). `e2e/accessibility.spec.ts` runs axe in light and dark, which led to contrast fixes (#32). Download all streams a stored ZIP with fflate, straight to disk where `showSaveFilePicker` exists (#30). CI now builds before the e2e step, because the PWA tests serve the build.
+
+Verification: 250 Vitest tests and 64 Playwright tests.
+
+## 25 New Browser Tools (PR #85)
+
+Every group lives in its own files under `groups/` folders (registry, engines, instant tools, pages, icons), so adding a tool doesn't touch the shared lists.
+
+- **PDF (#65):** Add Watermark, Add Page Numbers, Flatten PDF Form, PDF Metadata, Extract PDF Images, Markdown to PDF.
+- **Images (#66):** Image metadata viewer, Redact image, Watermark image, Favicon generator, Image to ICO, Signature extractor.
+- **Data and text (#67):** JSON Formatter, YAML ⇄ JSON, Text Diff, Text Cleaner, CSV & Excel Viewer.
+- **Files and utilities (#68):** Create ZIP, Extract ZIP, File Hash & Checksum, QR Code Generator, Base64 Encode & Decode.
+- **Video and audio (#64):** Trim Video (fast cut without re-encoding, or exact cut), Compress Video (target size or quality, optional resolution cap), Trim Audio (waveform, fades).
+
+A skip link was added to every page, and `e2e/keyboard.spec.ts` tabs through every tool page checking visible, named, focus-ringed stops. New dependencies: `yaml`, `diff`, `qrcode`. PDF watermark, page numbers and the Markdown to PDF text layer use Helvetica, so only Latin text is selectable there.
+
+Verification: 367 Vitest tests and 208 Playwright tests.
+
+## Dependency Updates (PR #78, #81, #86)
+
+PR #86 took over three failing Dependabot PRs: the minor/patch group, Vitest 3 → 5 and openai 3 (built on `httpx2`, so `chat.py` checks `httpx2.TimeoutException`). Vercel skips preview builds for Dependabot branches, and Dependabot skips the Tailwind 4 and react-hooks 7 majors, which need their own planned PRs. #78 (GitHub Actions) and #81 (jsdom 31) merged as they were.
+
+## Logo Watermarks (PR #87)
+
+Watermark image and Add Watermark (PDF) gained a **Watermark type**: Text, or Logo or image. A new `image` option type shows a thumbnail with Change and Remove, accepts PNG, JPG, WebP, SVG or GIF up to 5 MB, and is never saved to presets or history. PDFs embed only PNG and JPEG, so other logos are redrawn as PNG first. Options now hide when the option they depend on is hidden. This closed #65 and #66.
+
+Verification: 372 Vitest tests and 210 Playwright tests.
+
+## EPUB Tools (#35)
+
+Two tools in the browser, in the Documents and Text categories:
+
+- **EPUB Converter:** EPUB to Markdown, HTML or PDF. The EPUB (a ZIP) is read with fflate, chapters follow the reading order, and pictures are kept. Markdown with pictures comes as a ZIP with an `images` folder. PDF uses the Markdown to PDF layout (A4 or Letter, serif or sans). Books whose `encryption.xml` lists anything other than font obfuscation are DRM-protected and get a clear error.
+- **Markdown to EPUB:** an EPUB 3 book with one chapter per top-level heading, with title, author and language options.
+
+Verification at v0.4.0: 381 Vitest tests in 46 files, 220 Playwright tests and 109 pytest tests pass.

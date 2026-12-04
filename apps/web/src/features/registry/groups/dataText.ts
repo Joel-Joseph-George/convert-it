@@ -178,7 +178,65 @@ export const TOOLS: ToolDefinition[] = [
     limits: { maxFileSizeMB: 50, maxFiles: 1 },
     customPage: true,
   },
+  {
+    id: 'epub-converter',
+    name: 'EPUB Converter',
+    description: 'Turn EPUB e-books into Markdown, HTML or PDF, chapters in reading order, pictures included.',
+    category: 'documents',
+    alsoIn: ['text'],
+    keywords: ['epub', 'ebook', 'e-book', 'book', 'kindle', 'novel', 'markdown', 'html', 'pdf', 'convert', 'read', 'gutenberg'],
+    inputs: { extensions: ['epub'], mimeTypes: ['application/epub+zip'], multiple: true, maxFiles: 10 },
+    outputs: [
+      { value: 'md', label: 'Markdown' },
+      { value: 'html', label: 'HTML' },
+      { value: 'pdf', label: 'PDF' },
+    ],
+    options: [
+      {
+        id: 'paper',
+        label: 'Paper size (PDF)',
+        type: 'select',
+        default: 'a4',
+        advanced: true,
+        choices: [
+          { value: 'a4', label: 'A4' },
+          { value: 'letter', label: 'US Letter' },
+        ],
+      },
+      {
+        id: 'font',
+        label: 'Typeface (PDF)',
+        type: 'select',
+        default: 'serif',
+        advanced: true,
+        choices: [
+          { value: 'serif', label: 'Serif' },
+          { value: 'sans', label: 'Sans serif' },
+        ],
+      },
+    ],
+    notes: 'Markdown with pictures comes as a ZIP with an images folder. E-books with DRM cannot be opened.',
+    engine: { kind: 'browser', id: 'epub' },
+    limits: { maxFileSizeMB: 100, maxFiles: 10 },
+  },
+  {
+    id: 'markdown-to-epub',
+    name: 'Markdown to EPUB',
+    description: 'Make an EPUB e-book from Markdown. Each top-level heading starts a chapter.',
+    category: 'documents',
+    alsoIn: ['text'],
+    keywords: ['markdown', 'md', 'epub', 'ebook', 'e-book', 'book', 'publish', 'kindle', 'reader', 'convert'],
+    inputs: { extensions: ['md', 'markdown', 'txt'], mimeTypes: ['text/markdown', 'text/plain'], multiple: true, maxFiles: 10 },
+    outputs: [{ value: 'epub', label: 'EPUB' }],
+    options: [
+      { id: 'title', label: 'Book title (default: first heading)', type: 'text', default: '' },
+      { id: 'author', label: 'Author', type: 'text', default: '' },
+      { id: 'language', label: 'Language code, e.g. en, fr, ja', type: 'text', default: 'en', advanced: true },
+    ],
+    engine: { kind: 'browser', id: 'markdown-epub' },
+    limits: { maxFileSizeMB: 20, maxFiles: 10 },
+  },
 ];
 
 /** Browser engine ids these tools use (engines/groups/dataText.ts loads them). */
-export const ENGINE_IDS: string[] = [];
+export const ENGINE_IDS: string[] = ['epub', 'markdown-epub'];

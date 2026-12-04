@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.version import __version__
 
 try:
     import yt_dlp.version
@@ -59,7 +60,7 @@ async def get_health(request: Request) -> HealthResponse:
 
     return HealthResponse(
         status="draining" if is_draining else "ok",
-        version="0.3.0",
+        version=__version__,
         uptimeSec=max(0, int(time.time() - startup_time)),
         ytdlpVersion=YTDLP_VERSION,
         ytCookiesFileAvailable=_cookie_file_available(),

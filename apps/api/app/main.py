@@ -32,6 +32,7 @@ from app.jobs.cleanup import run_cleanup_loop, wipe_temp_directory
 from app.jobs.queue import JobQueue, MemoryJobQueue, RedisJobQueue
 from app.jobs.runner import JobRunner
 from app.jobs.store import JobStore, MemoryJobStore, RedisJobStore
+from app.version import __version__
 
 
 @asynccontextmanager
@@ -113,7 +114,7 @@ def import_asyncio() -> Any:
 
 app = FastAPI(
     title="ConvertIt API",
-    version="0.3.0",
+    version=__version__,
     docs_url="/docs",
     redoc_url=None,
     lifespan=lifespan,

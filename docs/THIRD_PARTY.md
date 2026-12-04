@@ -35,12 +35,12 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `@huggingface/transformers` | `^4.3.2` | Apache-2.0 | Local tokenizer and embedding pipeline |
 | Xenova/all-MiniLM-L6-v2 | `751bff3` | Apache-2.0 | Self-hosted quantized ONNX weights for document retrieval. [Model card](https://huggingface.co/Xenova/all-MiniLM-L6-v2) |
 | `xlsx` (SheetJS CDN build) | `0.20.3` | Apache-2.0 | Tabular data conversions (Excel, CSV, JSON) |
-| `fflate` | `^0.8.3` | MIT | High-performance client-side ZIP compression |
+| `fflate` | `^0.8.3` | MIT | ZIP reading and writing (Download all, Create/Extract ZIP, EPUB files) |
 | `yaml` | `^2.9.1` | ISC | YAML ⇄ JSON tool |
 | `diff` | `^9.0.0` | BSD-3-Clause | Text Diff tool |
 | `qrcode` | `^1.5.4` | MIT | QR Code Generator (PNG and SVG) |
-| `marked` | `^18.2.1` | MIT | Markdown to HTML compiler |
-| `turndown` | `^7.2.5` | MIT | HTML to Markdown converter |
+| `marked` | `^18.2.1` | MIT | Markdown parsing for Markdown to HTML, PDF and EPUB |
+| `turndown` | `^7.2.5` | MIT | HTML to Markdown, and EPUB chapters to Markdown |
 | `heic2any` | `^0.0.4` | MIT | Apple HEIC/HEIF to JPEG/PNG decoding |
 | `mediabunny` | `1.66.5` | MPL-2.0 | Audio and video conversion with the browser's WebCodecs encoders |
 | `@mediabunny/mp3-encoder` | `1.66.5` | MPL-2.0 (package), LGPL-2.0 (LAME) | MP3 encoding, which no browser has; loaded only for MP3 |
@@ -63,7 +63,7 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 
 | Package | Version | License | Purpose |
 |---|---|---|---|
-| `vite` | `^6.1.0` | MIT | Frontend build tool and development server |
+| `vite` | `^7.3.8` | MIT | Frontend build tool and development server |
 | `@vitejs/plugin-react` | `^4.3.4` | MIT | Vite plugin for React and Fast Refresh |
 | `@tanstack/router-plugin` | `^1.114.0` | MIT | Vite code generator plugin for TanStack Router |
 | `typescript` | `^5.7.3` | Apache-2.0 | Static type checker |
@@ -74,12 +74,14 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `eslint` | `^9.20.1` | MIT | JavaScript and TypeScript linter |
 | `typescript-eslint` | `^8.24.0` | MIT | Tooling for ESLint with TypeScript |
 | `eslint-plugin-react-hooks` | `^5.1.0` | MIT | React hooks linting rules |
-| `eslint-plugin-react-refresh` | `^0.4.19` | MIT | Fast refresh linting rules |
+| `eslint-plugin-react-refresh` | `^0.5.8` | MIT | Fast refresh linting rules |
 | `prettier` | `^3.5.0` | MIT | Opinionated code formatter |
-| `vitest` | `^3.0.5` | MIT | Unit and component testing framework |
+| `vitest` | `^5.1.2` | MIT | Unit and component testing framework |
 | `@testing-library/react` | `^16.2.0` | MIT | React component testing utilities |
 | `@testing-library/jest-dom` | `^6.6.3` | MIT | Custom DOM element matchers for Vitest |
-| `jsdom` | `^26.0.0` | MIT | Pure JavaScript DOM implementation for testing |
+| `jsdom` | `^31.0.1` | MIT | Pure JavaScript DOM implementation for testing |
+| `@playwright/test` | `^1.65.1` | Apache-2.0 | End-to-end browser tests |
+| `@axe-core/playwright` | `^4.14.1` | MPL-2.0 | Accessibility (axe) scans in the end-to-end tests |
 | `@types/turndown` | `^5.0.6` | MIT | TypeScript type definitions for Turndown |
 
 ---
@@ -98,10 +100,10 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `psutil` | `>=6.1.1` | BSD-3-Clause | Process and system monitoring (RAM guard) |
 | `filetype` | `>=1.2.0` | MIT | File type identification via magic numbers |
 | `httpx` | `>=0.28.1` | BSD-3-Clause | HTTP client for asynchronous requests |
-| `openai` | `>=2,<3` | Apache-2.0 | Async streaming client for Gemini's compatible endpoint |
+| `openai` | `>=3,<4` | Apache-2.0 | Async streaming client for Gemini's compatible endpoint (built on `httpx2`) |
 | `python-multipart` | `>=0.0.20` | Apache-2.0 | Multipart form-data streaming parsing for FastAPI |
 | `redis` | `>=5.0.0` | MIT | Async Redis client for state and queues |
-| `yt-dlp` | `>=2025.1.1` | Unlicense | YouTube metadata extraction and video/audio download |
+| `yt-dlp[default]` | `==2026.10.26` | Unlicense | YouTube metadata extraction and video/audio download (pinned; bumped by `scripts/bump_ytdlp.sh`) |
 
 ### Development Dependencies
 
