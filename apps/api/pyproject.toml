@@ -18,7 +18,7 @@ dependencies = [
     # [default] pulls in yt-dlp-ejs (YouTube challenge solver scripts used with Deno).
     # Pinned on purpose: bump with scripts/bump_ytdlp.sh (or the weekly yt-dlp workflow).
     "yt-dlp[default]==2026.10.26",
-    "openai>=2,<3",
+    "openai>=2,<4",
 ]
 
 [project.optional-dependencies]
