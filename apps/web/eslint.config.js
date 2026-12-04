@@ -22,6 +22,14 @@ export default tseslint.config(
     },
   },
   {
+    // Route files must export `Route` next to their components; the TanStack
+    // Router plugin handles hot reload for them, so the rule doesn't apply.
+    files: ['src/routes/**/*.{ts,tsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
     files: ['src/components/ui/**/*.{ts,tsx}'],
     rules: {
       'react-refresh/only-export-components': 'off',
