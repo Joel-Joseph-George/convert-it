@@ -170,8 +170,8 @@ The directory contains **35 tools**. The home page leads with the Image Editor; 
 | **Text** | Markdown to HTML | Markdown (.md) | Clean HTML | In your browser (marked) |
 | **Text** | HTML to Markdown | HTML file | Clean Markdown (.md) | In your browser (turndown) |
 | **Documents** | Chat with PDF | PDF with selectable text | Streamed answer with clickable citations | Browser search, server generation (Gemini) |
-| **Documents** | PDF to Word | PDF with selectable text | Word (.docx): text, paragraphs, headings, bold and italic | In your browser (pdf.js + docx) |
-| **Documents** | PDF to Excel | PDF tables | Excel (.xlsx) or CSV; lattice or stream detection | In your browser (pdf.js + SheetJS) |
+| **Documents** | PDF to Word | PDF with selectable text | Word (.docx): text, paragraphs, headings, bold, italic, colours, pictures and ruled tables; two-column pages read in order | In your browser (pdf.js + docx) |
+| **Documents** | PDF to Excel | PDF tables | Excel (.xlsx) or CSV; lattice (ruled) or stream (lined-up) tables | In your browser (pdf.js + SheetJS) |
 | **Documents** | Word to PDF | DOCX, DOC | PDF, text selectable and searchable | In your browser (docx-preview); old .doc files on the server (LibreOffice) |
 | **Documents** | Excel to PDF | XLSX, XLS | PDF, text selectable and searchable | In your browser (ExcelJS + SheetJS) |
 | **Documents** | PowerPoint to PDF | PPTX, PPT | PDF, one page per slide | In your browser (pptx-renderer); old .ppt files on the server (LibreOffice) |

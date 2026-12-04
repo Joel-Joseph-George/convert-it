@@ -1,6 +1,7 @@
 import type { BrowserEngine, ConvertContext, ConvertResult } from './types';
 import { EngineError } from './types';
 import { createRenderHost, pagesToPdf, type LaidOutPage } from './office/pagesToPdf';
+import { loadOfficeFonts } from './office/fonts';
 
 function baseName(file: File): string {
   const dot = file.name.lastIndexOf('.');
@@ -38,6 +39,7 @@ async function layoutSpreadsheet(data: ArrayBuffer, ext: string, host: HTMLEleme
 async function convertOne(file: File, onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<Uint8Array> {
   const ext = extension(file);
   const data = await file.arrayBuffer();
+  await loadOfficeFonts();
   const host = createRenderHost();
   let dispose: (() => void) | undefined;
   try {
