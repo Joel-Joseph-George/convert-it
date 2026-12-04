@@ -58,4 +58,14 @@ export interface ToolDefinition {
   };
   badge?: 'best-effort';
   notes?: string;
+  /**
+   * Instant tools: type, paste or open a file and the result shows on the page
+   * as you go, with copy and download (word counter, case converter, ...).
+   * They have no queue, so they can't be chained. The code lives in
+   * `src/tools/instant/`, loaded only when the page opens.
+   */
+  instant?: {
+    /** Placeholder for the text box. */
+    placeholder: string;
+  };
 }

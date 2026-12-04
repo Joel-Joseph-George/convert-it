@@ -4,6 +4,7 @@ import { CUSTOM_PAGE_TOOLS } from '@/features/workflows/conversion';
 import { useQueueStore } from '@/features/queue/queueStore';
 import { setEditorHandoff, type EditorIntent } from '@/tools/image-editor/handoff';
 import { setPdfEditorHandoff, setSignPdfHandoff } from '@/tools/pdf-pages/handoff';
+import { setInstantHandoff } from '@/tools/instant/handoff';
 
 /** What the home page thinks a set of dropped files is. */
 export type FileKind = 'pdf' | 'image' | 'video' | 'audio' | 'document' | 'spreadsheet' | 'data' | 'text' | 'mixed' | 'other';
@@ -86,6 +87,8 @@ const ACTION_COPY: Record<string, { single: string; detail: string; many?: strin
   'json-to-excel': { single: 'Convert to Excel', detail: 'A formatted .xlsx file' },
   'markdown-to-html': { single: 'Convert to HTML', detail: 'Clean, accessible markup' },
   'html-to-markdown': { single: 'Convert to Markdown', detail: 'Structured Markdown text' },
+  'word-counter': { single: 'Count words', detail: 'Words, characters and reading time' },
+  'case-converter': { single: 'Change case', detail: 'UPPER, Title, snake_case and more' },
 };
 
 /** Preferred order per kind; anything else that accepts the files follows in registry order. */
@@ -157,6 +160,8 @@ export function handFilesTo(action: FileAction, files: File[]): string {
     setPdfEditorHandoff(files);
   } else if (tool.id === 'sign-pdf') {
     if (files[0]) setSignPdfHandoff(files[0]);
+  } else if (tool.instant) {
+    if (files[0]) setInstantHandoff(tool.id, files[0]);
   } else {
     const accepted = files.filter((f) => tool.inputs.extensions.includes(extensionOf(f.name)));
     // Added to the tool's queue, not replacing it: a conversion there may still be running.

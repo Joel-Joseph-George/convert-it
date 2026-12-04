@@ -169,6 +169,8 @@ The directory contains **35 tools**. The home page leads with the Image Editor; 
 | **Data** | JSON to CSV | JSON array of objects | CSV | In your browser (SheetJS) |
 | **Text** | Markdown to HTML | Markdown (.md) | Clean HTML | In your browser (marked) |
 | **Text** | HTML to Markdown | HTML file | Clean Markdown (.md) | In your browser (turndown) |
+| **Text** | Word & Character Counter | Typed or pasted text, or a text file | Words, characters, sentences, paragraphs, reading and speaking time, live | In your browser |
+| **Text** | Case Converter | Typed or pasted text, or a text file | UPPER, lower, Title, Sentence, camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE, each with Copy and Download | In your browser |
 | **Documents** | Chat with PDF | PDF with selectable text | Streamed answer with clickable citations | Browser search, server generation (Gemini) |
 | **Documents** | PDF to Word | PDF with selectable text | Word (.docx): text, paragraphs, headings, bold and italic | In your browser (pdf.js + docx) |
 | **Documents** | PDF to Excel | PDF tables | Excel (.xlsx) or CSV; lattice or stream detection | In your browser (pdf.js + SheetJS) |
@@ -176,6 +178,13 @@ The directory contains **35 tools**. The home page leads with the Image Editor; 
 | **Documents** | Excel to PDF | XLSX, XLS | PDF, text selectable and searchable | In your browser (ExcelJS + SheetJS) |
 | **Documents** | PowerPoint to PDF | PPTX, PPT | PDF, one page per slide | In your browser (pptx-renderer); old .ppt files on the server (LibreOffice) |
 | **Video** | YouTube Downloader (`/tools/youtube`) | Canonical URL | MP4 (1080p), MP3, M4A, Opus, WAV | Server (yt-dlp + ffmpeg), best effort |
+
+### Adding a tool
+
+Every tool is one entry in `TOOLS` (`apps/web/src/features/registry/tools.ts`); search, the All tools page, the home page suggestions and the tool page are built from it.
+
+- **File in, file out** (convert, compress, …): add the entry, then an engine in `apps/web/src/features/engines/` and its loader in `engines/registry.ts`. The shared page gives it the queue, options, presets, chaining, history and ZIP download.
+- **Instant** (type or paste, see the result as you go): add the entry with `engine: { kind: 'browser', id: 'instant' }` and an `instant` block, write `apps/web/src/tools/instant/<name>.ts` exporting an `InstantTool` (`run(input, options)` returns text blocks with Copy/Download, or a stats grid), and add its loader to `tools/instant/index.ts`. The module loads only when its page opens.
 
 ---
 

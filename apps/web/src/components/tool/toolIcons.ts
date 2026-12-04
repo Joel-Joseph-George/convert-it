@@ -1,5 +1,6 @@
 import {
   AudioLines,
+  CaseSensitive,
   Crop,
   Eraser,
   File,
@@ -12,6 +13,7 @@ import {
   FileText,
   FileType,
   Film,
+  Hash,
   Image as ImageIcon,
   ImageDown,
   Images,
@@ -71,6 +73,8 @@ const BY_TOOL: Record<string, LucideIcon> = {
   'pdf-to-word': FileText,
   'pdf-to-excel': FileSpreadsheet,
   'chat-pdf': MessagesSquare,
+  'word-counter': Hash,
+  'case-converter': CaseSensitive,
 };
 
 export function toolIcon(id: string): LucideIcon {

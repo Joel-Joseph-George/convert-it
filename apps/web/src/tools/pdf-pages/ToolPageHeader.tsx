@@ -3,28 +3,34 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { EngineBadge } from "@/components/shared/EngineBadge";
 import { PrivacyLine } from "@/components/shared/PrivacyLine";
+import type { Category } from "@/features/registry/types";
 
-/** Breadcrumb, title and privacy line shared by the custom PDF tool pages. */
+/** Breadcrumb, title and privacy line shared by the custom tool pages. */
 export function ToolPageHeader({
   title,
   description,
+  category = "pdf",
+  categoryLabel = "PDF",
 }: {
   title: string;
   description: string;
+  /** Category the breadcrumb links back to. */
+  category?: Category;
+  categoryLabel?: string;
 }): React.ReactElement {
   return (
     <>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link
           to="/tools"
-          search={{ q: "", category: "pdf" }}
+          search={{ q: "", category }}
           className="flex items-center gap-1 transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Tools</span>
         </Link>
         <span>/</span>
-        <span className="font-medium text-foreground">PDF</span>
+        <span className="font-medium text-foreground">{categoryLabel}</span>
       </div>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
