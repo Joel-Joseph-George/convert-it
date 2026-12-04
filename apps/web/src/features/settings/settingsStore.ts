@@ -14,6 +14,17 @@ interface SettingsState {
 }
 
 const THEME_STORAGE_KEY = 'convertit_theme';
+
+/** Where focus was when the access-code dialog opened; it opens without a trigger. */
+let focusBeforeAccessPrompt: HTMLElement | null = null;
+
+/** The access-code dialog's onCloseAutoFocus: put focus back where it was. */
+export function restoreFocusAfterAccessPrompt(event: Event): void {
+  event.preventDefault();
+  const target = focusBeforeAccessPrompt;
+  focusBeforeAccessPrompt = null;
+  if (target?.isConnected) target.focus();
+}
 const ACCESS_CODE_STORAGE_KEY = 'convertit_access_code';
 
 function getStoredTheme(): Theme {
@@ -63,7 +74,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
     set({ accessCode });
   },
   accessPromptOpen: false,
-  promptAccessCode: () => set({ accessPromptOpen: true }),
+  promptAccessCode: () => {
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      focusBeforeAccessPrompt = document.activeElement;
+    }
+    set({ accessPromptOpen: true });
+  },
   closeAccessPrompt: () => set({ accessPromptOpen: false }),
 }));
 

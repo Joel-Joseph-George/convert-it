@@ -12,7 +12,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Vitest](https://img.shields.io/badge/Vitest-Unit%20Tests-729B1B?logo=vitest&logoColor=white)](https://vitest.dev/)
-[![License](https://img.shields.io/badge/License-Personal%20Use-orange)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 [Features](#-key-features) • [Image Editor](#-image-editor) • [Chat with PDF](#-chat-with-pdf) • [Architecture](#-architecture) • [Tools Catalogue](#-supported-tools-catalogue) • [Quickstart](#-quickstart) • [Docker](#-docker-deployment) • [Roadmap](docs/ROADMAP.md)
 
@@ -316,5 +316,5 @@ python scripts/youtube_smoke_test.py
 
 ## 📜 License
 
-Created for personal use. Private by default, ad-free, and free of tracking cookies.  
-All third-party libraries and licenses are catalogued in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
+ConvertIt's own code is released under the [MIT License](LICENSE).  
+Third-party libraries keep their own licenses (for example ffmpeg.wasm core is GPL-2.0+ and Mediabunny is MPL-2.0); all of them are catalogued in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

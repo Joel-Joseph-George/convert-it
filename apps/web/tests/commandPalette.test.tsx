@@ -88,3 +88,23 @@ describe('keyboard shortcuts', () => {
     expect(useCommandStore.getState().paletteOpen).toBe(false);
   });
 });
+
+describe('access code dialog focus', () => {
+  it('returns focus to where it was when closed', async () => {
+    const { AccessCodeDialog } = await import('@/features/settings/AccessCodeDialog');
+    const { useSettingsStore } = await import('@/features/settings/settingsStore');
+    render(
+      <>
+        <button type="button">server tool</button>
+        <AccessCodeDialog />
+      </>
+    );
+    const before = screen.getByRole('button', { name: 'server tool' });
+    before.focus();
+    act(() => useSettingsStore.getState().promptAccessCode());
+    const dialog = await screen.findByRole('dialog', { name: 'Access code' });
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Access code');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(before));
+  });
+});

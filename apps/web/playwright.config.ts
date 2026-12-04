@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** The service worker only runs in production builds, so PWA tests use `vite preview`. */
+const PREVIEW_URL = 'http://127.0.0.1:4173';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -13,13 +16,28 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: /pwa\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
+    {
+      name: 'pwa',
+      testMatch: /pwa\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: PREVIEW_URL, serviceWorkers: 'allow' },
+    },
   ],
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 5173',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 30000,
-  },
+  webServer: [
+    {
+      command: 'npm run dev -- --host 127.0.0.1 --port 5173',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30000,
+    },
+    {
+      // CI builds in an earlier step (E2E_SKIP_BUILD=1); locally this builds first.
+      command: `${process.env.E2E_SKIP_BUILD ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1 --port 4173 --strictPort`,
+      url: PREVIEW_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 240000,
+    },
+  ],
 });

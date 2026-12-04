@@ -110,6 +110,7 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
   const prepareReplay = useQueueStore((s) => s.prepareReplay);
   const setServerMaxUploadMB = useQueueStore((s) => s.setServerMaxUploadMB);
   const downloadAllZip = useQueueStore((s) => s.downloadAllZip);
+  const zipProgress = useQueueStore((s) => s.zipProgress[toolId]);
 
   const { isWakingUp, serverError, limits, retry: retryHealth } = useServerHealth();
   React.useEffect(() => {
@@ -291,7 +292,8 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
             onRemoveItem={(id) => removeItem(tool.id, id)}
             onClearQueue={() => clearQueue(tool.id)}
             onRetryItem={(id) => retryItem(tool.id, id)}
-            onDownloadAllZip={() => downloadAllZip(tool.id)}
+            onDownloadAllZip={() => void downloadAllZip(tool.id)}
+            zipProgress={zipProgress}
             isServerItem={(item) => needsServerFallback(tool, item.file)}
           />
 

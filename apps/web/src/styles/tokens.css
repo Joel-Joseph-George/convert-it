@@ -20,7 +20,7 @@
   --secondary: #f5f5f4;
   --secondary-foreground: #1c1917;
   --muted: #f5f5f4;
-  --muted-foreground: #78716c;
+  --muted-foreground: #736c67;
 
   /* Accent variant */
   --accent: #4f46e5;
@@ -31,7 +31,7 @@
   --destructive-foreground: #ffffff;
 
   /* Success & Warning */
-  --success: #16a34a;
+  --success: #15803d;
   --success-foreground: #ffffff;
   --warning: #d97706;
   --warning-foreground: #ffffff;

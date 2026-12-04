@@ -7,6 +7,8 @@ import { AccessCodeDialog } from '@/features/settings/AccessCodeDialog';
 import { CommandPalette } from '@/features/command/CommandPalette';
 import { ShortcutsDialog } from '@/features/command/ShortcutsDialog';
 import { useGlobalShortcuts } from '@/features/command/useGlobalShortcuts';
+import { OfflineBanner } from '@/features/pwa/OfflineBanner';
+import { UpdateToast } from '@/features/pwa/UpdateToast';
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -18,6 +20,7 @@ function RootComponent(): React.ReactElement {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary/20 selection:text-foreground">
       <TopBar />
+      <OfflineBanner />
       <main className="mx-auto w-full flex-1 max-w-shell px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 sm:py-12">
         <Outlet />
       </main>
@@ -25,6 +28,7 @@ function RootComponent(): React.ReactElement {
       <AccessCodeDialog />
       <CommandPalette />
       <ShortcutsDialog />
+      <UpdateToast />
       {import.meta.env.PROD && <Analytics />}
     </div>
   );

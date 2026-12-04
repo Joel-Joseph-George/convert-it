@@ -2,7 +2,7 @@ import * as React from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { KeyRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useSettingsStore } from "./settingsStore";
+import { restoreFocusAfterAccessPrompt, useSettingsStore } from "./settingsStore";
 
 /**
  * Asks for the server's access code. Opened when /api/limits says one is required
@@ -32,7 +32,7 @@ export function AccessCodeDialog(): React.ReactElement {
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-card p-5 text-foreground shadow-lg">
+        <Dialog.Content onCloseAutoFocus={restoreFocusAfterAccessPrompt} className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-card p-5 text-foreground shadow-lg">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-primary" />

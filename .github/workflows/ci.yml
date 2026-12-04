@@ -50,14 +50,20 @@ jobs:
       - name: Prepare PDF chat and model assets
         run: npm run chat-assets -w web
 
-      - name: Playwright E2E tests
-        run: npm run test:e2e
-
+      # Before the e2e tests: the PWA tests serve this build with `vite preview`.
       - name: Build
         run: npm run build
 
-      - name: Security audit (non-blocking)
-        run: npm audit || true
+      - name: Playwright E2E tests
+        run: npm run test:e2e
+        env:
+          E2E_SKIP_BUILD: '1'
+
+      # Fails on high or critical advisories in code we ship (dev tools excluded).
+      # Not affected by one? Pin a fixed version with "overrides" in package.json,
+      # and note why in docs/ROADMAP.md (Maintenance).
+      - name: Security audit
+        run: npm audit --audit-level=high --omit=dev
 
   api:
     name: Backend (API)
@@ -98,5 +104,8 @@ jobs:
         run: |
           docker build -t convertit-api:ci -f apps/api/Dockerfile apps/api
 
-      - name: Security audit (non-blocking)
-        run: pip-audit || true
+      # Fails on any known advisory. To accept one that doesn't apply to us, add
+      # --ignore-vuln <ID> here with a comment saying why.
+      # The API package itself isn't on PyPI, so it is skipped.
+      - name: Security audit
+        run: pip-audit --skip-editable

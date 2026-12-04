@@ -24,13 +24,18 @@ export const DropZone: React.FC<DropZoneProps> = ({
   categoryName = 'files',
 }) => {
   const [isDragging, setIsDragging] = React.useState(false);
+  const [announcement, setAnnouncement] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
-  usePasteFiles((pasted) => {
-    const first = pasted[0];
-    if (multiple) onFilesAdded(pasted);
-    else if (first) onFilesAdded([first]);
-  });
+  // Hand files on and tell screen reader users what was added.
+  const add = (files: File[]): void => {
+    const kept = multiple ? files : files.slice(0, 1);
+    if (kept.length === 0) return;
+    onFilesAdded(kept);
+    setAnnouncement(kept.length === 1 ? `Added ${kept[0]?.name ?? 'a file'}` : `Added ${kept.length} files`);
+  };
+
+  usePasteFiles(add);
 
   const acceptString = acceptedExtensions
     .map((ext) => `.${ext.replace(/^\./, '')}`)
@@ -54,25 +59,13 @@ export const DropZone: React.FC<DropZoneProps> = ({
     setIsDragging(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const droppedFiles = Array.from(e.dataTransfer.files);
-      const first = droppedFiles[0];
-      if (multiple) {
-        onFilesAdded(droppedFiles);
-      } else if (first) {
-        onFilesAdded([first]);
-      }
+      add(Array.from(e.dataTransfer.files));
     }
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>): void => {
     if (e.target.files && e.target.files.length > 0) {
-      const selected = Array.from(e.target.files);
-      const first = selected[0];
-      if (multiple) {
-        onFilesAdded(selected);
-      } else if (first) {
-        onFilesAdded([first]);
-      }
+      add(Array.from(e.target.files));
       e.target.value = '';
     }
   };
@@ -81,29 +74,45 @@ export const DropZone: React.FC<DropZoneProps> = ({
     inputRef.current?.click();
   };
 
+  // Opened by the visible button; kept out of the tab order so it isn't a second stop.
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      multiple={multiple}
+      accept={acceptString}
+      onChange={handleFileInput}
+      aria-label={`Choose ${categoryName}`}
+      tabIndex={-1}
+      className="sr-only"
+    />
+  );
+  const liveRegion = (
+    <span aria-live="polite" className="sr-only">
+      {announcement}
+    </span>
+  );
+
   if (compact) {
     return (
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onClick={triggerSelect}
-        className={cn(
-          'group flex cursor-pointer items-center justify-center gap-2 rounded-card border border-dashed p-4 text-center transition-colors',
-          isDragging
-            ? 'border-primary bg-primary/5'
-            : 'border-border-dashed bg-card/60 hover:border-primary/50 hover:bg-card',
-          className
-        )}
+        className={cn('relative', className)}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          multiple={multiple}
-          accept={acceptString}
-          onChange={handleFileInput}
-          className="sr-only"
-        />
+        {fileInput}
+        {liveRegion}
+        <button
+          type="button"
+          onClick={triggerSelect}
+          className={cn(
+            'group flex w-full cursor-pointer items-center justify-center gap-2 rounded-card border border-dashed p-4 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            isDragging
+              ? 'border-primary bg-primary/5'
+              : 'border-border-dashed bg-card/60 hover:border-primary/50 hover:bg-card'
+          )}
+        >
         <Plus className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors stroke-[2]" />
         <span className="text-xs font-medium text-foreground">
           Drop more {categoryName} here or{' '}
@@ -114,6 +123,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
         <span className="text-xs text-muted-foreground hidden sm:inline">
           ({acceptedExtensions.slice(0, 4).join(', ').toUpperCase()} up to {maxFileSizeMB}MB)
         </span>
+        </button>
       </div>
     );
   }
@@ -131,14 +141,8 @@ export const DropZone: React.FC<DropZoneProps> = ({
         className
       )}
     >
-      <input
-        ref={inputRef}
-        type="file"
-        multiple={multiple}
-        accept={acceptString}
-        onChange={handleFileInput}
-        className="sr-only"
-      />
+      {fileInput}
+      {liveRegion}
 
       <div className="flex h-11 w-11 items-center justify-center rounded-btn bg-primary/10 text-primary">
         <Upload className="h-5 w-5 stroke-[1.75]" />

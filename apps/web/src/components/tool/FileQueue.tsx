@@ -11,6 +11,8 @@ export interface FileQueueProps {
   onClearQueue: () => void;
   onRetryItem?: (id: string) => void;
   onDownloadAllZip?: () => void;
+  /** Percent done while the ZIP is being made; undefined when idle. */
+  zipProgress?: number;
   /** Files that will be uploaded to the server (old formats). */
   isServerItem?: (item: QueueItem) => boolean;
   className?: string;
@@ -22,6 +24,7 @@ export const FileQueue: React.FC<FileQueueProps> = ({
   onClearQueue,
   onRetryItem,
   onDownloadAllZip,
+  zipProgress,
   isServerItem,
   className,
 }) => {
@@ -66,10 +69,13 @@ export const FileQueue: React.FC<FileQueueProps> = ({
               variant="ghost"
               size="sm"
               onClick={onDownloadAllZip}
+              disabled={zipProgress !== undefined}
               className="h-7 text-xs gap-1.5 text-primary"
             >
               <Download className="h-3 w-3 stroke-[2]" />
-              <span>Download all (ZIP)</span>
+              <span aria-live="polite">
+                {zipProgress === undefined ? 'Download all (ZIP)' : `Zipping… ${zipProgress}%`}
+              </span>
             </Button>
           )}
 
