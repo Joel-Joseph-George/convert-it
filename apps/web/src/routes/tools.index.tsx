@@ -6,6 +6,8 @@ import { searchTools } from '@/features/registry/search';
 import { ToolSearch } from '@/components/tool/ToolSearch';
 import { CategoryChips } from '@/components/tool/CategoryChips';
 import { ToolGrid } from '@/components/tool/ToolGrid';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
+import { allToolsTitle } from '@/features/seo/toolPages';
 
 interface ToolsSearchParams {
   q?: string;
@@ -23,6 +25,7 @@ export const Route = createFileRoute('/tools/')({
 });
 
 function ToolsPage(): React.ReactElement {
+  useDocumentTitle(allToolsTitle(TOOLS.length));
   const search = Route.useSearch();
   const q = search.q ?? '';
   const category = search.category ?? 'all';
