@@ -85,7 +85,8 @@ export default defineConfig({
   define: { __VENDOR__: JSON.stringify(vendorPaths()) },
   worker: { format: 'es', plugins: () => [dropBundledOnnxWasm()] },
   optimizeDeps: {
-    include: ['@huggingface/transformers'],
+    // Pre-bundled up front so the first visit to these tools doesn't reload the page.
+    include: ['@huggingface/transformers', 'qrcode', 'yaml', 'diff'],
     // Pre-bundling breaks ffmpeg.wasm's worker URL, so load() never resolves in dev.
     exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
   },

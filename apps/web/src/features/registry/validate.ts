@@ -83,7 +83,9 @@ export function validateRegistry(tools: ToolDefinition[] = TOOLS): ValidationErr
     }
 
     // 5. Inputs & Outputs
-    if (!tool.inputs || !Array.isArray(tool.inputs.extensions) || tool.inputs.extensions.length === 0) {
+    // Simple tools that take files may leave the list empty to accept any file.
+    const anyFile = tool.instant?.input === 'files' || tool.instant?.input === 'text-or-files';
+    if (!tool.inputs || !Array.isArray(tool.inputs.extensions) || (tool.inputs.extensions.length === 0 && !anyFile)) {
       errors.push({
         toolId: tool.id,
         field: 'inputs.extensions',

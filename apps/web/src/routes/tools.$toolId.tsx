@@ -6,6 +6,7 @@ import { useQueueStore, type QueueItem } from '@/features/queue/queueStore';
 import { EngineBadge } from '@/components/shared/EngineBadge';
 import { FavoriteButton } from '@/components/tool/FavoriteButton';
 import { RelatedTools } from '@/components/tool/RelatedTools';
+import { GROUP_PAGES } from '@/tools/pages';
 import { categoryLabel } from '@/features/registry/categories';
 import { PrivacyLine } from '@/components/shared/PrivacyLine';
 import { DropZone } from '@/components/tool/DropZone';
@@ -75,6 +76,14 @@ function ToolBody({ toolId }: { toolId: string }): React.ReactElement {
     return <React.Suspense fallback={<p role="status">Opening PDF signer…</p>}><SignPdfPage /></React.Suspense>;
   }
   const instantTool = getToolById(toolId);
+  const CustomPage = instantTool?.customPage ? GROUP_PAGES[toolId] : undefined;
+  if (instantTool && CustomPage) {
+    return (
+      <React.Suspense fallback={<p role="status">Opening {instantTool.name}…</p>}>
+        <CustomPage key={toolId} tool={instantTool} />
+      </React.Suspense>
+    );
+  }
   if (instantTool?.instant) {
     return (
       <React.Suspense fallback={<p role="status">Opening {instantTool.name}…</p>}>

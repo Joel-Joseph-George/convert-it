@@ -46,13 +46,14 @@ export function videoQuality(mb: typeof MB, crf: string): MB.Quality {
 }
 
 /** Tracks dropped for one of these reasons mean the browser can't do the job; anything else is a choice. */
-const UNSUPPORTED = new Set<MB.DiscardedTrack['reason']>(['unknown_source_codec', 'undecodable_source_codec', 'no_encodable_target_codec']);
+export const UNSUPPORTED = new Set<MB.DiscardedTrack['reason']>(['unknown_source_codec', 'undecodable_source_codec', 'no_encodable_target_codec']);
 
 function cancelled(): EngineError {
   return new EngineError('CONVERSION_CANCELLED', 'Operation was cancelled.');
 }
 
-function forcedFfmpeg(): boolean {
+/** True when the user asked to skip Mediabunny (see the comment at the top). */
+export function forcedFfmpeg(): boolean {
   try {
     return globalThis.localStorage?.getItem('convertit:media-engine') === 'ffmpeg';
   } catch {
@@ -63,11 +64,11 @@ function forcedFfmpeg(): boolean {
 const baseName = (name: string): string => name.substring(0, name.lastIndexOf('.')) || name;
 
 let mediabunny: Promise<typeof MB> | null = null;
-const loadMediabunny = (): Promise<typeof MB> => (mediabunny ??= import('mediabunny'));
+export const loadMediabunny = (): Promise<typeof MB> => (mediabunny ??= import('mediabunny'));
 
 /** Register an encoder add-on once, only if the browser can't encode the codec itself. */
 const addOns = new Map<string, Promise<void>>();
-function ensureEncoder(mb: typeof MB, codec: MB.AudioCodec): Promise<void> {
+export function ensureEncoder(mb: typeof MB, codec: MB.AudioCodec): Promise<void> {
   const register = async (): Promise<void> => {
     if (await mb.canEncodeAudio(codec)) return;
     if (codec === 'mp3') (await import('@mediabunny/mp3-encoder')).registerMp3Encoder();

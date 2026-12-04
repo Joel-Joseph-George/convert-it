@@ -37,6 +37,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Category, ToolDefinition } from '@/features/registry/types';
+import { GROUP_ICONS } from './icons';
 
 const BY_TOOL: Record<string, LucideIcon> = {
   'image-editor': Crop,
@@ -76,6 +77,7 @@ const BY_TOOL: Record<string, LucideIcon> = {
   'chat-pdf': MessagesSquare,
   'word-counter': Hash,
   'case-converter': CaseSensitive,
+  ...GROUP_ICONS,
 };
 
 export function toolIcon(id: string): LucideIcon {

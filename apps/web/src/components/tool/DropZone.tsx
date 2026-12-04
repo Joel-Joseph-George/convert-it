@@ -121,7 +121,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
           </span>
         </span>
         <span className="text-xs text-muted-foreground hidden sm:inline">
-          ({acceptedExtensions.slice(0, 4).join(', ').toUpperCase()} up to {maxFileSizeMB}MB)
+          ({acceptedExtensions.length ? `${acceptedExtensions.slice(0, 4).join(', ').toUpperCase()} ` : 'Any file '}up to {maxFileSizeMB}MB)
         </span>
         </button>
       </div>
@@ -165,7 +165,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
       </div>
 
       <p className="mt-4 text-xs text-muted-foreground">
-        Up to {maxFileSizeMB} MB per file • {acceptedExtensions.slice(0, 5).join(', ').toUpperCase()}
+        Up to {maxFileSizeMB} MB per file • {acceptedExtensions.length ? acceptedExtensions.slice(0, 5).join(', ').toUpperCase() : 'Any file type'}
       </p>
       <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
         You can also paste files with Ctrl/⌘+V

@@ -1,5 +1,6 @@
 import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './types';
 import { ToolDefinition } from '../registry/types';
+import { GROUP_ENGINE_LOADERS } from './groups';
 
 // Dynamic engine loaders for code-splitting (Phase 6 performance pass)
 const ENGINE_LOADERS: Record<string, () => Promise<BrowserEngine>> = {
@@ -18,6 +19,7 @@ const ENGINE_LOADERS: Record<string, () => Promise<BrowserEngine>> = {
   'office-pdf': async () => (await import('./officeEngine')).officePdfEngine,
   'pdf-tables': async () => (await import('./pdfTables')).pdfTablesEngine,
   'pdf-docx': async () => (await import('./pdfToDocx')).pdfDocxEngine,
+  ...GROUP_ENGINE_LOADERS,
 };
 
 export async function getEngine(id: string): Promise<BrowserEngine | undefined> {
