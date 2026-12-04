@@ -14,7 +14,11 @@ export type EngineKind = 'browser' | 'server';
 export interface ToolOption {
   id: string;
   label: string;
-  type: 'select' | 'slider' | 'toggle' | 'number' | 'text';
+  /**
+   * `image`: a picked picture (a logo), held as a data URL; '' means none yet.
+   * Never saved to presets or history, like `secret`.
+   */
+  type: 'select' | 'slider' | 'toggle' | 'number' | 'text' | 'image';
   default: string | number | boolean;
   choices?: { value: string; label: string }[];
   min?: number;

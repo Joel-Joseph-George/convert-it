@@ -94,7 +94,7 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'image-watermark',
     name: 'Watermark image',
-    description: 'Add a text watermark to photos: in a corner, the centre, or tiled.',
+    description: 'Add a text or logo watermark to photos: in a corner, the centre, or tiled.',
     category: 'image',
     keywords: ['watermark', 'copyright', 'text', 'stamp', 'brand', 'protect', 'overlay', 'logo', 'photo'],
     inputs: { extensions: PHOTO_EXTENSIONS, mimeTypes: PHOTO_MIMES, multiple: true, maxFiles: 50 },
@@ -105,7 +105,18 @@ export const TOOLS: ToolDefinition[] = [
       { value: 'webp', label: 'WEBP' },
     ],
     options: [
-      { id: 'text', label: 'Watermark text', type: 'text', default: '© Your name' },
+      {
+        id: 'mark',
+        label: 'Watermark type',
+        type: 'select',
+        default: 'text',
+        choices: [
+          { value: 'text', label: 'Text' },
+          { value: 'logo', label: 'Logo or image' },
+        ],
+      },
+      { id: 'logo', label: 'Logo image', type: 'image', default: '', showWhen: { optionId: 'mark', equals: 'logo' } },
+      { id: 'text', label: 'Watermark text', type: 'text', default: '© Your name', showWhen: { optionId: 'mark', equals: 'text' } },
       {
         id: 'position',
         label: 'Position',
@@ -120,11 +131,22 @@ export const TOOLS: ToolDefinition[] = [
           { value: 'tiled', label: 'Tiled diagonally' },
         ],
       },
-      { id: 'size', label: 'Text size (of the image)', type: 'slider', default: 5, min: 1, max: 30, step: 1 },
+      { id: 'size', label: 'Text size (of the image)', type: 'slider', default: 5, min: 1, max: 30, step: 1, showWhen: { optionId: 'mark', equals: 'text' } },
+      {
+        id: 'logoScale',
+        label: 'Logo width (of the image)',
+        type: 'slider',
+        default: 20,
+        min: 2,
+        max: 100,
+        step: 1,
+        showWhen: { optionId: 'mark', equals: 'logo' },
+      },
       { id: 'opacity', label: 'Opacity', type: 'slider', default: 50, min: 5, max: 100, step: 5 },
       {
         id: 'color',
         label: 'Colour',
+        showWhen: { optionId: 'mark', equals: 'text' },
         type: 'select',
         default: 'white',
         choices: [

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ChevronDown, Sliders } from 'lucide-react';
+import { ChevronDown, ImagePlus, Sliders, X } from 'lucide-react';
 import { ToolOption } from '@/features/registry/types';
 import { cn } from '@/lib/utils';
 
@@ -25,10 +25,13 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   const basicOptions = options.filter((opt) => !opt.advanced);
   const advancedOptions = options.filter((opt) => opt.advanced);
 
-  const shouldRenderOption = (opt: ToolOption): boolean => {
+  // Shown when its condition holds and the option it depends on is shown too.
+  const shouldRenderOption = (opt: ToolOption, depth = 0): boolean => {
     if (!opt.showWhen) return true;
-    const dependValue = values[opt.showWhen.optionId];
-    return dependValue === opt.showWhen.equals;
+    const parent = options.find((o) => o.id === opt.showWhen?.optionId);
+    const dependValue = values[opt.showWhen.optionId] ?? parent?.default;
+    if (dependValue !== opt.showWhen.equals) return false;
+    return !parent || depth > 5 || shouldRenderOption(parent, depth + 1);
   };
 
   const renderControl = (opt: ToolOption): React.ReactElement => {
@@ -96,6 +99,9 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
             className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         );
+
+      case 'image':
+        return <ImageOption id={`${idPrefix}-${opt.id}`} value={String(val)} onChange={(v) => onChange(opt.id, v)} />;
 
       case 'text':
       default:
@@ -175,3 +181,82 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
     </div>
   );
 };
+
+/** Largest picture an image option takes. */
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** Pick a picture (a logo): kept as a data URL, with a small preview and a Remove button. */
+function ImageOption({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}): React.ReactElement {
+  const [error, setError] = React.useState<string | null>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const pick = (file: File | undefined): void => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Choose an image file (PNG, JPG, WebP or SVG).');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Choose an image under 5 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setError(null);
+      onChange(String(reader.result));
+    };
+    reader.onerror = () => setError("That image couldn't be read.");
+    reader.readAsDataURL(file);
+  };
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        {value ? (
+          <img src={value} alt="Chosen logo" className="h-9 w-9 shrink-0 rounded-btn border border-border bg-muted object-contain p-0.5" />
+        ) : null}
+        <label
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-btn border border-border bg-card px-2.5 text-xs text-foreground transition-colors hover:bg-muted focus-within:ring-2 focus-within:ring-ring"
+        >
+          <ImagePlus className="h-3.5 w-3.5 stroke-[1.75]" aria-hidden="true" />
+          <span>{value ? 'Change image' : 'Choose image'}</span>
+          <input
+            ref={inputRef}
+            id={id}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+            className="sr-only"
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        {value ? (
+          <button
+            type="button"
+            onClick={() => {
+              onChange('');
+              inputRef.current?.focus();
+            }}
+            className="inline-flex h-9 items-center gap-1 rounded-btn px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            Remove image
+          </button>
+        ) : null}
+      </div>
+      {error ? (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
