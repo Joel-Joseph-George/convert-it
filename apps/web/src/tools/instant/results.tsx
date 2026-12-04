@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Check, ChevronRight, Copy, Download } from 'lucide-react';
+import { Check, ChevronRight, Copy, Download, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatBytes, type InstantOutput } from './types';
@@ -275,6 +275,25 @@ function MessageResult({ output }: { output: Extract<InstantOutput, { kind: 'mes
   );
 }
 
+function LinkResult({ output }: { output: Extract<InstantOutput, { kind: 'link' }> }): React.ReactElement | null {
+  if (!/^https:\/\//i.test(output.href)) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card px-3 py-2.5">
+      <span className="min-w-0 truncate text-xs text-muted-foreground">{output.label}</span>
+      <a
+        href={output.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {output.text}
+        <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+    </div>
+  );
+}
+
 /** Renders one result of a simple tool, whatever its kind. */
 export function InstantResult({ output }: { output: InstantOutput }): React.ReactElement {
   switch (output.kind) {
@@ -294,5 +313,7 @@ export function InstantResult({ output }: { output: InstantOutput }): React.Reac
       return <TreeResult output={output} />;
     case 'message':
       return <MessageResult output={output} />;
+    case 'link':
+      return <LinkResult output={output} />;
   }
 }

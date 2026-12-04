@@ -31,7 +31,9 @@ export type InstantOutput =
   /** Parsed JSON shown as a tree that opens and closes. */
   | { kind: 'tree'; label: string; value: unknown }
   /** A short note: valid, invalid, nothing found… */
-  | { kind: 'message'; tone: 'ok' | 'error' | 'info'; text: string };
+  | { kind: 'message'; tone: 'ok' | 'error' | 'info'; text: string }
+  /** A link that opens in a new tab, e.g. a photo's location on a map. Only https links are shown. */
+  | { kind: 'link'; label: string; text: string; href: string };
 
 export interface InstantTool {
   run: (input: InstantInput, options: InstantOptions) => InstantOutput[] | Promise<InstantOutput[]>;

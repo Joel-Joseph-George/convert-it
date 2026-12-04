@@ -19,9 +19,19 @@ function RootComponent(): React.ReactElement {
   useGlobalShortcuts();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary/20 selection:text-foreground">
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-btn focus:border focus:border-border focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:text-foreground"
+      >
+        Skip to content
+      </a>
       <TopBar />
       <OfflineBanner />
-      <main className="mx-auto w-full flex-1 max-w-shell px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 sm:py-12">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full flex-1 max-w-shell px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 sm:py-12">
         <Outlet />
       </main>
       <Footer />

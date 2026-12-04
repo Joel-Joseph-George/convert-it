@@ -171,7 +171,7 @@ export default function InstantToolPage({ tool }: { tool: ToolDefinition }): Rea
               hint={
                 mode === 'text-pair'
                   ? undefined
-                  : `Drop or paste a ${tool.inputs.extensions.slice(0, 3).map((e) => `.${e}`).join(', ')} file here, up to ${tool.limits.maxFileSizeMB} MB. Nothing leaves your device.`
+                  : `Drop or paste a ${tool.inputs.extensions.length ? `${tool.inputs.extensions.slice(0, 3).map((e) => `.${e}`).join(', ')} ` : ''}file here, up to ${tool.limits.maxFileSizeMB} MB. Nothing leaves your device.`
               }
               tall={mode === 'text'}
             />

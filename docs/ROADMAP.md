@@ -83,8 +83,9 @@
 ### Planned work (GitHub issues)
 The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked as issues:
 - **Platform:** done: #59 static page per tool, #61 simple-tool template; #57 command palette, #58 favorites, #60 "Runs in your browser" badges, #62 8 categories and #34 shortcuts dialog (one PR).
-- **Media:** #63 Mediabunny engine with ffmpeg.wasm fallback, then #64 Trim/Compress Video and Trim Audio.
-- **New tools (P1):** #65 PDF, #66 images, #67 data and text, #68 files and utilities.
+- **Media:** done: #63 Mediabunny engine with ffmpeg.wasm fallback, #64 Trim Video, Compress Video and Trim Audio.
+- **New tools (P1):** done: #65 PDF (watermark, page numbers, flatten, metadata, extract images, Markdown to PDF), #66 images (metadata viewer, redact, watermark, favicon, ICO, signature extractor), #67 data and text (JSON formatter, YAML ⇄ JSON, text diff, text cleaner, CSV/Excel viewer), #68 files and utilities (create/extract ZIP, file hash, QR code, Base64). Each group has its own files under `groups/` folders.
+- **Accessibility:** #32 automated part done (axe on every new tool page, keyboard-only pass over every tool page, skip link); a VoiceOver pass is still manual.
 - **Follow-ups:** done: #69 Office fonts and better PDF to Word/Excel. Repo hygiene in one PR: #70 MIT LICENSE, #31 Dependabot and blocking audits, #33 PWA update prompt and offline banner, #32 axe checks in e2e, #30 streaming ZIP.
 
 ### Open bugs and chores (GitHub issues)

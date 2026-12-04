@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { GROUP_TOOLS } from '../src/features/registry/groups';
 
 /** Pages the issue (#32) asks us to keep clean, in both themes. */
 const PAGES: { name: string; path: string; ready: (page: Page) => Promise<void> }[] = [
@@ -9,6 +10,12 @@ const PAGES: { name: string; path: string; ready: (page: Page) => Promise<void> 
   { name: 'image editor', path: '/tools/image-editor', ready: (p) => expect(p.locator('h1')).toContainText('Image editor') },
   { name: 'chat with PDF', path: '/tools/chat-pdf', ready: (p) => expect(p.locator('h1')).toContainText('Chat with PDF') },
   { name: 'YouTube', path: '/tools/youtube', ready: (p) => expect(p.locator('h1')).toContainText('YouTube downloader') },
+  // Every tool added through the group files (#64–#68).
+  ...GROUP_TOOLS.map((t) => ({
+    name: t.name,
+    path: `/tools/${t.id}`,
+    ready: (p: Page) => expect(p.locator('main h1').first()).toBeVisible(),
+  })),
 ];
 
 for (const theme of ['light', 'dark'] as const) {

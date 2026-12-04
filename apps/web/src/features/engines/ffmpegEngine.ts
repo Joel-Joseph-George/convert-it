@@ -102,6 +102,33 @@ function uniqueName(prefix: string, ext: string): string {
   return `${prefix}_${Date.now()}_${fileCounter}.${ext}`;
 }
 
+/**
+ * Run ffmpeg.wasm on one file with custom arguments (trim, compress, ...),
+ * sharing the worker, progress and cancel handling of the engines below.
+ * `args` gets the input and output names inside ffmpeg's file system.
+ */
+export async function runFfmpegOnFile(
+  file: File,
+  outputExt: string,
+  args: (input: string, output: string) => string[],
+  ctx: ConvertContext
+): Promise<Uint8Array> {
+  return runExclusive(ctx, async (ffmpeg) => {
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'tmp';
+    const inputName = uniqueName('job_input', ext);
+    const outputName = uniqueName('job_output', outputExt);
+    try {
+      await ffmpeg.writeFile(inputName, await fetchFile(file));
+      const code = await ffmpeg.exec(args(inputName, outputName));
+      if (code !== 0) throw new EngineError('CONVERSION_FAILED', `FFmpeg exited with code ${code}`);
+      return (await ffmpeg.readFile(outputName)) as Uint8Array;
+    } finally {
+      await ffmpeg.deleteFile(inputName).catch(() => {});
+      await ffmpeg.deleteFile(outputName).catch(() => {});
+    }
+  });
+}
+
 function getAudioMime(format: string): string {
   switch (format.toLowerCase()) {
     case 'mp3':

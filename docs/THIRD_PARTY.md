@@ -36,6 +36,9 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | Xenova/all-MiniLM-L6-v2 | `751bff3` | Apache-2.0 | Self-hosted quantized ONNX weights for document retrieval. [Model card](https://huggingface.co/Xenova/all-MiniLM-L6-v2) |
 | `xlsx` (SheetJS CDN build) | `0.20.3` | Apache-2.0 | Tabular data conversions (Excel, CSV, JSON) |
 | `fflate` | `^0.8.3` | MIT | High-performance client-side ZIP compression |
+| `yaml` | `^2.9.1` | ISC | YAML ⇄ JSON tool |
+| `diff` | `^9.0.0` | BSD-3-Clause | Text Diff tool |
+| `qrcode` | `^1.5.4` | MIT | QR Code Generator (PNG and SVG) |
 | `marked` | `^18.2.1` | MIT | Markdown to HTML compiler |
 | `turndown` | `^7.2.5` | MIT | HTML to Markdown converter |
 | `heic2any` | `^0.0.4` | MIT | Apple HEIC/HEIF to JPEG/PNG decoding |
