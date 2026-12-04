@@ -134,7 +134,7 @@ test('PDF Metadata: view, edit and remove', async ({ page }) => {
   await page.getByLabel('New title').fill('New title');
   await expect(page.getByText('report_metadata.pdf')).toBeVisible();
   await expectNoSeriousA11yIssues(page);
-  const edited = await downloaded(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
+  const edited = await downloaded(page, () => page.getByRole('button', { name: 'Download report_metadata.pdf' }).click());
   expect(edited.name).toBe('report_metadata.pdf');
   const editedDoc = await PDFDocument.load(edited.bytes, { updateMetadata: false });
   expect(editedDoc.getTitle()).toBe('New title');
@@ -143,7 +143,7 @@ test('PDF Metadata: view, edit and remove', async ({ page }) => {
 
   await page.getByLabel('Action', { exact: true }).selectOption('remove');
   await expect(page.getByText('All metadata removed')).toBeVisible();
-  const removed = await downloaded(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
+  const removed = await downloaded(page, () => page.getByRole('button', { name: 'Download report_no-metadata.pdf' }).click());
   expect(removed.name).toBe('report_no-metadata.pdf');
   const clean = await PDFDocument.load(removed.bytes, { updateMetadata: false });
   expect(clean.getTitle()).toBeUndefined();

@@ -115,7 +115,12 @@ function FileResult({ output }: { output: Extract<InstantOutput, { kind: 'file' 
           {output.detail ? ` · ${output.detail}` : ''}
         </div>
       </div>
-      <Button size="sm" className="shrink-0 gap-1.5" onClick={() => saveBlob(output.blob, output.filename)}>
+      <Button
+        size="sm"
+        className="shrink-0 gap-1.5"
+        aria-label={`Download ${output.filename}`}
+        onClick={() => saveBlob(output.blob, output.filename)}
+      >
         <Download className="h-3.5 w-3.5" />
         Download
       </Button>

@@ -138,6 +138,20 @@ test('Image metadata viewer: camera, GPS link, and a clear note when there is no
   await expect(link).toHaveAttribute('href', /openstreetmap\.org\/\?mlat=52\.5\d+&mlon=13\.4\d+/);
   await noSeriousA11yIssues(page);
 
+  // A copy without metadata, ready to share: same picture, no camera or GPS.
+  const clean = await downloaded(page, () => page.getByRole('button', { name: 'Download holiday_clean.jpg' }).click());
+  expect(clean.name).toBe('holiday_clean.jpg');
+  expect(clean.bytes.includes(Buffer.from('TestCam'))).toBe(false);
+  expect(clean.bytes.includes(Buffer.from('Exif'))).toBe(false);
+  expect((await inspect(page, clean.bytes, 'image/jpeg', [])).width).toBe(320);
+
+  // Turned off, only the details are shown.
+  const toggle = page.getByRole('checkbox', { name: /copy without metadata/ });
+  await page.getByText('Also make a copy without metadata').click();
+  await expect(toggle).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Download holiday_clean.jpg' })).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: 'TestCam Model X' })).toBeVisible();
+
   await page.getByRole('button', { name: 'Remove holiday.jpg' }).click();
   const plain = await canvasImage(page, 100, 80, 'white');
   await page.locator('input[type=file]').setInputFiles({ name: 'plain.png', mimeType: 'image/png', buffer: plain });

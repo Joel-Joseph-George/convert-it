@@ -166,7 +166,41 @@ async function readTags(file: File): Promise<Tags | undefined> {
   }
 }
 
-async function describeFile(file: File, label: (what: string) => string): Promise<InstantOutput[]> {
+const CLEAN_MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
+const CLEAN_EXT = { jpeg: 'jpg', png: 'png', webp: 'webp' } as const;
+
+/**
+ * The same photo without its metadata, for sharing. Uses the lossless strip of
+ * "Remove photo metadata" (keeps the pixels and the rotation), so only JPEG,
+ * PNG and WebP are possible.
+ */
+async function cleanCopy(file: File, label: (what: string) => string): Promise<InstantOutput> {
+  const { detectKind, stripMetadata } = await import('@/features/engines/imageMetadata');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = detectKind(bytes);
+  if (!kind) {
+    return {
+      kind: 'message',
+      tone: 'info',
+      text: `A copy without metadata can only be made from JPEG, PNG or WebP. Convert ${file.name} to JPG with the Image Converter first; converting also drops the metadata.`,
+    };
+  }
+  const clean = stripMetadata(bytes);
+  const base = file.name.replace(/\.[^.]+$/, '') || 'photo';
+  return {
+    kind: 'file',
+    label: label('Copy without metadata'),
+    blob: new Blob([clean.slice().buffer], { type: CLEAN_MIME[kind] }),
+    filename: `${base}_clean.${CLEAN_EXT[kind]}`,
+    detail: 'camera, date, location and other details removed; the picture is unchanged',
+  };
+}
+
+async function describeFile(
+  file: File,
+  label: (what: string) => string,
+  removeMetadata: boolean,
+): Promise<InstantOutput[]> {
   const tags = await readTags(file);
   const dimensions = await pixelSize(file, tags);
   const basics: string[][] = [
@@ -188,6 +222,7 @@ async function describeFile(file: File, label: (what: string) => string): Promis
 
   const info = summarize(tags);
   const outputs: InstantOutput[] = [];
+  if (removeMetadata) outputs.push(await cleanCopy(file, label));
   const exposure = [
     { label: 'Shutter', value: info.shutter },
     { label: 'Aperture', value: info.aperture },
@@ -239,13 +274,14 @@ async function describeFile(file: File, label: (what: string) => string): Promis
 }
 
 export const exifViewer: InstantTool = {
-  async run(input) {
+  async run(input, options) {
+    const removeMetadata = options.removeMetadata !== false;
     const files = input.files ?? [];
     if (files.length === 0) return [];
     const many = files.length > 1;
     const outputs: InstantOutput[] = [];
     for (const file of files) {
-      outputs.push(...(await describeFile(file, (what) => (many ? `${file.name}: ${what}` : what))));
+      outputs.push(...(await describeFile(file, (what) => (many ? `${file.name}: ${what}` : what), removeMetadata)));
     }
     return outputs;
   },

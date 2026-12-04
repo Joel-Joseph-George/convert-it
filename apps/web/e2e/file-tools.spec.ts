@@ -32,7 +32,7 @@ test('Create ZIP: several files in, one ZIP out', async ({ page }) => {
     { name: 'b.csv', mimeType: 'text/csv', buffer: Buffer.from('x,y\n1,2') },
   ]);
   await expect(page.getByText('files.zip')).toBeVisible();
-  const { name, bytes } = await downloadBytes(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
+  const { name, bytes } = await downloadBytes(page, () => page.getByRole('button', { name: 'Download files.zip' }).click());
   expect(name).toBe('files.zip');
   const entries = unzipSync(new Uint8Array(bytes));
   expect(Object.keys(entries)).toEqual(['a.txt', 'b.csv']);
@@ -48,7 +48,7 @@ test('Extract ZIP: lists entries and downloads a file', async ({ page }) => {
   const contents = page.getByRole('region', { name: 'Contents' });
   await expect(contents.getByRole('cell', { name: 'notes/hello.txt' })).toBeVisible();
   // Downloads follow the archive order: notes/hello.txt first.
-  const { name, bytes } = await downloadBytes(page, () => page.getByRole('button', { name: 'Download', exact: true }).first().click());
+  const { name, bytes } = await downloadBytes(page, () => page.getByRole('button', { name: 'Download hello.txt' }).click());
   expect(name).toBe('hello.txt');
   expect(bytes.toString()).toBe('hi there');
   await expectNoSeriousA11yIssues(page);
@@ -77,7 +77,7 @@ test('QR code: text and Wi-Fi codes as PNG and SVG', async ({ page }) => {
   const png = await downloadBytes(page, () => page.getByRole('button', { name: 'Download QR code' }).click());
   expect(png.name).toBe('qr-code.png');
   expect(png.bytes.subarray(1, 4).toString()).toBe('PNG');
-  const svg = await downloadBytes(page, () => page.getByRole('button', { name: 'Download', exact: true }).click());
+  const svg = await downloadBytes(page, () => page.getByRole('button', { name: 'Download qr-code.svg' }).click());
   expect(svg.name).toBe('qr-code.svg');
   expect(svg.bytes.toString()).toMatch(/^<svg/);
 

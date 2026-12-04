@@ -44,11 +44,12 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'exif-viewer',
     name: 'Image metadata viewer',
-    description: 'See the camera, lens, exposure, date and GPS location saved in a photo.',
+    description: 'See the camera, date and GPS location saved in a photo, and get a clean copy to share.',
     category: 'image',
     keywords: [
       'exif', 'metadata', 'viewer', 'reader', 'camera', 'lens', 'gps', 'location', 'iso',
       'aperture', 'shutter', 'date taken', 'photo info', 'image info', 'properties',
+      'remove metadata', 'strip exif', 'remove location', 'share photo', 'privacy',
     ],
     inputs: {
       extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tif', 'tiff', 'avif'],
@@ -57,7 +58,14 @@ export const TOOLS: ToolDefinition[] = [
       maxFiles: 20,
     },
     outputs: [{ value: 'csv', label: 'CSV' }],
-    options: [],
+    options: [
+      {
+        id: 'removeMetadata',
+        label: 'Also make a copy without metadata (for sharing)',
+        type: 'toggle',
+        default: true,
+      },
+    ],
     engine: { kind: 'browser', id: 'instant' },
     instant: { placeholder: '', input: 'files' },
     limits: { maxFileSizeMB: 100, maxFiles: 20 },
