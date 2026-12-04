@@ -338,6 +338,7 @@ export default function PdfEditorPage(): React.ReactElement {
   return (
     <div className="space-y-6">
       <ToolPageHeader
+        toolId="pdf-editor"
         title="PDF Editor"
         description="Add PDFs and images, then reorder, rotate, delete or split pages. Save one PDF, only the pages you pick, or one PDF per page."
       />

@@ -1,4 +1,5 @@
 import { ToolDefinition } from './types';
+import { inCategory } from './categories';
 
 export interface SearchResult {
   tool: ToolDefinition;
@@ -85,10 +86,7 @@ export function searchTools(
   query: string,
   category = 'all'
 ): ToolDefinition[] {
-  const filteredByCategory =
-    category === 'all'
-      ? tools
-      : tools.filter((tool) => tool.category === category);
+  const filteredByCategory = tools.filter((tool) => inCategory(tool, category));
 
   const trimmed = query.trim();
   if (!trimmed) {

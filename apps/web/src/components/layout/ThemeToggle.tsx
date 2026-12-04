@@ -1,24 +1,15 @@
 import * as React from 'react';
 import { Sun, Moon } from 'lucide-react';
-import { useSettingsStore } from '@/features/settings/settingsStore';
+import { isDarkTheme, toggleTheme, useSettingsStore } from '@/features/settings/settingsStore';
 import { Button } from '@/components/ui/button';
 
 export const ThemeToggle: React.FC = () => {
-  const { theme, setTheme } = useSettingsStore();
+  const theme = useSettingsStore((s) => s.theme);
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
-
-  const toggleTheme = (): void => {
-    const isCurrentlyDark =
-      theme === 'dark' ||
-      (theme === 'system' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches);
-
-    setTheme(isCurrentlyDark ? 'light' : 'dark');
-  };
 
   if (!mounted) {
     return (
@@ -33,10 +24,7 @@ export const ThemeToggle: React.FC = () => {
     );
   }
 
-  const isDark =
-    theme === 'dark' ||
-    (theme === 'system' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const isDark = isDarkTheme(theme);
 
   return (
     <Button

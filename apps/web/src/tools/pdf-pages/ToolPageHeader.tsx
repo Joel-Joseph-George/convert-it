@@ -3,15 +3,19 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { EngineBadge } from "@/components/shared/EngineBadge";
 import { PrivacyLine } from "@/components/shared/PrivacyLine";
+import { FavoriteButton } from "@/components/tool/FavoriteButton";
 import type { Category } from "@/features/registry/types";
 
 /** Breadcrumb, title and privacy line shared by the custom tool pages. */
 export function ToolPageHeader({
+  toolId,
   title,
   description,
   category = "pdf",
   categoryLabel = "PDF",
 }: {
+  /** Registry id, for the favorite star. */
+  toolId: string;
   title: string;
   description: string;
   /** Category the breadcrumb links back to. */
@@ -37,7 +41,10 @@ export function ToolPageHeader({
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {title}
           </h1>
-          <EngineBadge engine="browser" />
+          <div className="flex items-center gap-1">
+            <FavoriteButton toolId={toolId} toolName={title} />
+            <EngineBadge engine="browser" />
+          </div>
         </div>
         <p className="text-sm text-muted-foreground">{description}</p>
         <PrivacyLine engine="browser" />

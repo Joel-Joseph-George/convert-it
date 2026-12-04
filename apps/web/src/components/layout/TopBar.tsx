@@ -3,12 +3,14 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowLeftRight, LayoutGrid, Search } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { InstallButton } from '@/features/pwa/InstallButton';
-import { Button } from '@/components/ui/button';
+import { useCommandStore } from '@/features/command/commandStore';
+import { modKey } from '@/features/command/shortcuts';
 
 export const TopBar: React.FC = () => {
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
   const isToolsActive = currentPath.startsWith('/tools');
+  const openPalette = useCommandStore((s) => s.setPaletteOpen);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -41,18 +43,18 @@ export const TopBar: React.FC = () => {
             <span>All tools</span>
           </Link>
 
-          <Link
-            to="/tools"
-            aria-label="Search tools"
+          <button
+            type="button"
+            onClick={() => openPalette(true)}
+            aria-label="Search tools and actions"
+            aria-keyshortcuts="Meta+K Control+K"
+            className="flex h-8 items-center gap-2 rounded-btn px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Button
-              variant="ghost"
-              size="iconSm"
-              className="text-muted-foreground hover:text-foreground hover:bg-muted"
-            >
-              <Search className="h-4 w-4 stroke-[1.75]" />
-            </Button>
-          </Link>
+            <Search className="h-4 w-4 stroke-[1.75]" />
+            <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
+              {modKey()} K
+            </kbd>
+          </button>
 
           <InstallButton />
 

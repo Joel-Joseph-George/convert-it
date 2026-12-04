@@ -82,13 +82,13 @@
 
 ### Planned work (GitHub issues)
 The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked as issues:
-- **Platform:** #57 command palette, #58 favorites and recent tools, #59 static page per tool, #60 "Runs in your browser" badges, #61 simple-tool template, #62 8 categories.
+- **Platform:** done: #59 static page per tool, #61 simple-tool template; #57 command palette, #58 favorites, #60 "Runs in your browser" badges, #62 8 categories and #34 shortcuts dialog (one PR).
 - **Media:** #63 Mediabunny engine with ffmpeg.wasm fallback, then #64 Trim/Compress Video and Trim Audio.
 - **New tools (P1):** #65 PDF, #66 images, #67 data and text, #68 files and utilities.
 - **Follow-ups:** #69 Office fonts and better PDF to Word/Excel, #70 add a LICENSE.
 
 ### Open bugs and chores (GitHub issues)
-- [ ] **#1** YouTube downloads blocked on Render (bot check). Needs cookies or a proxy; see `apps/api/README.md`.
+- [x] **#1** YouTube downloads blocked on Render (bot check). Closed as a hosting limit: cookie and proxy support are in (#40); see `apps/api/README.md`.
 - [x] **#7** ffmpeg.wasm: progress goes to the wrong file, cancel doesn't stop, duplicate instances.
 - [x] **#8** Queue: removed items still convert, retry double-converts, ZIP name collisions.
 - [x] **#9** API: failed upload raises `UnboundLocalError` instead of a clean error.

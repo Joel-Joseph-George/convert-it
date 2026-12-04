@@ -4,6 +4,9 @@ import { ArrowLeft, Play, Cpu, ShieldCheck } from 'lucide-react';
 import { getToolById, TOOL_REDIRECTS } from '@/features/registry/tools';
 import { useQueueStore, type QueueItem } from '@/features/queue/queueStore';
 import { EngineBadge } from '@/components/shared/EngineBadge';
+import { FavoriteButton } from '@/components/tool/FavoriteButton';
+import { RelatedTools } from '@/components/tool/RelatedTools';
+import { categoryLabel } from '@/features/registry/categories';
 import { PrivacyLine } from '@/components/shared/PrivacyLine';
 import { DropZone } from '@/components/tool/DropZone';
 import { FormatPills } from '@/components/tool/FormatPills';
@@ -49,6 +52,16 @@ function ToolPage(): React.ReactElement {
     // Old links to tools that now live inside a combined tool.
     return <Navigate to="/tools/$toolId" params={{ toolId: redirect }} replace />;
   }
+  return (
+    <div className="space-y-12">
+      <ToolBody toolId={toolId} />
+      {shown && <RelatedTools key={shown.id} tool={shown} />}
+    </div>
+  );
+}
+
+/** The page for one tool: a custom page, an instant tool, or the converter. */
+function ToolBody({ toolId }: { toolId: string }): React.ReactElement {
   if (toolId === 'chat-pdf') {
     return <React.Suspense fallback={<p role="status">Opening chat…</p>}><ChatPdfPage /></React.Suspense>;
   }
@@ -188,8 +201,8 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
           <span>Tools</span>
         </Link>
         <span>/</span>
-        <span className="capitalize text-foreground font-medium">
-          {tool.category}
+        <span className="text-foreground font-medium">
+          {categoryLabel(tool.category)}
         </span>
       </div>
 
@@ -199,7 +212,10 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl text-foreground">
             {tool.name}
           </h1>
-          <EngineBadge engine={tool.engine.kind} badge={tool.badge} />
+          <div className="flex items-center gap-1">
+            <FavoriteButton toolId={tool.id} toolName={tool.name} />
+            <EngineBadge engine={tool.engine.kind} badge={tool.badge} serverFallback={tool.serverFallback?.extensions} />
+          </div>
         </div>
 
         <p className="max-w-3xl text-sm text-muted-foreground">{tool.description}</p>

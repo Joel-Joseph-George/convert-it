@@ -55,10 +55,10 @@ test.describe('ConvertIt E2E Flows (Section 13)', () => {
     const count = await cards.count();
     expect(count).toBeGreaterThan(0);
 
-    // Clear search and click "Audio" category chip
+    // Clear search and click the "Video & Audio" category chip
     await searchInput.fill('');
-    const audioChip = page.locator('button', { hasText: /^Audio$/ });
-    await audioChip.click();
+    const mediaChip = page.locator('button', { hasText: /^Video & Audio$/ });
+    await mediaChip.click();
 
     // Verify audio converter card appears
     await expect(page.locator('text=Audio Converter')).toBeVisible();
