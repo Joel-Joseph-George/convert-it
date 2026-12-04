@@ -8,17 +8,17 @@ import { EngineError } from './types';
  * groups text into rows and columns by position, for tables without lines.
  */
 
-type Table = string[][];
+export type Table = string[][];
 
-interface Word {
+export interface Word {
   text: string;
   x: number;
   y: number;
   width: number;
   height: number;
 }
-interface HLine { y: number; x0: number; x1: number }
-interface VLine { x: number; y0: number; y1: number }
+export interface HLine { y: number; x0: number; x1: number }
+export interface VLine { x: number; y0: number; y1: number }
 
 /** How close (in points) two lines must be to count as the same grid line. */
 const SNAP = 2.5;
@@ -38,8 +38,9 @@ export function cluster(values: number[], tolerance: number): number[] {
   return groups.map((g) => g.reduce((a, b) => a + b, 0) / g.length);
 }
 
-type Matrix = [number, number, number, number, number, number];
-const multiply = (m: Matrix, n: number[]): Matrix => {
+export type Matrix = [number, number, number, number, number, number];
+/** `n` applied before `m`, as the PDF `cm` operator does. */
+export const multiply = (m: Matrix, n: number[]): Matrix => {
   const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = n;
   return [
     m[0] * a + m[2] * b,
@@ -52,7 +53,7 @@ const multiply = (m: Matrix, n: number[]): Matrix => {
 };
 
 /** Horizontal and vertical line segments drawn on the page, in top-down coordinates. */
-async function ruledLines(page: PdfJs.PDFPageProxy, OPS: typeof PdfJs.OPS, pageHeight: number): Promise<{ h: HLine[]; v: VLine[] }> {
+export async function ruledLines(page: PdfJs.PDFPageProxy, OPS: typeof PdfJs.OPS, pageHeight: number): Promise<{ h: HLine[]; v: VLine[] }> {
   const list = await page.getOperatorList();
   const h: HLine[] = [];
   const v: VLine[] = [];
@@ -124,8 +125,17 @@ function placeWords(words: Word[], ys: number[], xs: number[]): Table {
   return rows.filter((row) => row.some(Boolean)).map((row) => row.filter((_, c) => keep[c]));
 }
 
-/** Tables drawn with ruling lines: lines that cross each other form one table. */
-export function latticeTables(words: Word[], h: HLine[], v: VLine[], pageWidth: number, pageHeight: number): Table[] {
+/** A ruled table and the box it is drawn in, in top-down page coordinates. */
+export interface TableBox {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  rows: Table;
+}
+
+/** Tables drawn with ruling lines, with where they sit: lines that cross each other form one table. */
+export function latticeTableBoxes(words: Word[], h: HLine[], v: VLine[], pageWidth: number, pageHeight: number): TableBox[] {
   // Ignore page borders and lines that touch fewer than two lines of the other direction.
   const hs = h.filter((line) => line.x1 - line.x0 < pageWidth * 0.85 && v.filter((vl) => crosses(line, vl)).length >= 2);
   const vs = v.filter((line) => line.y1 - line.y0 < pageHeight * 0.85 && h.filter((hl) => crosses(hl, line)).length >= 2);
@@ -148,35 +158,77 @@ export function latticeTables(words: Word[], h: HLine[], v: VLine[], pageWidth: 
     groups.set(root, [...(groups.get(root) ?? []), line]);
   });
 
-  const tables: { top: number; rows: Table }[] = [];
+  const tables: TableBox[] = [];
   for (const group of groups.values()) {
     const ys = cluster(group.filter((g) => g.kind === 'h').map((g) => (g.l as HLine).y), SNAP);
     const xs = cluster(group.filter((g) => g.kind === 'v').map((g) => (g.l as VLine).x), SNAP);
     if (ys.length < 2 || xs.length < 2) continue;
     const rows = placeWords(words, ys, xs);
     // A box around a paragraph or a card is not a table: need two rows and two columns.
-    if (rows.length >= 2 && (rows[0]?.length ?? 0) >= 2) tables.push({ top: ys[0] ?? 0, rows });
+    if (rows.length >= 2 && (rows[0]?.length ?? 0) >= 2) {
+      tables.push({ top: ys[0] ?? 0, bottom: ys[ys.length - 1] ?? 0, left: xs[0] ?? 0, right: xs[xs.length - 1] ?? 0, rows });
+    }
   }
-  return tables.sort((a, b) => a.top - b.top).map((t) => t.rows);
+  return tables.sort((a, b) => a.top - b.top);
 }
 
-/** Tables without lines: rows by baseline, columns by where text starts. */
-export function streamTable(words: Word[]): Table {
+/** Tables drawn with ruling lines, top one first. */
+export function latticeTables(words: Word[], h: HLine[], v: VLine[], pageWidth: number, pageHeight: number): Table[] {
+  return latticeTableBoxes(words, h, v, pageWidth, pageHeight).map((t) => t.rows);
+}
+
+/**
+ * Tables without lines. Words on one baseline that are close together are one
+ * cell; a row is a line with at least two cells, a table is two or more such
+ * rows in a row, and its columns are where its cells start. Ordinary text
+ * between tables (one cell per line) is left out.
+ */
+export function streamTables(words: Word[]): Table[] {
   if (words.length === 0) return [];
-  const lines = cluster(words.map((w) => w.y), 3);
-  const columns = cluster(words.map((w) => w.x), 12);
-  const rows = lines.map((y) => {
-    const row = columns.map(() => '');
+  const lineYs = cluster(words.map((w) => w.y), 3);
+  const lines = lineYs.map((y) => {
+    const cells: Word[] = [];
     for (const w of words.filter((word) => Math.abs(word.y - y) <= 3).sort((a, b) => a.x - b.x)) {
-      let c = 0;
-      columns.forEach((x, i) => {
-        if (w.x >= x - 12) c = i;
-      });
-      row[c] = row[c] ? `${row[c]} ${w.text}` : w.text;
+      const last = cells[cells.length - 1];
+      // A gap narrower than about half a letter height is a space inside a cell.
+      if (last && w.x - (last.x + last.width) < Math.max(last.height, w.height) * 0.6) {
+        cells[cells.length - 1] = { ...last, text: `${last.text} ${w.text}`, width: w.x + w.width - last.x };
+      } else cells.push({ ...w });
     }
-    return row;
+    return { y, height: Math.max(...cells.map((c) => c.height)), cells };
   });
-  return rows.filter((row) => row.some(Boolean));
+
+  // Runs of consecutive lines with two or more cells, split at a large vertical gap.
+  const blocks: (typeof lines)[] = [];
+  let run: typeof lines = [];
+  lines.forEach((line, i) => {
+    const prev = lines[i - 1];
+    const near = prev && line.y - prev.y < Math.max(line.height, prev.height) * 3;
+    if (line.cells.length >= 2 && (run.length === 0 || near)) run.push(line);
+    else {
+      if (run.length >= 2) blocks.push(run);
+      run = line.cells.length >= 2 ? [line] : [];
+    }
+  });
+  if (run.length >= 2) blocks.push(run);
+
+  return blocks.map((block) => {
+    const starts = block.flatMap((line) => line.cells.map((c) => c.x));
+    // A column must start a cell on at least two rows; one-off positions belong to the column on their left.
+    let columns = cluster(starts, 12).filter((x) => block.length < 3 || block.filter((line) => line.cells.some((c) => Math.abs(c.x - x) <= 12)).length >= 2);
+    if (columns.length === 0) columns = [Math.min(...starts)];
+    return block.map((line) => {
+      const row = columns.map(() => '');
+      for (const cell of line.cells) {
+        let c = 0;
+        columns.forEach((x, i) => {
+          if (cell.x >= x - 12) c = i;
+        });
+        row[c] = row[c] ? `${row[c]} ${cell.text}` : cell.text;
+      }
+      return row;
+    });
+  });
 }
 
 /** "1,234.5" and "-12" become numbers; IDs like "007" stay text. */
@@ -216,8 +268,7 @@ async function extract(file: File, mode: string, ctx: ConvertContext, index: num
       }
       let tables: Table[];
       if (mode === 'stream') {
-        const table = streamTable(words);
-        tables = table.length ? [table] : [];
+        tables = streamTables(words);
       } else {
         const { h, v } = await ruledLines(page, pdfjs.OPS, height);
         tables = latticeTables(words, h, v, width, height);
@@ -243,8 +294,8 @@ export const pdfTablesEngine: BrowserEngine = {
         throw new EngineError(
           'NO_TABLES_FOUND',
           mode === 'stream'
-            ? `No tables found in "${file.name}". Scanned PDFs need OCR first.`
-            : `No ruled tables found in "${file.name}". Try the Stream mode for tables without lines. Scanned PDFs need OCR first.`
+            ? `No tables found in "${file.name}". If it is a scan, run OCR PDF on it first, then try again.`
+            : `No ruled tables found in "${file.name}". Try the Stream mode for tables without lines. If it is a scan, run OCR PDF on it first.`
         );
       }
       const base = file.name.replace(/\.pdf$/i, '') || 'tables';

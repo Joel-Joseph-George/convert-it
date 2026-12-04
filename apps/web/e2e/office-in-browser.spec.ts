@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import * as XLSX from 'xlsx';
 
 /**
@@ -29,9 +29,10 @@ async function blockServer(page: Page): Promise<string[]> {
   return uploads;
 }
 
-async function convert(page: Page, toolId: string, file: string, mimeType: string) {
+async function convert(page: Page, toolId: string, file: string | { name: string; buffer: Buffer }, mimeType: string) {
   await page.goto(`/tools/${toolId}`);
-  await page.locator('input[type=file]').setInputFiles({ name: file, mimeType, buffer: await readFile(fixture(file)) });
+  const input = typeof file === 'string' ? { name: file, buffer: await readFile(fixture(file)) } : file;
+  await page.locator('input[type=file]').setInputFiles({ ...input, mimeType });
   await page.getByRole('button', { name: 'Convert remaining files' }).click();
   const button = page.getByRole('button', { name: 'Download', exact: true });
   await expect(button).toBeVisible({ timeout: 60_000 });
@@ -86,6 +87,29 @@ test('Word to PDF: a long document saved without page breaks is cut between line
   expect(uploads).toEqual([]);
 });
 
+test('Word to PDF: Calibri and Cambria text uses their free twins (Carlito, Caladea)', async ({ page }) => {
+  const uploads = await blockServer(page);
+  const D = await import('docx');
+  const doc = new D.Document({
+    sections: [{
+      children: [
+        new D.Paragraph({ children: [new D.TextRun({ text: 'Calibri body text for the metric check', font: 'Calibri', size: 24 })] }),
+        new D.Paragraph({ children: [new D.TextRun({ text: 'Cambria heading text', font: 'Cambria', bold: true, size: 32 })] }),
+      ],
+    }],
+  });
+  const buffer = Buffer.from(await D.Packer.toBuffer(doc));
+  const { bytes } = await convert(page, 'word-to-pdf', { name: 'fonts.docx', buffer }, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  expect((await pdfText(bytes))[0]).toContain('Calibri body text');
+  // The fonts were added to the page and the two faces the document uses were downloaded.
+  const loaded = await page.evaluate(() =>
+    [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replace(/["']/g, '')} ${f.weight}`),
+  );
+  expect(loaded).toContain('Calibri 400');
+  expect(loaded).toContain('Cambria 700');
+  expect(uploads).toEqual([]);
+});
+
 test('PowerPoint to PDF: one page per slide, with slide text', async ({ page }) => {
   const uploads = await blockServer(page);
   const { name, bytes } = await convert(page, 'powerpoint-to-pdf', 'deck.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
@@ -135,5 +159,56 @@ test('PDF to Word: an editable document with the text', async ({ page }) => {
   if (!part) throw new Error('No document body in the .docx');
   const xml = strFromU8(part);
   expect(xml).toContain('greenhouse');
+  expect(uploads).toEqual([]);
+});
+
+test('PDF to Word: keeps colours, pictures, ruled tables and letter-spaced headings', async ({ page }) => {
+  const uploads = await blockServer(page);
+  await page.goto('/');
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('No canvas');
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(0, 0, 64, 64);
+    return canvas.toDataURL('image/png');
+  });
+
+  const doc = await PDFDocument.create();
+  const pdfPage = doc.addPage([612, 792]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  // A heading drawn one letter at a time, as design tools export spaced capitals.
+  let x = 72;
+  for (const ch of 'AT A GLANCE') {
+    pdfPage.drawText(ch, { x, y: 720, size: 10, font });
+    x += font.widthOfTextAtSize(ch, 10) + 4;
+  }
+  pdfPage.drawText('Indigo words', { x: 72, y: 690, size: 12, font, color: rgb(0.31, 0.27, 0.9) });
+  pdfPage.drawImage(await doc.embedPng(png), { x: 72, y: 540, width: 120, height: 120 });
+  // A two-by-two table drawn with lines.
+  for (const y of [400, 380, 360]) pdfPage.drawLine({ start: { x: 72, y }, end: { x: 312, y }, thickness: 1 });
+  for (const lx of [72, 192, 312]) pdfPage.drawLine({ start: { x: lx, y: 400 }, end: { x: lx, y: 360 }, thickness: 1 });
+  pdfPage.drawText('Plan', { x: 80, y: 386, size: 10, font });
+  pdfPage.drawText('Price', { x: 200, y: 386, size: 10, font });
+  pdfPage.drawText('Pro', { x: 80, y: 366, size: 10, font });
+  pdfPage.drawText('9.99', { x: 200, y: 366, size: 10, font });
+  pdfPage.drawText('After the table.', { x: 72, y: 300, size: 12, font });
+
+  const { bytes } = await convert(page, 'pdf-to-word', { name: 'styled.pdf', buffer: Buffer.from(await doc.save()) }, 'application/pdf');
+  const { unzipSync, strFromU8 } = await import('fflate');
+  const files = unzipSync(new Uint8Array(bytes));
+  const xml = strFromU8(files['word/document.xml'] ?? new Uint8Array());
+  const text = (fragment: string) => [...fragment.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('');
+
+  expect(text(xml)).toContain('AT A GLANCE');
+  expect(xml).toMatch(/<w:color w:val="4f45e6"\/>|<w:color w:val="4f46e5"\/>|<w:color w:val="4f45e5"\/>/i);
+  expect(Object.keys(files).some((f) => /^word\/media\/.+\.png$/.test(f))).toBe(true);
+  const table = xml.match(/<w:tbl>[\s\S]*<\/w:tbl>/)?.[0] ?? '';
+  expect(text(table)).toBe('PlanPricePro9.99');
+  // Reading order: heading, coloured text, picture, table, then the closing line.
+  const order = ['GLANCE', 'Indigo words', '<w:drawing>', '<w:tbl>', 'After the table.'].map((s) => xml.indexOf(s));
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order.every((i) => i >= 0)).toBe(true);
   expect(uploads).toEqual([]);
 });

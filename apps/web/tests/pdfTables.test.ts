@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asCellValue, cluster, latticeTables, streamTable } from '@/features/engines/pdfTables';
+import { asCellValue, cluster, latticeTables, streamTables } from '@/features/engines/pdfTables';
 import { groupParagraphs } from '@/features/engines/pdfToDocx';
 
 const word = (text: string, x: number, y: number, width = 30, height = 10) => ({ text, x, y, width, height });
@@ -48,13 +48,39 @@ describe('latticeTables', () => {
   });
 });
 
-describe('streamTable', () => {
+describe('streamTables', () => {
   it('lines words up into rows and columns by position', () => {
     const words = [word('Item', 50, 100), word('Price', 200, 100), word('Tea', 50, 120), word('3.50', 200, 120)];
-    expect(streamTable(words)).toEqual([
-      ['Item', 'Price'],
-      ['Tea', '3.50'],
+    expect(streamTables(words)).toEqual([
+      [
+        ['Item', 'Price'],
+        ['Tea', '3.50'],
+      ],
     ]);
+  });
+
+  it('leaves out ordinary text and keeps words that touch in one cell', () => {
+    const words = [
+      word('A heading line', 50, 60, 120),
+      word('Plain', 50, 80, 28), word('words', 80, 80, 30),
+      word('Item', 50, 100), word('Price', 200, 100),
+      word('Green', 50, 120, 28), word('tea', 80, 120, 20), word('3.50', 200, 120),
+    ];
+    expect(streamTables(words)).toEqual([
+      [
+        ['Item', 'Price'],
+        ['Green tea', '3.50'],
+      ],
+    ]);
+  });
+
+  it('keeps tables apart when text sits between them', () => {
+    const words = [
+      word('A', 50, 100), word('B', 200, 100), word('C', 50, 120), word('D', 200, 120),
+      word('Some notes between the tables', 50, 140, 200),
+      word('E', 50, 160), word('F', 200, 160), word('G', 50, 180), word('H', 200, 180),
+    ];
+    expect(streamTables(words).map((t) => t[0])).toEqual([['A', 'B'], ['E', 'F']]);
   });
 });
 

@@ -948,7 +948,7 @@ export const TOOLS: ToolDefinition[] = [
     options: [],
     engine: { kind: 'browser', id: 'pdf-docx' },
     limits: { maxFileSizeMB: 25, maxFiles: 5 },
-    notes: 'Keeps the text, paragraphs, headings, bold and italic. Images and exact layout are not kept. Scanned PDFs need OCR first.',
+    notes: 'Keeps the text, paragraphs, headings, bold, italic, text colours, pictures and tables drawn with lines, and reads two-column pages column by column. Exact positions are not kept. Scanned PDFs need OCR first.',
   },
   {
     id: 'pdf-to-excel',
@@ -981,7 +981,7 @@ export const TOOLS: ToolDefinition[] = [
     ],
     engine: { kind: 'browser', id: 'pdf-tables' },
     limits: { maxFileSizeMB: 25, maxFiles: 5 },
-    notes: 'Works best on PDFs with real tables. Scanned PDFs may need OCR.',
+    notes: 'Lattice finds tables drawn with lines; Stream finds tables lined up with spaces and leaves ordinary text out. Scanned PDFs need OCR PDF first.',
   },
   {
     id: 'chat-pdf',
