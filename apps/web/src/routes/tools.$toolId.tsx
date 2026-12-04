@@ -20,7 +20,7 @@ import { ServerWakeBanner } from '@/features/server/ServerWakeBanner';
 import { ErrorAlert } from '@/components/shared/ErrorAlert';
 import { recordToolVisit } from '@/features/home/recentTools';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
-import { toolTitle } from '@/features/seo/toolPages';
+import { SITE_NAME, toolTitle } from '@/features/seo/toolPages';
 
 export const Route = createFileRoute('/tools/$toolId')({
   component: ToolPage,
@@ -40,7 +40,7 @@ function ToolPage(): React.ReactElement {
   const { toolId } = Route.useParams();
   const redirect = TOOL_REDIRECTS[toolId];
   const shown = getToolById(redirect ?? toolId);
-  useDocumentTitle(shown ? toolTitle(shown) : undefined);
+  useDocumentTitle(shown ? toolTitle(shown) : `Tool not found | ${SITE_NAME}`);
   React.useEffect(() => {
     if (!redirect && getToolById(toolId)) recordToolVisit(toolId);
   }, [toolId, redirect]);
