@@ -4,6 +4,15 @@ import react from '@vitejs/plugin-react';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
 import type { Plugin } from 'vite';
 import { vendorPaths } from './scripts/vendor-paths.mjs';
+import { TOOLS, TOOL_REDIRECTS } from './src/features/registry/tools';
+import {
+  DEFAULT_SITE_URL,
+  outputFile,
+  pageMetas,
+  renderPage,
+  robotsTxt,
+  sitemapXml,
+} from './src/features/seo/toolPages';
 
 // onnxruntime-web references its wasm via `new URL(..., import.meta.url)`, so Vite
 // emits a 26 MB copy into /assets. It is never fetched: configureLocalOnnx always
@@ -17,6 +26,32 @@ function dropBundledOnnxWasm(): Plugin {
         if (/^assets\/ort-wasm-.*\.wasm$/.test(name))
           Reflect.deleteProperty(bundle, name);
       }
+    },
+  };
+}
+
+// One static HTML page per tool (own title, description, canonical and Open
+// Graph tags) plus sitemap.xml and robots.txt, so search engines and link
+// previews see each tool. The app itself is unchanged: every page boots the SPA.
+function toolPages(): Plugin {
+  return {
+    name: 'tool-pages',
+    apply: 'build',
+    // After Vite's own HTML plugin has put the built index.html in the bundle.
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html'];
+      if (!index || index.type !== 'asset') return;
+      const html = String(index.source);
+      const siteUrl = process.env.SITE_URL || DEFAULT_SITE_URL;
+      const pages = pageMetas(TOOLS, TOOL_REDIRECTS);
+      for (const page of pages) {
+        const source = renderPage(html, page, siteUrl);
+        if (page.path === '/') index.source = source;
+        else this.emitFile({ type: 'asset', fileName: outputFile(page.path), source });
+      }
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(pages, siteUrl) });
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) });
     },
   };
 }
@@ -37,6 +72,7 @@ export default defineConfig({
     }),
     react(),
     dropBundledOnnxWasm(),
+    toolPages(),
   ],
   resolve: {
     alias: {

@@ -1,7 +1,7 @@
 /* ConvertIt service worker: offline app shell, long-lived asset cache, and the
  * Web Share Target endpoint. Plain JS on purpose; it is served as-is from /sw.js. */
 
-const SHELL_CACHE = "convertit-shell-v1";
+const SHELL_CACHE = "convertit-shell-v2";
 // Hashed build files (/assets) and versioned vendor files (/vendor/<pkg>/<version>) never change.
 const ASSET_CACHE = "convertit-assets-v1";
 // Must match SHARE_CACHE in src/features/share/shareInbox.ts.
@@ -73,15 +73,20 @@ async function networkFirstShell(event, request) {
   try {
     response = await fetch(request);
   } catch (error) {
-    const cached = await caches.match("/", { cacheName: SHELL_CACHE });
+    // This page if it was opened before, else any cached page: each one boots the whole app.
+    const cached =
+      (await caches.match(request, { cacheName: SHELL_CACHE, ignoreSearch: true })) ||
+      (await caches.match("/", { cacheName: SHELL_CACHE }));
     if (cached) return cached;
     throw error;
   }
   if (response.ok) {
     const copy = response.clone();
     cacheInBackground(event, async () => {
+      // Each page is kept under its own path (they differ only in title and meta
+      // tags); "/" is cached at install, so it is always there as the fallback.
       const cache = await caches.open(SHELL_CACHE);
-      await cache.put("/", copy);
+      await cache.put(new URL(request.url).pathname, copy);
     });
   }
   return response;

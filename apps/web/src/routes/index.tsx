@@ -18,6 +18,8 @@ import {
 } from '@/features/home/fileActions';
 import { clearRecentTools, useRecentTools } from '@/features/home/recentTools';
 import { CATEGORY_ICONS, EDITOR_INTENT_ICONS, toolIcon } from '@/components/tool/toolIcons';
+import { useDocumentTitle } from '@/lib/useDocumentTitle';
+import { HOME_META } from '@/features/seo/toolPages';
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -75,6 +77,7 @@ function describeFiles(files: File[]): string {
 }
 
 function HomePage(): React.ReactElement {
+  useDocumentTitle(HOME_META.title);
   const navigate = useNavigate();
   const [files, setFiles] = React.useState<File[]>([]);
 
