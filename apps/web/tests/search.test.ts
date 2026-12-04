@@ -9,9 +9,9 @@ describe('Tool Search Scorer', () => {
   });
 
   it('filters by category when query is empty', () => {
-    const audioTools = searchTools(TOOLS, '', 'audio');
-    expect(audioTools.every((t) => t.category === 'audio')).toBe(true);
-    expect(audioTools.length).toBeGreaterThan(0);
+    const mediaTools = searchTools(TOOLS, '', 'media');
+    expect(mediaTools.every((t) => t.category === 'media' || t.alsoIn?.includes('media'))).toBe(true);
+    expect(mediaTools.map((t) => t.id)).toContain('audio-convert');
   });
 
   it('ranks exact and prefix matches highest', () => {

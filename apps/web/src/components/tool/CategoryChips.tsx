@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { TOOLS } from '@/features/registry/tools';
+import { categoriesWithTools } from '@/features/registry/categories';
 import { cn } from '@/lib/utils';
 
 export interface CategoryChipsProps {
@@ -7,16 +9,8 @@ export interface CategoryChipsProps {
   className?: string;
 }
 
-const CATEGORIES = [
-  { id: 'all', label: 'All' },
-  { id: 'pdf', label: 'PDF' },
-  { id: 'image', label: 'Image' },
-  { id: 'audio', label: 'Audio' },
-  { id: 'video', label: 'Video' },
-  { id: 'documents', label: 'Documents' },
-  { id: 'data', label: 'Data' },
-  { id: 'text', label: 'Text' },
-];
+/** "All" plus every category that has a tool, so empty ones appear once tools land. */
+const CHIPS = [{ id: 'all', label: 'All' }, ...categoriesWithTools(TOOLS)];
 
 export const CategoryChips: React.FC<CategoryChipsProps> = ({
   selectedCategory,
@@ -24,13 +18,14 @@ export const CategoryChips: React.FC<CategoryChipsProps> = ({
   className,
 }) => {
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
-      {CATEGORIES.map((cat) => {
+    <div className={cn('flex flex-wrap items-center gap-1.5', className)} role="group" aria-label="Category">
+      {CHIPS.map((cat) => {
         const isSelected = selectedCategory === cat.id;
         return (
           <button
             key={cat.id}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => onSelectCategory(cat.id)}
             className={cn(
               'rounded-chip px-3 py-1.5 text-xs font-medium transition-colors',

@@ -1,12 +1,13 @@
+/** The eight tool categories. Labels and order live in `categories.ts`. */
 export type Category =
   | 'pdf'
   | 'image'
-  | 'audio'
-  | 'video'
+  | 'media'
   | 'documents'
   | 'data'
-  | 'archives'
-  | 'text';
+  | 'text'
+  | 'files'
+  | 'utilities';
 
 export type EngineKind = 'browser' | 'server';
 
@@ -29,7 +30,10 @@ export interface ToolDefinition {
   id: string;
   name: string;
   description: string;
+  /** Main category: the breadcrumb and the icon use it. */
   category: Category;
+  /** Other categories the tool is also listed under (PDF to Word is in Documents and PDF). */
+  alsoIn?: Category[];
   keywords: string[];
   popular?: boolean;
   inputs: {

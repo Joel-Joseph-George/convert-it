@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { EngineBadge } from "@/components/shared/EngineBadge";
+import { FavoriteButton } from "@/components/tool/FavoriteButton";
 import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { useServerHealth } from "@/features/server/useServerHealth";
 import { ServerWakeBanner } from "@/features/server/ServerWakeBanner";
@@ -62,15 +63,18 @@ export default function ChatPdfPage() {
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
         input.current &&
-        !input.current.disabled
+        !input.current.disabled &&
+        // Already in the box: let the command palette open instead.
+        document.activeElement !== input.current
       ) {
         e.preventDefault();
         input.current.focus();
       }
     };
-    window.addEventListener("keydown", focus);
+    // Capture phase: runs before the site-wide command palette shortcut.
+    window.addEventListener("keydown", focus, true);
     return () => {
-      window.removeEventListener("keydown", focus);
+      window.removeEventListener("keydown", focus, true);
       reset();
     };
   }, []);
@@ -235,14 +239,15 @@ export default function ChatPdfPage() {
           <span>Tools</span>
         </Link>
         <span>/</span>
-        <span className="capitalize text-foreground font-medium">
-          documents
-        </span>
+        <span className="text-foreground font-medium">Documents</span>
       </div>
       <header className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-3xl font-semibold">Chat with PDF</h1>
-          <EngineBadge engine="server" />
+          <div className="flex items-center gap-1">
+            <FavoriteButton toolId="chat-pdf" toolName="Chat with PDF" />
+            <EngineBadge engine="server" />
+          </div>
         </div>
         <p className="text-sm">
           Only the relevant excerpts are sent to generate answers.

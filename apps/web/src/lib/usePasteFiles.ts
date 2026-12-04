@@ -1,6 +1,7 @@
 import * as React from "react";
 
-function isTextTarget(target: EventTarget | null): boolean {
+/** True for text fields, where typed and pasted keys belong to the field. */
+export function isTextTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.isContentEditable ||

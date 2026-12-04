@@ -1,4 +1,5 @@
 import { ToolDefinition } from './types';
+import { inCategory } from './categories';
 
 export const TOOLS: ToolDefinition[] = [
   // ==========================================
@@ -284,7 +285,7 @@ export const TOOLS: ToolDefinition[] = [
     id: 'audio-convert',
     name: 'Audio Converter',
     description: 'Convert between MP3, WAV, AAC, FLAC, M4A, and OGG formats locally.',
-    category: 'audio',
+    category: 'media',
     keywords: ['audio', 'music', 'sound', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'bitrate'],
     popular: true,
     inputs: {
@@ -337,7 +338,7 @@ export const TOOLS: ToolDefinition[] = [
     id: 'video-convert',
     name: 'Video Converter',
     description: 'Convert and remux video files between MP4 and WEBM in your browser.',
-    category: 'video',
+    category: 'media',
     keywords: ['video', 'mp4', 'webm', 'transcode', 'remux', 'clip', 'movie'],
     inputs: {
       extensions: ['mp4', 'webm', 'mov', 'mkv', 'avi'],
@@ -369,7 +370,7 @@ export const TOOLS: ToolDefinition[] = [
     id: 'youtube',
     name: 'YouTube downloader',
     description: 'Download a YouTube video, or just its audio, from a link.',
-    category: 'video',
+    category: 'media',
     keywords: ['youtube', 'yt', 'download', 'video', 'audio', 'mp3', 'mp4', 'link', 'url'],
     inputs: {
       extensions: ['url'],
@@ -390,7 +391,8 @@ export const TOOLS: ToolDefinition[] = [
     id: 'video-to-gif',
     name: 'Video to GIF',
     description: 'Trim and convert short video clips into lightweight animated GIFs.',
-    category: 'video',
+    category: 'media',
+    alsoIn: ['image'],
     keywords: ['gif', 'video', 'animation', 'loop', 'clip', 'meme', 'mp4'],
     popular: true,
     inputs: {
@@ -432,7 +434,7 @@ export const TOOLS: ToolDefinition[] = [
     id: 'video-to-audio',
     name: 'Extract Audio from Video',
     description: 'Extract pristine audio soundtracks from video files without re-encoding.',
-    category: 'video',
+    category: 'media',
     keywords: ['video', 'audio', 'extract', 'soundtrack', 'mp3', 'aac', 'rip'],
     inputs: {
       extensions: ['mp4', 'webm', 'mov', 'mkv'],
@@ -648,6 +650,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'PDF to Images',
     description: 'Render and extract high-resolution PNG or JPG images from PDF pages.',
     category: 'pdf',
+    alsoIn: ['image'],
     keywords: ['pdf', 'images', 'png', 'jpg', 'extract', 'render', 'pages'],
     inputs: {
       extensions: ['pdf'],
@@ -680,6 +683,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'PDF to Text',
     description: 'Extract raw selectable text content from PDF documents.',
     category: 'pdf',
+    alsoIn: ['text'],
     keywords: ['pdf', 'text', 'extract', 'txt', 'copy', 'content'],
     inputs: {
       extensions: ['pdf'],
@@ -796,6 +800,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'Markdown to HTML',
     description: 'Compile GitHub-Flavored Markdown into clean, accessible HTML markup.',
     category: 'text',
+    alsoIn: ['documents'],
     keywords: ['markdown', 'html', 'md', 'compile', 'format', 'gfm'],
     inputs: {
       extensions: ['md', 'markdown', 'txt'],
@@ -813,6 +818,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'HTML to Markdown',
     description: 'Convert web pages or HTML snippets back into structured Markdown syntax.',
     category: 'text',
+    alsoIn: ['documents'],
     keywords: ['html', 'markdown', 'md', 'convert', 'turndown'],
     inputs: {
       extensions: ['html', 'htm'],
@@ -870,6 +876,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'Word to PDF',
     description: 'Convert Word documents into PDF files.',
     category: 'documents',
+    alsoIn: ['pdf'],
     keywords: ['word', 'doc', 'docx', 'pdf', 'convert'],
     inputs: {
       extensions: ['docx', 'doc'],
@@ -892,6 +899,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'PowerPoint to PDF',
     description: 'Convert PowerPoint PPTX slide presentations into high-fidelity PDFs.',
     category: 'documents',
+    alsoIn: ['pdf'],
     keywords: ['powerpoint', 'pptx', 'ppt', 'slides', 'presentation', 'pdf'],
     inputs: {
       extensions: ['pptx', 'ppt'],
@@ -914,6 +922,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'Excel to PDF',
     description: 'Render Excel workbooks and sheets directly as paginated PDF documents.',
     category: 'documents',
+    alsoIn: ['pdf', 'data'],
     keywords: ['excel', 'xlsx', 'xls', 'pdf', 'sheets'],
     inputs: {
       extensions: ['xlsx', 'xls'],
@@ -935,6 +944,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'PDF to Word',
     description: 'Convert PDF files into editable Microsoft Word (.docx) documents.',
     category: 'documents',
+    alsoIn: ['pdf'],
     keywords: ['pdf', 'word', 'docx', 'convert', 'editable', 'doc'],
     popular: true,
     badge: 'best-effort',
@@ -955,6 +965,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'PDF to Excel',
     description: 'Extract tabular data from PDF documents directly into clean Excel spreadsheets.',
     category: 'documents',
+    alsoIn: ['pdf', 'data'],
     keywords: ['pdf', 'excel', 'xlsx', 'table', 'extract', 'spreadsheet', 'data'],
     badge: 'best-effort',
     inputs: {
@@ -988,6 +999,7 @@ export const TOOLS: ToolDefinition[] = [
     name: 'Chat with PDF',
     description: 'Ask questions about a PDF and open the cited pages.',
     category: 'documents',
+    alsoIn: ['pdf'],
     keywords: ['pdf', 'chat', 'question', 'search', 'citations'],
     popular: true,
     inputs: { extensions: ['pdf'], mimeTypes: ['application/pdf'], multiple: false },
@@ -1044,6 +1056,5 @@ export function getPopularTools(): ToolDefinition[] {
 }
 
 export function getToolsByCategory(category: string): ToolDefinition[] {
-  if (category === 'all') return TOOLS;
-  return TOOLS.filter((tool) => tool.category === category);
+  return TOOLS.filter((tool) => inCategory(tool, category));
 }

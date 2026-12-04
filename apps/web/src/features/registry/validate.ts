@@ -1,16 +1,8 @@
 import { Category, ToolDefinition } from './types';
 import { TOOLS, KNOWN_ENGINE_IDS } from './tools';
+import { CATEGORIES } from './categories';
 
-export const VALID_CATEGORIES: Set<Category> = new Set([
-  'pdf',
-  'image',
-  'audio',
-  'video',
-  'documents',
-  'data',
-  'archives',
-  'text',
-]);
+export const VALID_CATEGORIES: Set<Category> = new Set(CATEGORIES.map((c) => c.id));
 
 export interface ValidationError {
   toolId: string;
@@ -63,6 +55,16 @@ export function validateRegistry(tools: ToolDefinition[] = TOOLS): ValidationErr
         field: 'category',
         message: `Invalid category "${tool.category}". Must be one of: ${Array.from(VALID_CATEGORIES).join(', ')}.`,
       });
+    }
+
+    for (const extra of tool.alsoIn ?? []) {
+      if (!VALID_CATEGORIES.has(extra) || extra === tool.category) {
+        errors.push({
+          toolId: tool.id,
+          field: 'alsoIn',
+          message: `alsoIn has "${extra}", which is not another valid category.`,
+        });
+      }
     }
 
     // 4. Engine verification

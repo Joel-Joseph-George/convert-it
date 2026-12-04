@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EngineBadge } from '@/components/shared/EngineBadge';
+import { FavoriteButton } from '@/components/tool/FavoriteButton';
 import { PrivacyLine } from '@/components/shared/PrivacyLine';
 import { DropZone } from '@/components/tool/DropZone';
 import { cn } from '@/lib/utils';
@@ -309,7 +310,7 @@ export default function ImageEditorPage(): React.ReactElement {
           <span>Tools</span>
         </Link>
         <span>/</span>
-        <span className="font-medium text-foreground">Image</span>
+        <span className="font-medium text-foreground">Images</span>
       </div>
 
       <div className="space-y-2">
@@ -317,7 +318,10 @@ export default function ImageEditorPage(): React.ReactElement {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             Image editor
           </h1>
-          <EngineBadge engine="browser" />
+          <div className="flex items-center gap-1">
+            <FavoriteButton toolId="image-editor" toolName="Image editor" />
+            <EngineBadge engine="browser" />
+          </div>
         </div>
         <p className="text-sm text-muted-foreground">
           Crop, resize, rotate and make passport photos. Set a file size limit for upload forms.

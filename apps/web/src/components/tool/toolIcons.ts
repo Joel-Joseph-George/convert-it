@@ -32,10 +32,11 @@ import {
   Type,
   UserSquare,
   Video,
+  Wrench,
   Youtube,
   type LucideIcon,
 } from 'lucide-react';
-import type { Category } from '@/features/registry/types';
+import type { Category, ToolDefinition } from '@/features/registry/types';
 
 const BY_TOOL: Record<string, LucideIcon> = {
   'image-editor': Crop,
@@ -92,10 +93,15 @@ export const EDITOR_INTENT_ICONS: Record<string, LucideIcon> = {
 export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   pdf: FileText,
   image: ImageIcon,
-  video: Film,
-  audio: Music,
+  media: Film,
   documents: FileType,
   data: Table,
-  archives: FileArchive,
   text: Type,
+  files: FileArchive,
+  utilities: Wrench,
 };
+
+/** The tool's own icon, or its category's when it has none. */
+export function iconForTool(tool: ToolDefinition): LucideIcon {
+  return BY_TOOL[tool.id] ?? CATEGORY_ICONS[tool.category];
+}

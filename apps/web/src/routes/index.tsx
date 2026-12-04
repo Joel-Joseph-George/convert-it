@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowRight, Clipboard, FileUp, History, LayoutGrid, Plus, RefreshCw, Server, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Clipboard, FileUp, History, LayoutGrid, Plus, RefreshCw, Server, ShieldCheck, Star, X } from 'lucide-react';
 import { PopularToolsStrip } from '@/components/tool/PopularToolsStrip';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePasteFiles } from '@/lib/usePasteFiles';
 import { TOOLS, getToolById } from '@/features/registry/tools';
-import type { Category } from '@/features/registry/types';
+import { categoriesWithTools, inCategory } from '@/features/registry/categories';
 import {
   SERVER_FEATURED,
   extensionOf,
@@ -17,6 +17,7 @@ import {
   type FileAction,
 } from '@/features/home/fileActions';
 import { clearRecentTools, useRecentTools } from '@/features/home/recentTools';
+import { useFavoriteTools } from '@/features/home/favoriteTools';
 import { CATEGORY_ICONS, EDITOR_INTENT_ICONS, toolIcon } from '@/components/tool/toolIcons';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { HOME_META } from '@/features/seo/toolPages';
@@ -39,15 +40,8 @@ const KIND_LABEL: Record<string, string> = {
   text: 'Text',
 };
 
-/** Home-page categories: video and audio are one tile. */
-const HOME_CATEGORIES: { id: string; label: string; categories: Category[]; examples: string; icon: Category }[] = [
-  { id: 'pdf', label: 'PDF', categories: ['pdf'], examples: 'Edit, compress, sign, protect, OCR', icon: 'pdf' },
-  { id: 'image', label: 'Images', categories: ['image'], examples: 'Convert, resize, remove background', icon: 'image' },
-  { id: 'video', label: 'Video and audio', categories: ['video', 'audio'], examples: 'Convert, GIF, extract audio', icon: 'video' },
-  { id: 'documents', label: 'Documents', categories: ['documents'], examples: 'Word, Excel, PowerPoint and PDF', icon: 'documents' },
-  { id: 'data', label: 'Data', categories: ['data'], examples: 'CSV, Excel and JSON', icon: 'data' },
-  { id: 'text', label: 'Text', categories: ['text'], examples: 'Markdown and HTML', icon: 'text' },
-];
+/** Home-page category tiles: every category that has a tool. */
+const HOME_CATEGORIES = categoriesWithTools(TOOLS);
 
 const SERVER_IDS = new Set<string>(SERVER_FEATURED);
 
@@ -121,12 +115,12 @@ function HomePage(): React.ReactElement {
         {files.length === 0 && (
           <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-success" />
-            {browserCount} of {TOOLS.length} tools run entirely in your browser
+            {browserCount} of {TOOLS.length} tools never upload your file
           </p>
         )}
       </div>
 
-      <RecentTools />
+      <YourTools />
 
       <PopularToolsStrip />
 
@@ -134,13 +128,13 @@ function HomePage(): React.ReactElement {
         <SectionTitle icon={LayoutGrid}>Browse by category</SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {HOME_CATEGORIES.map((cat) => {
-            const count = TOOLS.filter((t) => cat.categories.includes(t.category) && !SERVER_IDS.has(t.id)).length;
-            const Icon = CATEGORY_ICONS[cat.icon];
+            const count = TOOLS.filter((t) => inCategory(t, cat.id) && !SERVER_IDS.has(t.id)).length;
+            const Icon = CATEGORY_ICONS[cat.id];
             return (
               <Link
                 key={cat.id}
                 to="/tools"
-                search={{ q: '', category: cat.categories[0] }}
+                search={{ q: '', category: cat.id }}
                 className="flex items-start gap-3 rounded-card border border-border bg-card p-3 transition-colors hover:bg-muted sm:p-4"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn bg-primary/10 text-primary">
@@ -437,25 +431,36 @@ function FileBadge({ file, small = false }: { file: File; small?: boolean }): Re
   );
 }
 
-function RecentTools(): React.ReactElement | null {
-  const ids = useRecentTools();
-  const tools = ids.map((id) => getToolById(id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
-  if (tools.length === 0) return null;
+/** Favorites, then recently used tools. Hidden until there is something to show. */
+function YourTools(): React.ReactElement | null {
+  const favoriteIds = useFavoriteTools();
+  const recentIds = useRecentTools();
+  const favorites = new Set(favoriteIds);
+  const entries = [
+    ...favoriteIds.map((id) => ({ id, starred: true })),
+    ...recentIds.filter((id) => !favorites.has(id)).map((id) => ({ id, starred: false })),
+  ]
+    .map((e) => ({ ...e, tool: getToolById(e.id) }))
+    .filter((e): e is typeof e & { tool: NonNullable<typeof e.tool> } => Boolean(e.tool));
+  if (entries.length === 0) return null;
+  const hasRecent = entries.some((e) => !e.starred);
   return (
-    <section className="space-y-3">
+    <section aria-label="Your tools" className="space-y-3">
       <SectionTitle
         icon={History}
         action={
-          <button type="button" className="text-muted-foreground hover:text-foreground" onClick={clearRecentTools}>
-            Clear
-          </button>
+          hasRecent ? (
+            <button type="button" className="text-muted-foreground hover:text-foreground" onClick={clearRecentTools}>
+              Clear recent
+            </button>
+          ) : undefined
         }
       >
-        Recently used
+        Your tools
       </SectionTitle>
       <div className="flex flex-wrap gap-2">
-        {tools.map((tool) => {
-          const Icon = toolIcon(tool.id);
+        {entries.map(({ tool, starred }) => {
+          const Icon = starred ? Star : toolIcon(tool.id);
           return (
             <Link
               key={tool.id}
@@ -463,7 +468,8 @@ function RecentTools(): React.ReactElement | null {
               params={{ toolId: tool.id }}
               className="inline-flex h-9 items-center gap-2 rounded-btn border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted"
             >
-              <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+              <Icon className={cn('h-3.5 w-3.5', starred ? 'fill-current text-primary' : 'text-muted-foreground')} />
+              {starred && <span className="sr-only">Favorite: </span>}
               {tool.name}
             </Link>
           );

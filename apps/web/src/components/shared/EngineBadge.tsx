@@ -5,26 +5,42 @@ import { cn } from '@/lib/utils';
 export interface EngineBadgeProps {
   engine: EngineKind;
   badge?: 'best-effort';
+  /** Old formats a browser tool sends to the server (e.g. .doc, .ppt). */
+  serverFallback?: string[];
   className?: string;
 }
+
+const ENGINE_LABELS: Record<EngineKind, string> = {
+  browser: 'Runs in your browser',
+  server: 'Uses our server',
+};
 
 export const EngineBadge: React.FC<EngineBadgeProps> = ({
   engine,
   badge,
+  serverFallback,
   className,
 }) => {
   const isBrowser = engine === 'browser';
+  const fallbackNote =
+    isBrowser && serverFallback?.length
+      ? `Old ${serverFallback.map((ext) => `.${ext}`).join(' and ')} files use our server.`
+      : undefined;
 
   return (
     <div className={cn('inline-flex items-center gap-1.5', className)}>
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">
+      <span
+        title={fallbackNote}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
+      >
         <span
           className={cn(
             'h-1.5 w-1.5 rounded-full',
             isBrowser ? 'bg-success' : 'bg-muted-foreground'
           )}
         />
-        <span>{isBrowser ? 'In your browser' : 'Server'}</span>
+        <span>{ENGINE_LABELS[engine]}</span>
+        {fallbackNote && <span className="sr-only">{fallbackNote}</span>}
       </span>
 
       {badge === 'best-effort' && (

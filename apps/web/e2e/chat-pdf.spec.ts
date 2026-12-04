@@ -32,6 +32,11 @@ test('indexes a PDF locally, streams a cited answer, and opens its source', asyn
   await expect(input).toBeVisible({ timeout: 90_000 });
   await page.keyboard.press('Control+k');
   await expect(input).toBeFocused();
+  // From the question box, the same shortcut opens the command palette.
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(input).toBeFocused();
   await input.fill(question);
   await input.press('Enter');
   await expect(page.getByText('Blue triangles', { exact: false })).toBeVisible({ timeout: 20_000 });

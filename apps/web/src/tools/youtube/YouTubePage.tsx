@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { UrlInput } from '@/components/youtube/UrlInput';
 import { EngineBadge } from '@/components/shared/EngineBadge';
+import { FavoriteButton } from '@/components/tool/FavoriteButton';
 import { PrivacyLine } from '@/components/shared/PrivacyLine';
 import { ErrorAlert } from '@/components/shared/ErrorAlert';
 import { useServerHealth } from '@/features/server/useServerHealth';
@@ -45,14 +46,14 @@ export default function YouTubePage(): React.ReactElement {
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link
           to="/tools"
-          search={{ q: '', category: 'video' }}
+          search={{ q: '', category: 'media' }}
           className="flex items-center gap-1 transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Tools</span>
         </Link>
         <span>/</span>
-        <span className="font-medium text-foreground">Video</span>
+        <span className="font-medium text-foreground">Video &amp; Audio</span>
       </div>
 
       <div className="space-y-2">
@@ -60,7 +61,10 @@ export default function YouTubePage(): React.ReactElement {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             YouTube downloader
           </h1>
-          <EngineBadge engine="server" />
+          <div className="flex items-center gap-1">
+            <FavoriteButton toolId="youtube" toolName="YouTube downloader" />
+            <EngineBadge engine="server" />
+          </div>
         </div>
         <p className="text-sm text-muted-foreground">
           Paste a YouTube link to download the video or just the audio.

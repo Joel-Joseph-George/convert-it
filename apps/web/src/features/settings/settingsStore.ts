@@ -67,6 +67,23 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   closeAccessPrompt: () => set({ accessPromptOpen: false }),
 }));
 
+/** Whether the page is showing the dark theme right now. */
+export function isDarkTheme(theme: Theme): boolean {
+  return (
+    theme === 'dark' ||
+    (theme === 'system' &&
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches)
+  );
+}
+
+/** Switch between light and dark. */
+export function toggleTheme(): void {
+  const { theme, setTheme } = useSettingsStore.getState();
+  setTheme(isDarkTheme(theme) ? 'light' : 'dark');
+}
+
 // Initialize theme on load and listen for system preference changes
 if (typeof window !== 'undefined') {
   applyTheme(getStoredTheme());

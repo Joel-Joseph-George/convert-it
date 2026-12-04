@@ -4,6 +4,9 @@ import { Analytics } from '@vercel/analytics/react';
 import { TopBar } from '@/components/layout/TopBar';
 import { Footer } from '@/components/layout/Footer';
 import { AccessCodeDialog } from '@/features/settings/AccessCodeDialog';
+import { CommandPalette } from '@/features/command/CommandPalette';
+import { ShortcutsDialog } from '@/features/command/ShortcutsDialog';
+import { useGlobalShortcuts } from '@/features/command/useGlobalShortcuts';
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -11,6 +14,7 @@ export const Route = createRootRoute({
 });
 
 function RootComponent(): React.ReactElement {
+  useGlobalShortcuts();
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary/20 selection:text-foreground">
       <TopBar />
@@ -19,6 +23,8 @@ function RootComponent(): React.ReactElement {
       </main>
       <Footer />
       <AccessCodeDialog />
+      <CommandPalette />
+      <ShortcutsDialog />
       {import.meta.env.PROD && <Analytics />}
     </div>
   );

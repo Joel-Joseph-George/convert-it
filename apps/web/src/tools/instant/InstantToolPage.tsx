@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Check, Copy, Download, FileUp, X } from 'lucide-react';
 import type { ToolDefinition } from '@/features/registry/types';
+import { categoryLabel } from '@/features/registry/categories';
 import { OptionsPanel } from '@/components/tool/OptionsPanel';
 import { Button } from '@/components/ui/button';
 import { usePasteFiles } from '@/lib/usePasteFiles';
@@ -9,13 +10,6 @@ import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { INSTANT_TOOLS } from './index';
 import { takeInstantHandoff } from './handoff';
 import type { InstantOptions, InstantOutput, InstantTool } from './types';
-
-const CATEGORY_LABELS: Partial<Record<ToolDefinition['category'], string>> = {
-  text: 'Text',
-  data: 'Data',
-  image: 'Image',
-  pdf: 'PDF',
-};
 
 function extensionOf(name: string): string {
   const dot = name.lastIndexOf('.');
@@ -110,10 +104,11 @@ export default function InstantToolPage({ tool }: { tool: ToolDefinition }): Rea
   return (
     <div className="mx-auto max-w-content space-y-6 lg:max-w-6xl 2xl:max-w-7xl">
       <ToolPageHeader
+        toolId={tool.id}
         title={tool.name}
         description={tool.description}
         category={tool.category}
-        categoryLabel={CATEGORY_LABELS[tool.category] ?? tool.category}
+        categoryLabel={categoryLabel(tool.category)}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
