@@ -1,7 +1,9 @@
 import { ToolDefinition } from './types';
 import { inCategory } from './categories';
+import { GROUP_ENGINE_IDS, GROUP_TOOLS } from './groups';
 
-export const TOOLS: ToolDefinition[] = [
+/** The original tools. Newer ones live in groups/ (see groups/index.ts). */
+const CORE_TOOLS: ToolDefinition[] = [
   // ==========================================
   // Image Tools (Browser)
   // ==========================================
@@ -1010,7 +1012,10 @@ export const TOOLS: ToolDefinition[] = [
   },
 ];
 
+export const TOOLS: ToolDefinition[] = [...CORE_TOOLS, ...GROUP_TOOLS];
+
 export const KNOWN_ENGINE_IDS = new Set([
+  ...GROUP_ENGINE_IDS,
   'instant',
   'gemini-chat',
   'image-editor',

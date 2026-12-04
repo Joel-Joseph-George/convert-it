@@ -69,7 +69,25 @@ export interface ToolDefinition {
    * `src/tools/instant/`, loaded only when the page opens.
    */
   instant?: {
-    /** Placeholder for the text box. */
+    /** Placeholder for the text box (or the first one, in 'text-pair' mode). */
     placeholder: string;
+    /**
+     * What the user gives the tool:
+     * - 'text' (default): one text box, or the text of an opened file.
+     * - 'text-pair': two text boxes side by side (a diff: before and after).
+     * - 'files': one or more files, read as bytes (hash, ZIP, Base64, metadata).
+     *   `inputs.extensions` limits the types; empty means any file.
+     * - 'text-or-files': a text box, or files instead (Base64 of text or a file).
+     */
+    input?: 'text' | 'text-pair' | 'files' | 'text-or-files';
+    /** Labels for the input boxes, e.g. ['Original', 'Changed']. */
+    labels?: [string, string?];
+    /** Placeholder for the second box in 'text-pair' mode. */
+    secondPlaceholder?: string;
   };
+  /**
+   * The tool has its own page component (tools/pages/<group>.ts) instead of
+   * the converter or simple-tool page. It can't be chained after another tool.
+   */
+  customPage?: boolean;
 }

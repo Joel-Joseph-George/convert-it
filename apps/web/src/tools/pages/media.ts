@@ -1,0 +1,4 @@
+import type { CustomPages } from './types';
+
+/** Custom tool pages for this group, keyed by registry id (tools with customPage: true). */
+export const PAGES: CustomPages = {};

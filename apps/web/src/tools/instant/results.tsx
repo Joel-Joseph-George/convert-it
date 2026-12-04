@@ -1,0 +1,298 @@
+import * as React from 'react';
+import { Check, ChevronRight, Copy, Download } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { formatBytes, type InstantOutput } from './types';
+
+function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function useCopied(): [boolean, (text: string) => Promise<void>] {
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const copy = async (text: string): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return [copied, copy];
+}
+
+function Panel({
+  label,
+  actions,
+  children,
+}: {
+  label: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <section aria-label={label} className="rounded-card border border-border bg-card">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+        <h2 className="truncate text-xs font-medium text-foreground">{label}</h2>
+        <div className="flex shrink-0 items-center gap-1">{actions}</div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function DownloadButton({ label, onClick }: { label: string; onClick: () => void }): React.ReactElement {
+  return (
+    <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2" onClick={onClick} aria-label={`Download ${label}`}>
+      <Download className="h-3.5 w-3.5" />
+    </Button>
+  );
+}
+
+function CopyButton({ label, text }: { label: string; text: string }): React.ReactElement {
+  const [copied, copy] = useCopied();
+  return (
+    <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2" onClick={() => void copy(text)} aria-label={`Copy ${label}`}>
+      {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+      <span>{copied ? 'Copied' : 'Copy'}</span>
+    </Button>
+  );
+}
+
+function TextResult({ output }: { output: Extract<InstantOutput, { kind: 'text' }> }): React.ReactElement {
+  return (
+    <Panel
+      label={output.label}
+      actions={
+        <>
+          <CopyButton label={output.label} text={output.text} />
+          {output.filename && (
+            <DownloadButton
+              label={output.label}
+              onClick={() => saveBlob(new Blob([output.text], { type: output.mime ?? 'text/plain' }), output.filename as string)}
+            />
+          )}
+        </>
+      }
+    >
+      <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words px-3 py-2 font-mono text-xs leading-relaxed text-foreground">
+        {output.text}
+      </pre>
+    </Panel>
+  );
+}
+
+function StatsGrid({ items }: { items: { label: string; value: string }[] }): React.ReactElement {
+  return (
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label} className="bg-card px-3 py-3">
+          <dt className="text-[11px] text-muted-foreground">{item.label}</dt>
+          <dd className="mt-0.5 break-all font-mono text-lg font-semibold tabular-nums text-foreground">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function FileResult({ output }: { output: Extract<InstantOutput, { kind: 'file' }> }): React.ReactElement {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card px-3 py-2.5">
+      <div className="min-w-0">
+        <div className="truncate text-sm font-medium text-foreground">{output.filename}</div>
+        <div className="text-xs text-muted-foreground">
+          {output.label} · {formatBytes(output.blob.size)}
+          {output.detail ? ` · ${output.detail}` : ''}
+        </div>
+      </div>
+      <Button size="sm" className="shrink-0 gap-1.5" onClick={() => saveBlob(output.blob, output.filename)}>
+        <Download className="h-3.5 w-3.5" />
+        Download
+      </Button>
+    </div>
+  );
+}
+
+function ImageResult({ output }: { output: Extract<InstantOutput, { kind: 'image' }> }): React.ReactElement {
+  const [url, setUrl] = React.useState('');
+  React.useEffect(() => {
+    const next = URL.createObjectURL(output.blob);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [output.blob]);
+  return (
+    <Panel label={output.label} actions={<DownloadButton label={output.label} onClick={() => saveBlob(output.blob, output.filename)} />}>
+      <div className="flex justify-center bg-muted/40 p-4">
+        {url && <img src={url} alt={output.alt} className="max-h-72 max-w-full object-contain" />}
+      </div>
+    </Panel>
+  );
+}
+
+function csvCell(value: string): string {
+  return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+function TableResult({ output }: { output: Extract<InstantOutput, { kind: 'table' }> }): React.ReactElement {
+  const csv = (): string => [output.columns, ...output.rows].map((r) => r.map(csvCell).join(',')).join('\n');
+  return (
+    <Panel
+      label={output.label}
+      actions={
+        output.filename ? (
+          <DownloadButton label={output.label} onClick={() => saveBlob(new Blob([csv()], { type: 'text/csv' }), output.filename as string)} />
+        ) : undefined
+      }
+    >
+      <div className="max-h-96 overflow-auto">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead className="sticky top-0 bg-muted">
+            <tr>
+              {output.columns.map((c) => (
+                <th key={c} scope="col" className="px-3 py-1.5 font-medium text-foreground">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {output.rows.map((row, i) => (
+              <tr key={i} className="border-t border-border">
+                {row.map((cell, j) => (
+                  <td key={j} className="break-all px-3 py-1.5 font-mono text-foreground">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
+function DiffResult({ output }: { output: Extract<InstantOutput, { kind: 'diff' }> }): React.ReactElement {
+  const added = output.parts.filter((p) => p.added).length;
+  const removed = output.parts.filter((p) => p.removed).length;
+  return (
+    <Panel label={output.label} actions={<span className="text-[11px] text-muted-foreground">{added} added · {removed} removed</span>}>
+      <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words px-3 py-2 font-mono text-xs leading-relaxed text-foreground">
+        {output.parts.map((part, i) =>
+          part.added ? (
+            <ins key={i} className="bg-success/15 text-foreground no-underline decoration-success">
+              <span className="sr-only">[added: </span>
+              {part.value}
+              <span className="sr-only">]</span>
+            </ins>
+          ) : part.removed ? (
+            <del key={i} className="bg-destructive/15 text-foreground decoration-destructive">
+              <span className="sr-only">[removed: </span>
+              {part.value}
+              <span className="sr-only">]</span>
+            </del>
+          ) : (
+            <span key={i}>{part.value}</span>
+          ),
+        )}
+      </pre>
+    </Panel>
+  );
+}
+
+function TreeNode({ name, value, depth }: { name: string | null; value: unknown; depth: number }): React.ReactElement {
+  const isObject = value !== null && typeof value === 'object';
+  const [open, setOpen] = React.useState(depth < 2);
+  const label = name === null ? null : <span className="text-primary">{name}</span>;
+  if (!isObject) {
+    const shown = typeof value === 'string' ? JSON.stringify(value) : String(value);
+    return (
+      <li className="py-0.5">
+        {label}
+        {label && ': '}
+        <span className={cn(typeof value === 'string' ? 'text-success' : 'text-foreground')}>{shown}</span>
+      </li>
+    );
+  }
+  const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v] as const) : Object.entries(value as object);
+  const summary = Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`;
+  return (
+    <li className="py-0.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-1 rounded hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ChevronRight className={cn('h-3 w-3 transition-transform', open && 'rotate-90')} />
+        {label ?? <span className="text-muted-foreground">root</span>}
+        <span className="text-muted-foreground">{summary}</span>
+      </button>
+      {open && (
+        <ul className="ml-4 border-l border-border pl-3">
+          {entries.map(([k, v]) => (
+            <TreeNode key={k} name={k} value={v} depth={depth + 1} />
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function TreeResult({ output }: { output: Extract<InstantOutput, { kind: 'tree' }> }): React.ReactElement {
+  return (
+    <Panel label={output.label}>
+      <ul className="max-h-96 overflow-auto px-3 py-2 font-mono text-xs">
+        <TreeNode name={null} value={output.value} depth={0} />
+      </ul>
+    </Panel>
+  );
+}
+
+function MessageResult({ output }: { output: Extract<InstantOutput, { kind: 'message' }> }): React.ReactElement {
+  return (
+    <p
+      role={output.tone === 'error' ? 'alert' : undefined}
+      className={cn(
+        'rounded-card border px-3 py-2 text-sm',
+        output.tone === 'error' && 'border-destructive/30 bg-destructive/5 text-destructive',
+        output.tone === 'ok' && 'border-success/30 bg-success/5 text-foreground',
+        output.tone === 'info' && 'border-border bg-muted/40 text-muted-foreground',
+      )}
+    >
+      {output.text}
+    </p>
+  );
+}
+
+/** Renders one result of a simple tool, whatever its kind. */
+export function InstantResult({ output }: { output: InstantOutput }): React.ReactElement {
+  switch (output.kind) {
+    case 'text':
+      return <TextResult output={output} />;
+    case 'stats':
+      return <StatsGrid items={output.items} />;
+    case 'file':
+      return <FileResult output={output} />;
+    case 'image':
+      return <ImageResult output={output} />;
+    case 'table':
+      return <TableResult output={output} />;
+    case 'diff':
+      return <DiffResult output={output} />;
+    case 'tree':
+      return <TreeResult output={output} />;
+    case 'message':
+      return <MessageResult output={output} />;
+  }
+}

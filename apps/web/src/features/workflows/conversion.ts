@@ -28,6 +28,7 @@ export const CUSTOM_PAGE_TOOLS = new Set([
   'youtube',
   'pdf-editor',
   'sign-pdf',
+  ...TOOLS.filter((tool) => tool.customPage).map((tool) => tool.id),
 ]);
 
 export function nextTools(previous: Step): ToolDefinition[] {
