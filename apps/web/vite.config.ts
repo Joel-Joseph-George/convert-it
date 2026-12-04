@@ -1,4 +1,6 @@
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite';
@@ -56,6 +58,28 @@ function toolPages(): Plugin {
   };
 }
 
+// public/sw.js is copied as-is; stamp it with an id made from this build's file
+// names, so each deploy changes the worker and open tabs get the update prompt.
+function stampServiceWorker(): Plugin {
+  let buildId = '';
+  let outDir = 'dist';
+  return {
+    name: 'stamp-service-worker',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    generateBundle(_options, bundle) {
+      buildId = createHash('sha256').update(Object.keys(bundle).sort().join('\n')).digest('hex').slice(0, 12);
+    },
+    closeBundle() {
+      const file = path.join(outDir, 'sw.js');
+      if (!buildId || !existsSync(file)) return;
+      writeFileSync(file, readFileSync(file, 'utf8').replace('__BUILD_ID__', buildId));
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   define: { __VENDOR__: JSON.stringify(vendorPaths()) },
@@ -73,6 +97,7 @@ export default defineConfig({
     react(),
     dropBundledOnnxWasm(),
     toolPages(),
+    stampServiceWorker(),
   ],
   resolve: {
     alias: {

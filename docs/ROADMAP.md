@@ -85,7 +85,7 @@ The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked a
 - **Platform:** done: #59 static page per tool, #61 simple-tool template; #57 command palette, #58 favorites, #60 "Runs in your browser" badges, #62 8 categories and #34 shortcuts dialog (one PR).
 - **Media:** #63 Mediabunny engine with ffmpeg.wasm fallback, then #64 Trim/Compress Video and Trim Audio.
 - **New tools (P1):** #65 PDF, #66 images, #67 data and text, #68 files and utilities.
-- **Follow-ups:** #69 Office fonts and better PDF to Word/Excel, #70 add a LICENSE.
+- **Follow-ups:** done: #69 Office fonts and better PDF to Word/Excel. Repo hygiene in one PR: #70 MIT LICENSE, #31 Dependabot and blocking audits, #33 PWA update prompt and offline banner, #32 axe checks in e2e, #30 streaming ZIP.
 
 ### Open bugs and chores (GitHub issues)
 - [x] **#1** YouTube downloads blocked on Render (bot check). Closed as a hosting limit: cookie and proxy support are in (#40); see `apps/api/README.md`.
@@ -152,8 +152,9 @@ The rest of the plan in `docs/research/jellykit-rnd.md` (section 8) is tracked a
 
 | Task | Frequency | Command / Procedure |
 |---|---|---|
-| **Update yt-dlp** | Weekly / Bi-weekly | `./scripts/bump_ytdlp.sh && pytest` |
-| **Audit Python Dependencies** | Monthly | `cd apps/api && pip-audit` |
-| **Audit Node Dependencies** | Monthly | `npm audit` |
+| **Update yt-dlp** | Weekly (automatic) | The `Bump yt-dlp` workflow opens a PR; by hand: `./scripts/bump_ytdlp.sh && pytest` |
+| **Update other dependencies** | Weekly (automatic) | Dependabot opens grouped minor/patch PRs and one PR per major bump (`.github/dependabot.yml`) |
+| **Audit Python Dependencies** | Every CI run (blocking) | `pip-audit --skip-editable`; accept a non-applicable advisory with `--ignore-vuln <ID>` in `ci.yml`, with a comment |
+| **Audit Node Dependencies** | Every CI run (blocking) | `npm audit --audit-level=high --omit=dev`; fix with `overrides` in `package.json` |
 | **Run E2E Flows** | Prior to release | `cd apps/web && npm run test:e2e` |
 | **Verify YouTube Smoke Test** | When host changes | `python scripts/youtube_smoke_test.py` |

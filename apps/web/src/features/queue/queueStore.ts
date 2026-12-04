@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getToolById } from '../registry/tools';
 import { combinesFiles, defaultStep, runWorkflow, type Step } from '../workflows/conversion';
 import { rememberRun } from '../workflows/library';
-import { createZipArchive, ZipFileEntry } from '../engines/zipUtil';
+import { LARGE_ZIP_BYTES, saveZip, totalZipBytes, type ZipFileEntry } from '../engines/zipUtil';
 
 export type QueueItemStatus =
   | 'ready'
@@ -67,6 +67,8 @@ export interface QueueState {
   /** Queues a stored run's inputs and settings on its tool; throws if it cannot. */
   prepareReplay: (steps: Step[], files: File[]) => { toolId: string; ids: string[] };
   downloadAllZip: (toolId: string) => Promise<void>;
+  /** Percent done while "Download all" is zipping, per tool. */
+  zipProgress: Record<string, number | undefined>;
 }
 
 /** Tools whose queue is being processed; guards against overlapping runs. */
@@ -84,6 +86,7 @@ export const useQueueStore = create<QueueState>((set, get) => ({
   options: {},
   tails: {},
   historyError: {},
+  zipProgress: {},
 
   addFiles: (toolId: string, files: File[], defaultFormat: string) => {
     const current = get().items[toolId] || [];
@@ -353,30 +356,35 @@ export const useQueueStore = create<QueueState>((set, get) => ({
 
   downloadAllZip: async (toolId: string) => {
     const current = get().items[toolId] || [];
-    const doneItems = current.filter(
-      (i) => i.status === 'done' && i.result?.blob
+    const entries: ZipFileEntry[] = current.flatMap((i) =>
+      i.status === 'done' && i.result?.blob ? [{ name: i.result.filename, data: i.result.blob }] : []
     );
-    if (doneItems.length === 0) return;
+    if (entries.length === 0 || get().zipProgress[toolId] !== undefined) return;
 
-    const entries: ZipFileEntry[] = [];
-    for (const item of doneItems) {
-      if (item.result?.blob) {
-        const arrayBuf = await item.result.blob.arrayBuffer();
-        entries.push({
-          name: item.result.filename,
-          data: new Uint8Array(arrayBuf),
-        });
-      }
+    const total = totalZipBytes(entries);
+    if (
+      total > LARGE_ZIP_BYTES &&
+      !window.confirm(
+        `These files add up to ${(total / 1024 ** 3).toFixed(1)} GB. Making one ZIP that big can run out of memory on phones and tablets. Continue?`
+      )
+    ) {
+      return;
     }
 
-    const zipBlob = await createZipArchive(entries);
-    const zipUrl = URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = zipUrl;
-    a.download = `${toolId}_converted_files.zip`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(zipUrl), 60000);
+    const setProgress = (value: number | undefined): void =>
+      set((state) => ({ zipProgress: { ...state.zipProgress, [toolId]: value } }));
+    setProgress(0);
+    let last = 0;
+    try {
+      await saveZip(entries, `${toolId}_converted_files.zip`, (fraction) => {
+        const pct = Math.floor(fraction * 100);
+        if (pct !== last) {
+          last = pct;
+          setProgress(pct);
+        }
+      });
+    } finally {
+      setProgress(undefined);
+    }
   },
 }));

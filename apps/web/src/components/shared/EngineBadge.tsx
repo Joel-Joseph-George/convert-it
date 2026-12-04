@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { EngineKind } from '@/features/registry/types';
 import { cn } from '@/lib/utils';
+import { useOnline } from '@/features/pwa/useOnline';
 
 export interface EngineBadgeProps {
   engine: EngineKind;
@@ -22,6 +23,7 @@ export const EngineBadge: React.FC<EngineBadgeProps> = ({
   className,
 }) => {
   const isBrowser = engine === 'browser';
+  const online = useOnline();
   const fallbackNote =
     isBrowser && serverFallback?.length
       ? `Old ${serverFallback.map((ext) => `.${ext}`).join(' and ')} files use our server.`
@@ -39,7 +41,7 @@ export const EngineBadge: React.FC<EngineBadgeProps> = ({
             isBrowser ? 'bg-success' : 'bg-muted-foreground'
           )}
         />
-        <span>{ENGINE_LABELS[engine]}</span>
+        <span>{!isBrowser && !online ? 'Needs a connection' : ENGINE_LABELS[engine]}</span>
         {fallbackNote && <span className="sr-only">{fallbackNote}</span>}
       </span>
 

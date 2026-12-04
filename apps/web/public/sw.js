@@ -1,6 +1,9 @@
 /* ConvertIt service worker: offline app shell, long-lived asset cache, and the
  * Web Share Target endpoint. Plain JS on purpose; it is served as-is from /sw.js. */
 
+// Replaced at build time (vite.config.ts), so every deploy ships a new worker
+// and open tabs are offered the update.
+const BUILD_ID = "__BUILD_ID__";
 const SHELL_CACHE = "convertit-shell-v2";
 // Hashed build files (/assets) and versioned vendor files (/vendor/<pkg>/<version>) never change.
 const ASSET_CACHE = "convertit-assets-v1";
@@ -9,14 +12,20 @@ const SHARE_CACHE = "convertit-share";
 const KEEP = [SHELL_CACHE, ASSET_CACHE, SHARE_CACHE];
 const MAX_BUILD_ASSETS = 150;
 
+// A new worker waits until the user accepts the "Update available" prompt
+// (src/features/pwa/updatePrompt.ts), so a deploy never swaps code under an
+// open tab. The first install has no tab to disturb and activates at once.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
       .then((cache) => cache.add("/"))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
+      .catch(() => undefined),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

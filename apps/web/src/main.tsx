@@ -4,6 +4,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { routeTree } from './routeTree.gen';
 import { initInstallPrompt } from './features/pwa/installPrompt';
+import { offerReloadOnStaleChunks, watchForUpdates } from './features/pwa/updatePrompt';
 import './styles/globals.css';
 
 const queryClient = new QueryClient({
@@ -39,13 +40,17 @@ if (rootElement && !rootElement.innerHTML) {
 }
 
 initInstallPrompt();
+offerReloadOnStaleChunks();
 
 // Installable PWA: offline shell, cached vendor assets and "Share → ConvertIt".
 // Production only, so the dev server never serves stale modules from the cache.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
-      console.warn('Service worker registration failed', error);
-    });
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => watchForUpdates(registration))
+      .catch((error: unknown) => {
+        console.warn('Service worker registration failed', error);
+      });
   });
 }

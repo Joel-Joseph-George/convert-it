@@ -1,0 +1,35 @@
+# Weekly dependency updates. Minor and patch bumps come grouped in one PR per
+# ecosystem; major bumps come one per package so they can be checked alone.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /            # Root workspace: covers apps/web through package-lock.json.
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /apps/api
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      # Bumped by .github/workflows/ytdlp-bump.yml, so the two don't open duplicate PRs.
+      - dependency-name: yt-dlp
+    groups:
+      pip-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']

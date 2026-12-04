@@ -46,7 +46,7 @@ export const TopBar: React.FC = () => {
           <button
             type="button"
             onClick={() => openPalette(true)}
-            aria-label="Search tools and actions"
+            aria-label={`Search tools and actions, ${modKey()} K`}
             aria-keyshortcuts="Meta+K Control+K"
             className="flex h-8 items-center gap-2 rounded-btn px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >

@@ -148,3 +148,25 @@ test.describe('ConvertIt E2E Flows (Section 13)', () => {
     await expect(page.locator('h1')).toContainText(/All tools/i);
   });
 });
+
+test('asks for the access code when the server requires one', async ({ page }) => {
+  await page.route('**/api/health', (route) =>
+    route.fulfill({ json: { status: 'ok', version: 'test', uptimeSec: 1, ytdlpVersion: null, queue: { running: 0, queued: 0 } } })
+  );
+  await page.route('**/api/limits', (route) =>
+    route.fulfill({
+      json: {
+        maxUploadMB: 100, ytMaxDurationMin: 60, ytMaxFilesizeMB: 500, ytMaxHeight: 1080,
+        accessCodeRequired: true, youtubeEnabled: true,
+        concurrency: { heavy: 1, youtube: 1, light: 2 }, maxQueueLength: 10,
+      },
+    })
+  );
+  await page.goto('/tools/youtube');
+  const dialog = page.getByRole('dialog', { name: 'Access code' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Access code').fill('secret-test-code');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('convertit_access_code'))).toBe('secret-test-code');
+});
