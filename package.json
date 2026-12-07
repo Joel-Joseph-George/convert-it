@@ -16,7 +16,7 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,md}\""
   },
   "devDependencies": {
-    "prettier": "^3.5.0",
+    "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1"
   }
 }
