@@ -17,7 +17,7 @@ dependencies = [
     "redis>=5.0.0",
     # [default] pulls in yt-dlp-ejs (YouTube challenge solver scripts used with Deno).
     # Pinned on purpose: bump with scripts/bump_ytdlp.sh (or the weekly yt-dlp workflow).
-    "yt-dlp[default]==2026.10.26",
+    "yt-dlp[default]==2026.12.6",
     "openai>=3,<4",
 ]
 
