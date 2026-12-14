@@ -1,0 +1,47 @@
+# Dependabot minor and patch updates merge themselves once CI is green.
+# This job only approves the PR and turns on GitHub's auto-merge; GitHub then
+# waits for the required checks (Frontend (Web), Backend (API)) and squash-merges.
+# A failing check leaves the PR open. Major bumps are left for a person.
+#
+# Needs, in the repository settings:
+# - General: "Allow auto-merge"
+# - Actions > General: "Allow GitHub Actions to create and approve pull requests"
+# - Branch protection on main: "Frontend (Web)" and "Backend (API)" as required checks
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    # synchronize: a Dependabot rebase dismisses the old approval, so approve again.
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'Joel-Joseph-George/convert-it'
+    steps:
+      - name: Read the update type
+        id: meta
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Approve and enable auto-merge (minor and patch)
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr review --approve "$PR_URL" --body "Minor or patch update: merges itself when CI passes."
+          gh pr merge --auto --squash --delete-branch "$PR_URL"
+
+      - name: Flag major bumps for a person
+        if: steps.meta.outputs.update-type == 'version-update:semver-major' && github.event.action == 'opened'
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment "$PR_URL" --body "Major update: not merged automatically. Check the changelog and CI, then merge or close it by hand."
