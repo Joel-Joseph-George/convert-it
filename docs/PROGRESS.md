@@ -578,3 +578,28 @@ Also: the EPUB axe check waits for colour transitions to finish, and three files
 
 Verification: 395 Vitest tests and 225 Playwright tests, including Pixel 7 and Mac user-agent checks, plus a manual check in the browser at phone and desktop sizes.
 
+
+## Image Tools, Resize by Pixels, SVG Optimizer and Social Resizer (#90, #102, part of #93)
+
+Ten new image tools, all in the browser:
+
+- **Remove white background:** a solid background (detected from the edges, or white, black or a custom colour) becomes transparent, with tolerance and an edge-softening band. By default only background touching the edges goes, so white inside a logo stays. Soft edges lose the background's tint.
+- **Stitch images:** stacked, side by side or in a grid, matched to the same width or height, with a gap and background colour. The result is scaled down to fit 16,384 px a side and 40 megapixels.
+- **Split image:** a grid (for example 3 × 3 for Instagram) or N carousel slides, as a ZIP of tiles.
+- **Border & rounded corners:** rounded corners, a circle crop or a plain border, with border width and colour.
+- **GIF maker:** up to 100 images into an animated GIF (gifenc), with frame delay, width and looping.
+- **Compare images** (its own page): a slider that you can drag with mouse, touch or keyboard, side by side, and a difference view with a threshold and a PNG download.
+- **Colour palette:** the main colours (median cut) as swatches with copyable hex and RGB, a CSS variables file and a PNG strip.
+- **Image to Base64:** a data URL, an `<img>` tag and a CSS background, with a note when the file is large.
+- **SVG optimizer** (#93): svgo 4's browser build with the default preset, scripts and event handlers removed, and before and after sizes. Previews are `<img>`, and the "before" preview has its scripts removed as well.
+- **Social media image resizer** (#93): 13 platform sizes, cropped to fill (with a focus) or fitted on a background.
+
+**Resize Image (#102)** gains a Percentage or Pixels mode. In pixels mode, width and height fill in from the first image, the aspect-ratio lock starts on, and a live line shows "1200 × 800 px → 600 × 400 px". In a batch with the lock on, the side you typed applies to every image and each keeps its shape; with it off, every image becomes exactly W × H. Empty, zero, negative, fractional and oversized values show a message and disable Convert. The same controls appear in chained steps. A chained step starts from the file's size only while the steps before it keep that size. Mode, sizes and lock are saved in presets and recent conversions.
+
+**Untrusted images:** `limits.ts` reads the size from PNG, JPEG, GIF, WebP and BMP headers before decoding and refuses anything over 200 megapixels. Outputs are capped at 16,384 px a side and 40 megapixels.
+
+**Phones and tablets:** the new tools say "Choose" rather than drag and drop. They fit a 375 px screen without sideways scrolling. On touch screens, option fields use 16 px text so iPhone Safari doesn't zoom in. Downloads use blob links, which work on iOS Safari.
+
+**Dependencies:** svgo 4.1.0 (MIT). An override moves its `css-what` to 8.1 and `css-select` to 7, which fixes three moderate selector advisories.
+
+Verification: 461 Vitest tests in 49 files, and 15 Playwright tests for these tools (desktop and Pixel 7), each checking the downloaded file. The full Playwright suite (269 tests), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each tool was also checked by hand in the browser at desktop and phone widths, with no new console errors.
