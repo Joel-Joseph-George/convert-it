@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
 
 test.describe('Finding tools', () => {
   test('star a tool, see it on the home page and first in the palette', async ({ page }) => {
@@ -39,5 +39,51 @@ test.describe('Finding tools', () => {
     await page.goto('/tools?category=audio');
     await expect(page.getByRole('button', { name: 'Video & Audio' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('link', { name: 'Audio Converter' })).toBeVisible();
+  });
+});
+
+test.describe('Shortcut hints follow the device', () => {
+  test('Windows shows Ctrl+K', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Search tools and actions, Ctrl+K' })).toBeVisible();
+    await expect(page.getByText('or paste with')).toBeVisible();
+  });
+
+  test.describe('on a Mac', () => {
+    test.use({
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+    });
+    test('shows ⌘K and ⌘V', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('button', { name: 'Search tools and actions, ⌘K' })).toBeVisible();
+      await expect(page.locator('kbd', { hasText: '⌘V' })).toBeVisible();
+    });
+  });
+
+  test.describe('on a phone', () => {
+    // Pixel 7 emulation, minus its browser choice, which can't change inside a file.
+    const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
+    test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+    test('shows no keyboard hints', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.getByRole('button', { name: 'Search tools and actions', exact: true })).toBeVisible();
+      await expect(page.locator('kbd')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Keyboard shortcuts' })).toHaveCount(0);
+    });
+  });
+});
+
+test.describe('Touch-only wording on a phone', () => {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+
+  test('the home page and tool drop zones say "choose", not "drop"', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Choose any file to get started')).toBeVisible();
+    await expect(page.getByText(/drop/i)).toHaveCount(0);
+
+    await page.goto('/tools/compress-pdf');
+    await expect(page.getByText(/Choose .* from your device/)).toBeVisible();
+    await expect(page.getByText(/drag and drop/i)).toHaveCount(0);
   });
 });

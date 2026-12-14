@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { DropZone } from '@/components/tool/DropZone';
 
@@ -31,5 +31,28 @@ describe('DropZone', () => {
     );
 
     expect(screen.getByText(/drop more audio files here/i)).toBeInTheDocument();
+  });
+
+  describe('on a touch-only phone', () => {
+    const desktopMatchMedia = window.matchMedia;
+    afterEach(() => {
+      window.matchMedia = desktopMatchMedia;
+    });
+
+    it('says "choose" and hides drag-and-drop and paste hints', () => {
+      window.matchMedia = ((query: string) => ({ ...desktopMatchMedia(query), matches: false })) as typeof window.matchMedia;
+      const { rerender } = render(
+        <DropZone onFilesAdded={vi.fn()} acceptedExtensions={['mp3']} maxFileSizeMB={300} categoryName="audio files" />
+      );
+      expect(screen.getByText('Choose audio files from your device')).toBeInTheDocument();
+      expect(screen.queryByText(/drag and drop/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/paste files/i)).not.toBeInTheDocument();
+
+      rerender(
+        <DropZone onFilesAdded={vi.fn()} acceptedExtensions={['mp3']} maxFileSizeMB={300} categoryName="audio files" compact />
+      );
+      expect(screen.getByText('Add more audio files')).toBeInTheDocument();
+      expect(screen.queryByText(/drop more/i)).not.toBeInTheDocument();
+    });
   });
 });

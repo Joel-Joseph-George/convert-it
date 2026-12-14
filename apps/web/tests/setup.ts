@@ -44,11 +44,11 @@ if (typeof URL !== 'undefined') {
   }
 }
 
-// Mock window.matchMedia
+// Mock window.matchMedia: a desktop with a mouse, so '(any-pointer: fine)' matches.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string) => ({
-    matches: false,
+    matches: query === '(any-pointer: fine)',
     media: query,
     onchange: null,
     addListener: () => {},

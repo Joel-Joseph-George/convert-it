@@ -12,7 +12,7 @@ import { iconForTool } from '@/components/tool/toolIcons';
 import { cn } from '@/lib/utils';
 import { restoreFocus, useCommandStore } from './commandStore';
 import { CLEAR_STORED_DATA_CONFIRM, clearStoredData } from './clearStoredData';
-import { modKey } from './shortcuts';
+import { shortcutLabel, useShortcutHints } from './shortcuts';
 
 interface PaletteItem {
   id: string;
@@ -30,6 +30,7 @@ export function CommandPalette(): React.ReactElement {
   const open = useCommandStore((s) => s.paletteOpen);
   const setOpen = useCommandStore((s) => s.setPaletteOpen);
   const setShortcutsOpen = useCommandStore((s) => s.setShortcutsOpen);
+  const showHints = useShortcutHints();
   const navigate = useNavigate();
   const favorites = useFavoriteTools();
   const recent = useRecentTools();
@@ -198,11 +199,13 @@ export function CommandPalette(): React.ReactElement {
               );
             })}
           </div>
-          <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
-            <span><kbd className="font-mono">↑↓</kbd> move</span>
-            <span><kbd className="font-mono">Enter</kbd> open</span>
-            <span className="ml-auto"><kbd className="font-mono">{modKey()} K</kbd> anywhere</span>
-          </div>
+          {showHints && (
+            <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+              <span><kbd className="font-mono">↑↓</kbd> move</span>
+              <span><kbd className="font-mono">Enter</kbd> open</span>
+              <span className="ml-auto"><kbd className="font-mono">{shortcutLabel(['mod', 'K'])}</kbd> anywhere</span>
+            </div>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

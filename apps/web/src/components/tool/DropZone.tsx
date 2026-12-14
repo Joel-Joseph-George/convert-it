@@ -3,6 +3,7 @@ import { Upload, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePasteFiles } from '@/lib/usePasteFiles';
+import { shortcutLabel, useShortcutHints } from '@/features/command/shortcuts';
 
 export interface DropZoneProps {
   onFilesAdded: (files: File[]) => void;
@@ -23,6 +24,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
   className,
   categoryName = 'files',
 }) => {
+  const showHints = useShortcutHints();
   const [isDragging, setIsDragging] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement | null>(null);
@@ -115,10 +117,14 @@ export const DropZone: React.FC<DropZoneProps> = ({
         >
         <Plus className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors stroke-[2]" />
         <span className="text-xs font-medium text-foreground">
-          Drop more {categoryName} here or{' '}
-          <span className="text-primary underline-offset-2 hover:underline">
-            browse storage
-          </span>
+          {showHints ? (
+            <>
+              Drop more {categoryName} here or{' '}
+              <span className="text-primary underline-offset-2 hover:underline">browse storage</span>
+            </>
+          ) : (
+            <span className="text-primary">Add more {categoryName}</span>
+          )}
         </span>
         <span className="text-xs text-muted-foreground hidden sm:inline">
           ({acceptedExtensions.length ? `${acceptedExtensions.slice(0, 4).join(', ').toUpperCase()} ` : 'Any file '}up to {maxFileSizeMB}MB)
@@ -149,7 +155,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
       </div>
 
       <p className="mt-3 text-sm font-medium text-foreground">
-        Drag and drop {categoryName} here
+        {showHints ? `Drag and drop ${categoryName} here` : `Choose ${categoryName} from your device`}
       </p>
 
       <div className="mt-3">
@@ -167,9 +173,11 @@ export const DropZone: React.FC<DropZoneProps> = ({
       <p className="mt-4 text-xs text-muted-foreground">
         Up to {maxFileSizeMB} MB per file • {acceptedExtensions.length ? acceptedExtensions.slice(0, 5).join(', ').toUpperCase() : 'Any file type'}
       </p>
-      <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
-        You can also paste files with Ctrl/⌘+V
-      </p>
+      {showHints && (
+        <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+          You can also paste files with {shortcutLabel(['mod', 'V'])}
+        </p>
+      )}
     </div>
   );
 };

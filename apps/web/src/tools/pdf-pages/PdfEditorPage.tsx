@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useFinePointer } from "@/lib/device";
 import type * as PdfJs from "pdfjs-dist";
 import {
   CheckSquare,
@@ -115,6 +116,7 @@ async function imageThumb(file: File): Promise<Thumb> {
 }
 
 export default function PdfEditorPage(): React.ReactElement {
+  const finePointer = useFinePointer();
   const [sources, setSources] = React.useState<Source[]>([]);
   const [pages, setPages] = React.useState<PageItem[]>([]);
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
@@ -476,9 +478,9 @@ export default function PdfEditorPage(): React.ReactElement {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Drag a page to move it, or use the arrow buttons. Click a page&apos;s
-              checkbox to select it; shift-click selects a range. Changes only apply
-              when you save.
+              {finePointer
+                ? "Drag a page to move it, or use the arrow buttons. Click a page's checkbox to select it; shift-click selects a range. Changes only apply when you save."
+                : "Use the arrow buttons to move a page. Tap a page's checkbox to select it. Changes only apply when you save."}
             </p>
 
             {pages.length === 0 ? (

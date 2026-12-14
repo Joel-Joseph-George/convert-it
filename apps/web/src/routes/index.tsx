@@ -5,6 +5,7 @@ import { PopularToolsStrip } from '@/components/tool/PopularToolsStrip';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePasteFiles } from '@/lib/usePasteFiles';
+import { shortcutLabel, useShortcutHints } from '@/features/command/shortcuts';
 import { TOOLS, getToolById } from '@/features/registry/tools';
 import { categoriesWithTools, inCategory } from '@/features/registry/categories';
 import {
@@ -231,6 +232,7 @@ function SectionTitle({
 }
 
 function UniversalDrop({ onFiles }: { onFiles: (files: File[]) => void }): React.ReactElement {
+  const showHints = useShortcutHints();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = React.useState(false);
 
@@ -265,7 +267,9 @@ function UniversalDrop({ onFiles }: { onFiles: (files: File[]) => void }): React
       <div className="flex h-12 w-12 items-center justify-center rounded-btn bg-primary/10 text-primary">
         <FileUp className="h-6 w-6 stroke-[1.75]" />
       </div>
-      <p className="mt-4 text-base font-medium text-foreground">Drop any file to get started</p>
+      <p className="mt-4 text-base font-medium text-foreground">
+        {showHints ? 'Drop any file to get started' : 'Choose any file to get started'}
+      </p>
       <p className="mt-1 text-xs text-muted-foreground">
         PDF, images, video, audio, Word, Excel, PowerPoint, CSV or JSON
       </p>
@@ -274,11 +278,13 @@ function UniversalDrop({ onFiles }: { onFiles: (files: File[]) => void }): React
           <span>Choose files</span>
           <ArrowRight className="h-4 w-4" />
         </Button>
-        <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
-          <Clipboard className="h-3.5 w-3.5" />
-          or paste with
-          <kbd className="rounded border border-border bg-card px-1 font-mono text-[10px]">⌘V</kbd>
-        </span>
+        {showHints && (
+          <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+            <Clipboard className="h-3.5 w-3.5" />
+            or paste with
+            <kbd className="rounded border border-border bg-card px-1 font-mono text-[10px]">{shortcutLabel(['mod', 'V'])}</kbd>
+          </span>
+        )}
       </div>
     </div>
   );

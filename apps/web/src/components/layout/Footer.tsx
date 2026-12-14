@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { useCommandStore } from '@/features/command/commandStore';
+import { useShortcutHints } from '@/features/command/shortcuts';
 
 export const Footer: React.FC = () => {
   const openShortcuts = useCommandStore((s) => s.setShortcutsOpen);
+  const showHints = useShortcutHints();
   return (
     <footer className="mt-auto w-full border-t border-border py-6">
       <div className="mx-auto flex items-center justify-between max-w-shell px-4 sm:px-6 lg:px-8 2xl:px-12 text-xs text-muted-foreground">
@@ -13,13 +15,15 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => openShortcuts(true)}
-            className="hidden transition-colors hover:text-foreground sm:inline"
-          >
-            Keyboard shortcuts
-          </button>
+          {showHints && (
+            <button
+              type="button"
+              onClick={() => openShortcuts(true)}
+              className="hidden transition-colors hover:text-foreground sm:inline"
+            >
+              Keyboard shortcuts
+            </button>
+          )}
           <a
             href="https://github.com/Joel-Joseph-George/convert-it"
             target="_blank"
