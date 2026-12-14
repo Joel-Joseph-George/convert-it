@@ -49,7 +49,7 @@ function useImageSize(file: File | undefined): { width: number; height: number }
 }
 
 const inputClass =
-  'h-9 w-full rounded-btn border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring';
+  'h-9 w-full rounded-btn border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring [@media(pointer:coarse)]:text-base';
 
 /** "1200" from 1200, "" from 0, so a cleared field stays empty while typing. */
 const shown = (n: number): string => (Number.isFinite(n) && n !== 0 ? String(n) : '');

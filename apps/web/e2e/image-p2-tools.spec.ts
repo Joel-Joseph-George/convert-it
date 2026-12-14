@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, devices, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { unzipSync } from 'fflate';
@@ -25,6 +25,8 @@ async function convertAndDownload(page: Page, index = 0) {
 }
 
 async function noSeriousA11yIssues(page: Page) {
+  // Let colour transitions (e.g. a mode button just pressed) finish, or axe measures a half-faded colour.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const serious = results.violations
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
@@ -378,4 +380,70 @@ test('Social media image resizer: YouTube thumbnail, cropped and fitted', async 
   const fitted = await inspect(page, fit.bytes, 'image/jpeg', [[5, 360], [640, 360]]);
   expect(fitted.px[0]?.slice(0, 3).every((v) => v < 30)).toBe(true); // Black bar at the side.
   expect(fitted.px[1]?.[0]).toBeGreaterThan(200);
+});
+
+test.describe('On a phone (Pixel 7)', () => {
+  // Pixel 7 emulation, minus its browser choice, which can't change inside a file.
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
+
+  const NEW_TOOLS = [
+    'image-resize',
+    'remove-solid-background',
+    'stitch-images',
+    'split-image',
+    'image-border',
+    'gif-maker',
+    'image-compare',
+    'image-palette',
+    'image-to-base64',
+    'svg-optimizer',
+    'social-image-resizer',
+  ];
+
+  test('every new tool says "choose", not "drag and drop", and fits the screen', async ({ page }) => {
+    for (const id of NEW_TOOLS) {
+      await page.goto(`/tools/${id}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByText(/drag and drop|right-click/i), id).toHaveCount(0);
+      await expect(page.locator('kbd'), id).toHaveCount(0);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `${id} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('Compare images: a tap on the picture moves the slider', async ({ page }) => {
+    await page.goto('/tools/image-compare');
+    await fileInput(page).setInputFiles([
+      { name: 'before.png', mimeType: 'image/png', buffer: await drawn(page, 200, 100, 'red') },
+      { name: 'after.png', mimeType: 'image/png', buffer: await drawn(page, 200, 100, 'split') },
+    ]);
+    const picture = page.getByRole('img', { name: 'Image B: after.png' });
+    await expect(picture).toBeVisible();
+    await picture.scrollIntoViewIfNeeded();
+    const box = await picture.boundingBox();
+    if (!box) throw new Error('No picture box');
+    await page.touchscreen.tap(box.x + box.width * 0.25, box.y + box.height / 2);
+    const value = Number(await page.getByLabel('Slider position').inputValue());
+    expect(value).toBeGreaterThanOrEqual(23);
+    expect(value).toBeLessThanOrEqual(27);
+  });
+
+  test('Resize Image by pixels and Split image download on a phone', async ({ page }) => {
+    await page.goto('/tools/image-resize');
+    await page.getByText('Pixels (px)').tap();
+    await fileInput(page).setInputFiles({ name: 'phone.png', mimeType: 'image/png', buffer: await drawn(page, 1200, 800, 'blue') });
+    await expect(page.getByLabel('Width (px)')).toHaveValue('1200');
+    await page.getByLabel('Width (px)').fill('300');
+    await expect(page.getByLabel('Height (px)')).toHaveValue('200');
+    const resized = await convertAndDownload(page);
+    const out = await inspect(page, resized.bytes, 'image/png');
+    expect([out.width, out.height]).toEqual([300, 200]);
+
+    await page.goto('/tools/split-image');
+    await fileInput(page).setInputFiles({ name: 'grid.png', mimeType: 'image/png', buffer: await drawn(page, 300, 300, 'split') });
+    const { name, bytes } = await convertAndDownload(page);
+    expect(name).toBe('grid_tiles.zip');
+    expect(Object.keys(unzipSync(new Uint8Array(bytes)))).toHaveLength(9);
+  });
 });
