@@ -11,7 +11,8 @@ import { CropStage } from '@/tools/image-editor/CropStage';
 import { downloadBlob } from '@/tools/image-editor/render';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
-import { MAX_PDF_MB, pdfBlob, renderAtScale, renderAtWidth, useOpenedPdf, type OpenedPdf } from './pdfDoc';
+import { useFinePointer } from '@/lib/device';
+import { MAX_PDF_MB, stagePixels, pdfBlob, renderAtScale, renderAtWidth, useOpenedPdf, type OpenedPdf } from './pdfDoc';
 import { PageNav } from './PageNav';
 
 const STAGE_WIDTH = 900;
@@ -38,6 +39,7 @@ async function detectPage(doc: OpenedPdf, pageNumber: number): Promise<FractionR
 /** Crop PDF: draw the crop on a page, or detect the white margins. */
 export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.ReactElement {
   const { doc, loading, error, setError, open, close } = useOpenedPdf();
+  const finePointer = useFinePointer();
   const [page, setPage] = React.useState(1);
   const [source, setSource] = React.useState<HTMLCanvasElement | null>(null);
   const [crop, setCrop] = React.useState<FractionRect>(FULL);
@@ -51,8 +53,7 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
   React.useEffect(() => {
     if (!doc) return;
     let cancelled = false;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    void renderAtWidth(doc.pdf, page, STAGE_WIDTH * ratio).then(
+    void renderAtWidth(doc.pdf, page, stagePixels(STAGE_WIDTH)).then(
       (canvas) => !cancelled && setSource(canvas),
       () => !cancelled && setError('Could not draw this page.'),
     );
@@ -209,7 +210,9 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
             </div>
             <p className="text-[11px] text-muted-foreground">
               {mode === 'manual'
-                ? 'Drag the corners or edges of the crop area, or type how much to trim from each edge. Arrow keys move the area.'
+                ? finePointer
+                  ? 'Drag the corners or edges of the crop area, or type how much to trim from each edge. Arrow keys move the area.'
+                  : 'Drag the corners or edges of the crop area with your finger, or type how much to trim from each edge.'
                 : 'Each page is trimmed to its own content when you save, keeping a small border.'}
             </p>
           </section>

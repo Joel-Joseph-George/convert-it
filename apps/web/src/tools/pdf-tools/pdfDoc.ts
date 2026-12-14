@@ -6,6 +6,22 @@ import { openPreview } from '@/tools/pdf-pages/pdfPages';
 
 export const MAX_PDF_MB = 100;
 
+/**
+ * Phones and small tablets: render smaller and fewer pages at once, so a big
+ * PDF doesn't run mobile Safari out of memory.
+ */
+export function lowMemoryDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  return window.matchMedia?.('(pointer: coarse)').matches === true || (memory !== undefined && memory <= 4);
+}
+
+/** Pixel width to draw an on-screen page at: the space it has, sharp on high-density screens, capped. */
+export function stagePixels(maxCssWidth: number): number {
+  const css = Math.min(maxCssWidth, typeof window === 'undefined' ? maxCssWidth : window.innerWidth);
+  return Math.round(css * Math.min(window.devicePixelRatio || 1, 2));
+}
+
 export class PdfOpenError extends Error {}
 
 export interface OpenedPdf {

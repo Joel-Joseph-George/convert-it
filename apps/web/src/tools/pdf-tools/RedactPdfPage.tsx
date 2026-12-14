@@ -9,9 +9,10 @@ import { buildRedactedPdf, burnBoxes } from '@/features/engines/pdf/redact';
 import { downloadBlob, formatBytes } from '@/tools/image-editor/render';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
+import { useFinePointer } from '@/lib/device';
 import { defaultArea, type Rect, type RedactArea } from '@/tools/redact/geometry';
 import { RedactStage } from '@/tools/redact/RedactStage';
-import { canvasBytes, MAX_PDF_MB, pdfBlob, renderAtScale, renderAtWidth, useOpenedPdf } from './pdfDoc';
+import { canvasBytes, MAX_PDF_MB, stagePixels, pdfBlob, renderAtScale, renderAtWidth, useOpenedPdf } from './pdfDoc';
 import { PageNav } from './PageNav';
 
 const STAGE_WIDTH = 900;
@@ -30,6 +31,7 @@ const selectClass =
 /** Redact PDF: draw boxes; the pages with boxes are rebuilt as images with the boxes burned in. */
 export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React.ReactElement {
   const { doc, loading, error, setError, open, close } = useOpenedPdf();
+  const finePointer = useFinePointer();
   const [page, setPage] = React.useState(1);
   const [source, setSource] = React.useState<HTMLCanvasElement | null>(null);
   const [boxes, setBoxes] = React.useState<Map<number, Box[]>>(new Map());
@@ -46,9 +48,8 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
   React.useEffect(() => {
     if (!doc) return;
     let cancelled = false;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
     setSource(null);
-    void renderAtWidth(doc.pdf, page, STAGE_WIDTH * ratio).then(
+    void renderAtWidth(doc.pdf, page, stagePixels(STAGE_WIDTH)).then(
       (canvas) => !cancelled && setSource(canvas),
       () => !cancelled && setError('Could not draw this page.'),
     );
@@ -207,7 +208,9 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
               )}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Drag on the page to draw a box, or use Add box. Select a box: arrow keys move it, Shift + arrows resize it, Delete removes it.
+              {finePointer
+                ? 'Drag on the page to draw a box, or use Add box. Select a box: arrow keys move it, Shift + arrows resize it, Delete removes it.'
+                : 'Draw a box with your finger, or use Add box. Tap a box to select it, then drag it or its corners; remove it from the list.'}
             </p>
           </section>
 

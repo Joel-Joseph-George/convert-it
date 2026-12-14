@@ -241,7 +241,7 @@ async function boxedPdf(pages: number): Promise<Buffer> {
 test('Crop PDF: detect the white margins and crop every page', async ({ page }) => {
   await page.goto('/tools/crop-pdf');
   await upload(page, 'cards.pdf', await boxedPdf(2));
-  await expect(page.getByRole('group', { name: /Crop area/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel(/^Crop area/)).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Detect white margins' }).click();
   await expect(page.getByLabel('left')).not.toHaveValue('0', { timeout: 20_000 });
   await expectNoSeriousA11yIssues(page);
@@ -263,7 +263,7 @@ test('Crop PDF: detect the white margins and crop every page', async ({ page }) 
 test('Crop PDF: type the trim for one page only', async ({ page }) => {
   await page.goto('/tools/crop-pdf');
   await upload(page, 'cards.pdf', await boxedPdf(2));
-  await expect(page.getByRole('group', { name: /Crop area/ })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel(/^Crop area/)).toBeVisible({ timeout: 20_000 });
   await page.getByLabel('left').fill('25');
   await page.getByLabel('top').fill('10');
   await page.getByLabel('Pages to crop').selectOption('current');
@@ -382,20 +382,33 @@ test('Redact PDF: the text under a box is really gone, other pages untouched', a
   expect([size.width, size.height]).toEqual([600, 800]);
 });
 
-test('Redact PDF: draw a box with the mouse on page 2', async ({ page }) => {
+test('Redact PDF: draw a box with the mouse or a finger on page 2', async ({ page, isMobile }) => {
   await page.goto('/tools/redact-pdf');
   await upload(page, 'case.pdf', await secretPdf());
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', { name: 'Boxes on page 2' })).toBeVisible();
   const stage = page.locator('[data-stage]');
-  await expect(stage).toBeVisible({ timeout: 20_000 });
+  // The stage is drawn again for page 2; wait until it has settled.
+  await expect.poll(async () => (await stage.boundingBox())?.width ?? 0, { timeout: 20_000 }).toBeGreaterThan(100);
   const r = await stage.boundingBox();
   if (!r) throw new Error('no stage');
-  // Over "Nothing secret here", near the top left.
-  await page.mouse.move(r.x + r.width * 0.05, r.y + r.height * 0.05);
-  await page.mouse.down();
-  await page.mouse.move(r.x + r.width * 0.6, r.y + r.height * 0.1, { steps: 5 });
-  await page.mouse.up();
+  // Over "Nothing secret here", near the top left: with a finger on phones, the mouse elsewhere.
+  const from = { x: r.x + r.width * 0.05, y: r.y + r.height * 0.05 };
+  const to = { x: r.x + r.width * 0.6, y: r.y + r.height * 0.1 };
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let i = 1; i <= 5; i++) {
+      const point = { x: from.x + ((to.x - from.x) * i) / 5, y: from.y + ((to.y - from.y) * i) / 5 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+  }
   await expect(page.getByRole('group', { name: /^Area 1/ })).toBeVisible();
   const { bytes } = await downloaded(page, () => page.getByRole('button', { name: 'Save redacted PDF' }).click());
   const pages = await pdfText(bytes);

@@ -11,11 +11,13 @@ import { downloadBlob } from '@/tools/image-editor/render';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { cn } from '@/lib/utils';
-import { canvasBytes, MAX_PDF_MB, pageTexts, pdfBlob, renderAtScale, useOpenedPdf, type OpenedPdf } from './pdfDoc';
+import { canvasBytes, lowMemoryDevice, MAX_PDF_MB, pageTexts, pdfBlob, renderAtScale, useOpenedPdf, type OpenedPdf } from './pdfDoc';
 
-/** Pixels per point for the comparison renders (90 dpi): enough to see a changed word. */
+/** Pixels per point for the comparison renders (90 dpi): enough to see a changed word. Phones use less. */
 const SCALE = 1.25;
+const LOW_MEMORY_SCALE = 0.85;
 const MAX_PAGES = 300;
+const LOW_MEMORY_MAX_PAGES = 80;
 
 type Status = 'same' | 'changed' | 'only-original' | 'only-changed';
 
@@ -37,13 +39,28 @@ interface Comparison {
   added: number;
   removed: number;
   truncated: boolean;
+  maxPages: number;
 }
 
-async function comparePage(a: OpenedPdf, b: OpenedPdf, n: number): Promise<PageResult> {
+/** A canvas as a JPEG or PNG object URL; the canvas is emptied afterwards to give its memory back. */
+async function imageUrl(canvas: HTMLCanvasElement, type: 'image/jpeg' | 'image/png'): Promise<string> {
+  const bytes = await canvasBytes(canvas, type, 0.8);
+  return URL.createObjectURL(new Blob([bytes.slice().buffer], { type }));
+}
+
+function release(...canvases: (HTMLCanvasElement | null)[]): void {
+  for (const c of canvases) {
+    if (!c) continue;
+    c.width = 0;
+    c.height = 0;
+  }
+}
+
+async function comparePage(a: OpenedPdf, b: OpenedPdf, n: number, scale: number): Promise<PageResult> {
   const inA = n <= a.pdf.numPages;
   const inB = n <= b.pdf.numPages;
-  const ca = inA ? await renderAtScale(a.pdf, n, SCALE) : null;
-  const cb = inB ? await renderAtScale(b.pdf, n, SCALE) : null;
+  const ca = inA ? await renderAtScale(a.pdf, n, scale) : null;
+  const cb = inB ? await renderAtScale(b.pdf, n, scale) : null;
   const pixels = (c: HTMLCanvasElement) => ({
     data: (c.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, c.width, c.height).data,
     width: c.width,
@@ -56,16 +73,18 @@ async function comparePage(a: OpenedPdf, b: OpenedPdf, n: number): Promise<PageR
   overlay.height = Math.max(1, result.height);
   overlay.getContext('2d')?.putImageData(new ImageData(result.overlay, result.width, result.height), 0, 0);
   const status: Status = !inA ? 'only-changed' : !inB ? 'only-original' : result.changed > 0 ? 'changed' : 'same';
-  return {
+  const out: PageResult = {
     page: n,
     status,
     changed: changeLabel(result.changed, result.total),
-    original: ca?.toDataURL('image/jpeg', 0.8) ?? null,
-    updated: cb?.toDataURL('image/jpeg', 0.8) ?? null,
-    diff: status === 'same' ? null : overlay.toDataURL('image/png'),
+    original: ca ? await imageUrl(ca, 'image/jpeg') : null,
+    updated: cb ? await imageUrl(cb, 'image/jpeg') : null,
+    diff: status === 'same' ? null : await imageUrl(overlay, 'image/png'),
     diffJpg: status === 'same' ? null : await canvasBytes(overlay, 'image/jpeg', 0.85),
-    diffSize: [overlay.width / SCALE, overlay.height / SCALE],
+    diffSize: [overlay.width / scale, overlay.height / scale],
   };
+  release(ca, cb, overlay);
+  return out;
 }
 
 /** Compare PDFs: page images side by side with the changed pixels in red, plus a text comparison. */
@@ -84,22 +103,24 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
     setResult(null);
     if (!a || !b) return;
     let cancelled = false;
+    const pages: PageResult[] = [];
+    const low = lowMemoryDevice();
+    const maxPages = low ? LOW_MEMORY_MAX_PAGES : MAX_PAGES;
     void (async () => {
       setError(null);
       try {
-        const total = Math.min(MAX_PAGES, Math.max(a.pdf.numPages, b.pdf.numPages));
-        const pages: PageResult[] = [];
+        const total = Math.min(maxPages, Math.max(a.pdf.numPages, b.pdf.numPages));
         for (let n = 1; n <= total; n++) {
           if (cancelled) return;
           setProgress(`Comparing page ${n} of ${total}…`);
-          pages.push(await comparePage(a, b, n));
+          pages.push(await comparePage(a, b, n, low ? LOW_MEMORY_SCALE : SCALE));
         }
         setProgress('Comparing the text…');
-        const [ta, tb] = await Promise.all([pageTexts(a.pdf, MAX_PAGES), pageTexts(b.pdf, MAX_PAGES)]);
+        const [ta, tb] = await Promise.all([pageTexts(a.pdf, maxPages), pageTexts(b.pdf, maxPages)]);
         const text = compareTexts(ta.join('\n\n'), tb.join('\n\n'), { mode: 'words', ignoreCase: false, ignoreWhitespace: true });
         const counts = countChanges(text, 'words');
         if (!cancelled) {
-          setResult({ pages, text, ...counts, truncated: Math.max(a.pdf.numPages, b.pdf.numPages) > MAX_PAGES });
+          setResult({ pages, text, ...counts, truncated: Math.max(a.pdf.numPages, b.pdf.numPages) > maxPages, maxPages });
         }
       } catch {
         if (!cancelled) setError('Could not compare these PDFs.');
@@ -109,6 +130,8 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
     })();
     return () => {
       cancelled = true;
+      // Give the page images' memory back when the files change or the page closes.
+      for (const p of pages) for (const url of [p.original, p.updated, p.diff]) if (url) URL.revokeObjectURL(url);
     };
   }, [a, b]);
 
@@ -159,7 +182,7 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
               </p>
               <p className="text-xs text-muted-foreground">
                 Text: {result.added} {result.added === 1 ? 'word' : 'words'} added, {result.removed} removed.
-                {result.truncated && ` Only the first ${MAX_PAGES} pages were compared.`}
+                {result.truncated && ` Only the first ${result.maxPages} pages were compared.`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">

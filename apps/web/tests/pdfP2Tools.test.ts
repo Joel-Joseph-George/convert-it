@@ -33,6 +33,11 @@ import { TOOLS } from '@/features/registry/tools';
 
 // ---------- helpers ----------
 
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error('missing value');
+  return value;
+}
+
 async function makePdf(
   pages: number,
   options: { size?: [number, number]; rotate?: number[]; label?: string; title?: string } = {},
@@ -341,9 +346,9 @@ describe('N-up', () => {
     const doc = await PDFDocument.load(out);
     expect(doc.getPageCount()).toBe(2);
     const [sheet1, sheet2] = await pageTexts(out);
-    const pos = (s: string) => sheet1?.items.find((i) => i.str === s);
-    expect(pos('Body 2')!.x).toBeGreaterThan(pos('Body 1')!.x);
-    expect(pos('Body 3')!.y).toBeGreaterThan(pos('Body 1')!.y);
+    const pos = (s: string) => must(sheet1?.items.find((i) => i.str === s));
+    expect(pos('Body 2').x).toBeGreaterThan(pos('Body 1').x);
+    expect(pos('Body 3').y).toBeGreaterThan(pos('Body 1').y);
     expect(sheet2?.text).toBe('Body 5 Body 6');
   });
 
@@ -355,10 +360,10 @@ describe('N-up', () => {
     const out9 = await nUp(await makePdf(10), { perSheet: 9, order: 'down', paper: 'a4', gap: 0, margin: 0, border: false });
     const sheets = await pageTexts(out9);
     expect(sheets).toHaveLength(2);
-    const pos = (s: string) => sheets[0]?.items.find((i) => i.str === s);
+    const pos = (s: string) => must(sheets[0]?.items.find((i) => i.str === s));
     // Down then across: page 2 is under page 1.
-    expect(pos('Body 2')!.y).toBeGreaterThan(pos('Body 1')!.y);
-    expect(Math.abs(pos('Body 2')!.x - pos('Body 1')!.x)).toBeLessThan(1);
+    expect(pos('Body 2').y).toBeGreaterThan(pos('Body 1').y);
+    expect(Math.abs(pos('Body 2').x - pos('Body 1').x)).toBeLessThan(1);
   });
 
   it('handles a large PDF (500 pages) in reasonable time', async () => {

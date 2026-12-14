@@ -8,7 +8,7 @@ import { fillForm, listFields, type FieldValue, type FormField } from '@/feature
 import { downloadBlob } from '@/tools/image-editor/render';
 import { baseName, openPreview } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
-import { MAX_PDF_MB, pdfBlob, renderAtWidth, useOpenedPdf } from './pdfDoc';
+import { MAX_PDF_MB, pdfBlob, stagePixels, renderAtWidth, useOpenedPdf } from './pdfDoc';
 import { PageNav } from './PageNav';
 
 const PREVIEW_WIDTH = 720;
@@ -73,7 +73,7 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
           const task = await openPreview(bytes.slice().buffer);
           try {
             const pdf = await task.promise;
-            const canvas = await renderAtWidth(pdf, Math.min(page, pdf.numPages), PREVIEW_WIDTH);
+            const canvas = await renderAtWidth(pdf, Math.min(page, pdf.numPages), stagePixels(PREVIEW_WIDTH));
             if (!cancelled) setPreview(canvas.toDataURL('image/png'));
           } finally {
             void task.destroy();
