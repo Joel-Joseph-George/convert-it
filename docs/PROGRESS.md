@@ -634,4 +634,4 @@ Eleven new PDF tools and three PDF Editor actions, all in the browser:
 
 **Dependencies:** none added.
 
-Verification: 526 Vitest tests in 50 files (66 for these tools, covering encrypted, damaged and 500-page PDFs) and 15 Playwright tests for these tools, run on desktop and on a Pixel 7. Each Playwright test checks the downloaded PDF. The full Playwright suite (332 tests, including the keyboard pass and axe scans), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each custom page was also checked by hand at desktop and iPhone widths, with no console errors.
+Verification: 526 Vitest tests in 50 files (65 for these tools, covering encrypted, damaged and 500-page PDFs) and 15 Playwright tests for these tools, run on desktop and on a Pixel 7. Each Playwright test checks the downloaded PDF. The full Playwright suite (332 tests, including the keyboard pass and axe scans), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each custom page was also checked by hand at desktop and iPhone widths, with no console errors.
