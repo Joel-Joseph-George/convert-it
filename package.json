@@ -18,5 +18,12 @@
   "devDependencies": {
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    },
+    "jsdom": "~31.0.1"
   }
 }

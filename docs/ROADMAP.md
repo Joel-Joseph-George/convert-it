@@ -166,8 +166,15 @@ The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–
 | Task | Frequency | Command / Procedure |
 |---|---|---|
 | **Update yt-dlp** | Weekly (automatic) | The `Bump yt-dlp` workflow opens a PR; by hand: `./scripts/bump_ytdlp.sh && pytest` |
-| **Update other dependencies** | Weekly (automatic) | Dependabot opens grouped minor/patch PRs and one PR per major bump (`.github/dependabot.yml`) |
+| **Update other dependencies** | Weekly (automatic) | Dependabot opens grouped minor/patch PRs and one PR per major bump (`.github/dependabot.yml`). Minor/patch PRs approve themselves and squash-merge once the required checks pass (`dependabot-automerge.yml`); majors get a comment and wait for a person |
 | **Audit Python Dependencies** | Every CI run (blocking) | `pip-audit --skip-editable`; accept a non-applicable advisory with `--ignore-vuln <ID>` in `ci.yml`, with a comment |
 | **Audit Node Dependencies** | Every CI run (blocking) | `npm audit --audit-level=high --omit=dev`; fix with `overrides` in `package.json` |
 | **Run E2E Flows** | Prior to release | `cd apps/web && npm run test:e2e` |
 | **Verify YouTube Smoke Test** | When host changes | `python scripts/youtube_smoke_test.py` |
+
+**Pinned or held back (and why):**
+
+- `overrides.exceljs.unzipper` ^0.12.5 and `overrides.exceljs.uuid` ^11.1.1: ExcelJS 4.4 is unmaintained and pins vulnerable versions. The zip-slip advisory only affects extracting to disk, which the browser never does, but the override keeps the blocking audit green.
+- `overrides.jsdom` ~31.0.1: from jsdom 31.3, Vitest 5 can't read the bytes of a jsdom `Blob`, so the queue tests fail.
+- TypeScript stays on 5.x until typescript-eslint supports 7 (it allows TS below 6.1).
+- `eslint-plugin-react-hooks` 7 runs only `rules-of-hooks` and `exhaustive-deps`. Its React Compiler rules (`refs`, `set-state-in-effect`, `immutability`, `static-components`) flag 35 existing patterns, to be migrated in their own PR.
