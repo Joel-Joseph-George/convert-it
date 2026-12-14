@@ -109,6 +109,8 @@ export const timestamp: InstantTool = {
         { label: 'Unix milliseconds', value: String(Math.round(ms)) },
         { label: 'ISO 8601 (UTC)', value: new Date(ms).toISOString() },
         { label: 'Relative', value: relative(ms / 1000) },
+        // The device's own locale and time zone.
+        { label: 'Your local time', value: new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' }) },
       ],
     });
     if (extra && !isValidZone(extra)) out.push({ kind: 'message', tone: 'error', text: `"${extra}" is not a time zone name. Use an IANA name such as America/Chicago.` });

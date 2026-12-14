@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, devices, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -398,4 +398,107 @@ test('Timestamp converter: seconds, milliseconds and time zones', async ({ page 
   const csv = await download(page, () => page.getByRole('button', { name: 'Download In other time zones' }).click());
   expect(csv.bytes.toString()).toContain('UTC,2023-11-14 22:13:20 GMT+0');
   await expectNoSeriousA11yIssues(page);
+});
+
+// ---- Phones: every tool on a Pixel 7 (touch only, narrow screen) ----
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { defaultBrowserType: _browser, ...PIXEL_7 } = devices['Pixel 7'];
+
+async function expectFitsScreen(page: Page): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, 'page is wider than the screen').toBeLessThanOrEqual(0);
+  // Touch-only devices get no drag-and-drop or keyboard-shortcut wording.
+  await expect(page.getByText(/drag and drop|right-click|Ctrl\+|⌘/i)).toHaveCount(0);
+}
+
+test.describe('on a phone (Pixel 7)', () => {
+  test.use(PIXEL_7);
+
+  const textTools: { id: string; input: string; expect: RegExp; options?: (page: Page) => Promise<void> }[] = [
+    { id: 'xml-json', input: '<a><b>1</b></a>', expect: /"b": "1"/ },
+    { id: 'csv-cleaner', input: 'a;b\n 1 ;2\n', expect: /a;b\n1;2/ },
+    { id: 'url-encode', input: 'a%20b', expect: /a b/ },
+    { id: 'jwt-decoder', input: `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'x' })}.s`, expect: /"sub": "x"/ },
+    { id: 'timestamp-converter', input: '0', expect: /1970-01-01/ },
+    {
+      id: 'find-replace',
+      input: 'one two one',
+      expect: /^1 two 1$/,
+      options: async (page) => {
+        await page.getByLabel('Find', { exact: true }).fill('one');
+        await page.getByLabel('Replace with', { exact: true }).fill('1');
+      },
+    },
+  ];
+
+  for (const t of textTools) {
+    test(`${t.id} works on a phone`, async ({ page }) => {
+      await page.goto(`/tools/${t.id}`);
+      await page.getByLabel('Text', { exact: true }).fill(t.input);
+      await t.options?.(page);
+      await expect(page.getByRole('complementary', { name: 'Results' }).locator('pre').filter({ hasText: t.expect }).first()).toBeVisible();
+      await expectFitsScreen(page);
+    });
+  }
+
+  test('json-diff works on a phone', async ({ page }) => {
+    await page.goto('/tools/json-diff');
+    await page.getByLabel('Original JSON', { exact: true }).fill('{"a":1}');
+    await page.getByLabel('Changed JSON', { exact: true }).fill('{"a":2}');
+    await expect(region(page, 'Differences').locator('td').nth(1)).toHaveText('$.a');
+    await expectFitsScreen(page);
+  });
+
+  test('file tools work on a phone', async ({ page }) => {
+    await page.goto('/tools/file-type');
+    await page.locator('input[type=file]').first().setInputFiles({ name: 'x.pdf', mimeType: 'application/pdf', buffer: PNG_HEAD });
+    await expect(page.getByRole('alert')).toContainText('really a PNG image');
+    await expectFitsScreen(page);
+
+    await page.goto('/tools/merge-split-sheets');
+    await page.locator('input[type=file]').first().setInputFiles([
+      { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('x\n1') },
+      { name: 'b.csv', mimeType: 'text/csv', buffer: Buffer.from('x\n2') },
+    ]);
+    const merged = await download(page, () => page.getByRole('button', { name: 'Download merged.xlsx' }).click());
+    expect(merged.bytes.subarray(0, 2).toString()).toBe('PK');
+    await expectFitsScreen(page);
+  });
+
+  test('encrypt-file works on a phone', async ({ page }) => {
+    await page.goto('/tools/encrypt-file');
+    await page.locator('input[type=file]').first().setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('hi') });
+    await page.getByLabel('Password', { exact: true }).fill('pw for phone');
+    await page.getByLabel('Type the password again').fill('pw for phone');
+    await page.getByRole('button', { name: 'Encrypt file' }).tap();
+    const sealed = await download(page, () => page.getByRole('button', { name: 'Download a.txt.cvte' }).tap());
+    expect(sealed.bytes.subarray(0, 4).toString()).toBe('CVTE');
+    await expectFitsScreen(page);
+  });
+
+  test('markdown-editor works on a phone: write and preview take turns', async ({ page }) => {
+    await page.goto('/tools/markdown-editor');
+    await page.getByLabel('Markdown', { exact: true }).fill('# Phone note');
+    await expect(region(page, 'Preview')).toBeHidden();
+    await page.getByRole('button', { name: 'Preview', exact: true }).tap();
+    await expect(region(page, 'Preview').getByRole('heading', { level: 1 })).toHaveText('Phone note');
+    await expect(page.getByLabel('Markdown', { exact: true })).toBeHidden();
+    const md = await download(page, () => page.getByRole('button', { name: 'Save .md' }).tap());
+    expect(md.bytes.toString()).toBe('# Phone note');
+    await expectFitsScreen(page);
+  });
+
+  test('qr-scanner and password-generator work on a phone', async ({ page }) => {
+    await page.goto('/tools/qr-scanner');
+    const png = await QRCode.toBuffer('https://example.com/phone', { width: 240 });
+    await page.locator('input[type=file]').first().setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: png });
+    await expect(region(page, 'Scanned link').locator('pre')).toHaveText('https://example.com/phone');
+    await expectFitsScreen(page);
+
+    await page.goto('/tools/password-generator');
+    await expect(page.locator('output[aria-label="Password 1"]')).toHaveText(/^.{20}$/);
+    await page.getByRole('button', { name: 'Generate again' }).tap();
+    await expectFitsScreen(page);
+  });
 });

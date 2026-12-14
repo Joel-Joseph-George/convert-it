@@ -3,6 +3,7 @@ import { Check, Copy, RefreshCw } from 'lucide-react';
 import type { ToolDefinition } from '@/features/registry/types';
 import { categoryLabel } from '@/features/registry/categories';
 import { Button } from '@/components/ui/button';
+import { copyText } from '@/lib/clipboard';
 import { cn } from '@/lib/utils';
 import { ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import {
@@ -63,12 +64,7 @@ function CopyButton({ text, label }: { text: string; label: string }): React.Rea
       size="sm"
       className="h-7 shrink-0 gap-1.5 px-2"
       aria-label={`Copy ${label}`}
-      onClick={() => {
-        navigator.clipboard.writeText(text).then(
-          () => setCopied(true),
-          () => setCopied(false),
-        );
-      }}
+      onClick={() => void copyText(text).then(setCopied)}
     >
       {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
       <span>{copied ? 'Copied' : 'Copy'}</span>
