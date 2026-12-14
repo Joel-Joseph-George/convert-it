@@ -11,6 +11,12 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # onnxruntime-node (via transformers) downloads optional CUDA files from NuGet
+  # on Linux during npm ci. CI never uses a GPU, and that download timing out
+  # failed a run; the CPU binaries ship inside the package.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
   # Lint, types, unit tests and the audit: fast, so one machine.
   web-checks:
