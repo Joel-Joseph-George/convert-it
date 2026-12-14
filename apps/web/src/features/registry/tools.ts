@@ -210,7 +210,18 @@ const CORE_TOOLS: ToolDefinition[] = [
       { value: 'jpg', label: 'JPG' },
       { value: 'webp', label: 'WEBP' },
     ],
+    // The page draws these with its own controls (components/tool/ResizeOptions.tsx).
     options: [
+      {
+        id: 'mode',
+        label: 'Resize by',
+        type: 'select',
+        default: 'percentage',
+        choices: [
+          { value: 'percentage', label: 'Percentage (%)' },
+          { value: 'pixels', label: 'Pixels (px)' },
+        ],
+      },
       {
         id: 'percentage',
         label: 'Scale percentage',
@@ -219,8 +230,25 @@ const CORE_TOOLS: ToolDefinition[] = [
         min: 10,
         max: 200,
         step: 5,
+        showWhen: { optionId: 'mode', equals: 'percentage' },
+      },
+      { id: 'width', label: 'Width (px)', type: 'number', default: 0, min: 1, max: 16384, showWhen: { optionId: 'mode', equals: 'pixels' } },
+      { id: 'height', label: 'Height (px)', type: 'number', default: 0, min: 1, max: 16384, showWhen: { optionId: 'mode', equals: 'pixels' } },
+      { id: 'lockAspect', label: 'Lock aspect ratio', type: 'toggle', default: true, showWhen: { optionId: 'mode', equals: 'pixels' } },
+      {
+        id: 'anchor',
+        label: 'Keep this side when the ratio is locked',
+        type: 'select',
+        default: 'width',
+        showWhen: { optionId: 'lockAspect', equals: true },
+        choices: [
+          { value: 'width', label: 'Width' },
+          { value: 'height', label: 'Height' },
+        ],
       },
     ],
+    notes:
+      'With the aspect ratio locked, every image gets the width (or height) you typed last and keeps its own shape. Unlocked, every image is resized to exactly width × height.',
     engine: { kind: 'browser', id: 'image-engine' },
     limits: { maxFileSizeMB: 50, maxFiles: 20 },
   },

@@ -319,6 +319,44 @@ function LinkResult({ output }: { output: Extract<InstantOutput, { kind: 'link' 
   );
 }
 
+function SwatchCopy({ label, text }: { label: string; text: string }): React.ReactElement {
+  const [copied, copy] = useCopied();
+  return (
+    <button
+      type="button"
+      onClick={() => void copy(text)}
+      aria-label={`Copy ${label} ${text}`}
+      className="inline-flex items-center gap-1 rounded px-1 py-0.5 font-mono text-xs text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {text}
+      {copied ? <Check className="h-3 w-3 text-success" aria-hidden /> : <Copy className="h-3 w-3 text-muted-foreground" aria-hidden />}
+    </button>
+  );
+}
+
+function PaletteResult({ output }: { output: Extract<InstantOutput, { kind: 'palette' }> }): React.ReactElement {
+  return (
+    <Panel label={output.label}>
+      <ul className="divide-y divide-border">
+        {output.colors.map((c, i) => (
+          <li key={`${c.hex}-${i}`} className="flex items-center gap-3 px-3 py-2">
+            <span
+              aria-hidden
+              className="h-9 w-9 shrink-0 rounded-btn border border-border"
+              style={{ backgroundColor: c.hex }}
+            />
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+              <SwatchCopy label="hex" text={c.hex} />
+              <SwatchCopy label="RGB" text={c.rgb} />
+            </div>
+            <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{c.share < 0.01 ? '<1' : Math.round(c.share * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 /** Renders one result of a simple tool, whatever its kind. */
 export function InstantResult({ output }: { output: InstantOutput }): React.ReactElement {
   switch (output.kind) {
@@ -340,5 +378,7 @@ export function InstantResult({ output }: { output: InstantOutput }): React.Reac
       return <MessageResult output={output} />;
     case 'link':
       return <LinkResult output={output} />;
+    case 'palette':
+      return <PaletteResult output={output} />;
   }
 }

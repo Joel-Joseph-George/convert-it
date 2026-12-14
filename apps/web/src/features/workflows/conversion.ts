@@ -3,6 +3,7 @@ import { EngineError, type ConvertContext } from '../engines/types';
 import { getToolById, TOOLS } from '../registry/tools';
 import type { ToolDefinition } from '../registry/types';
 import { runServerConversion } from '../server/serverConversion';
+import { resizeProblem } from '../engines/image/resize';
 
 export type Options = Record<string, string | number | boolean>;
 export interface Step {
@@ -59,8 +60,17 @@ export function runsOnServer(tool: ToolDefinition, files: File[]): boolean {
   return tool.engine.kind === 'server' || files.some((file) => needsServerFallback(tool, file));
 }
 
+/** Why a step's options can't run yet (shown by the Convert button); null when they can. */
+export function stepProblem(step: Step): string | null {
+  if (step.toolId === 'image-resize') return resizeProblem(step.options);
+  return null;
+}
+
+/** Tools that turn all the queued files into one result. */
+const COMBINING_TOOLS = new Set(['merge-pdf', 'images-to-pdf', 'stitch-images', 'gif-maker']);
+
 export function combinesFiles(step: Step): boolean {
-  return step.toolId === 'merge-pdf' || step.toolId === 'images-to-pdf';
+  return COMBINING_TOOLS.has(step.toolId);
 }
 
 export interface Output {

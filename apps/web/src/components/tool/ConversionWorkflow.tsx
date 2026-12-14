@@ -19,7 +19,7 @@ import {
   type Preset,
   type RecentRun,
 } from '@/features/workflows/library';
-import { OptionsPanel } from './OptionsPanel';
+import { ToolOptions } from './ToolOptions';
 
 const field = 'rounded-btn border border-border bg-card px-2 py-1.5 text-sm';
 const UNAVAILABLE = 'Browser storage is unavailable.';
@@ -30,10 +30,15 @@ export function ChainEditor({
   first,
   tail,
   onChange,
+  source,
+  count,
 }: {
   first: Step;
   tail: Step[];
   onChange: (tail: Step[]) => void;
+  /** The first queued file, for steps whose options start from it. */
+  source?: File;
+  count?: number;
 }) {
   const next = nextTools(tail.at(-1) ?? first);
   if (!next.length && !tail.length) return null;
@@ -83,12 +88,14 @@ export function ChainEditor({
             {tool.engine.kind === 'server' && (
               <p>This step uploads its input to the conversion server.</p>
             )}
-            <OptionsPanel
-              options={tool.options}
+            <ToolOptions
+              tool={tool}
               values={step.options}
               idPrefix={`step-${index + 2}`}
-              onChange={(id, value) =>
-                replace({ ...step, options: { ...step.options, [id]: value } })
+              source={source}
+              count={count}
+              onPatch={(patch) =>
+                replace({ ...step, options: { ...step.options, ...patch } })
               }
             />
           </div>

@@ -32,6 +32,8 @@ export type InstantOutput =
   | { kind: 'tree'; label: string; value: unknown }
   /** A short note: valid, invalid, nothing found… */
   | { kind: 'message'; tone: 'ok' | 'error' | 'info'; text: string }
+  /** Colour swatches, each with its hex and RGB values to copy. */
+  | { kind: 'palette'; label: string; colors: { hex: string; rgb: string; share: number }[] }
   /** A link that opens in a new tab, e.g. a photo's location on a map. Only https links are shown. */
   | { kind: 'link'; label: string; text: string; href: string };
 
