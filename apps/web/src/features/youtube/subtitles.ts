@@ -1,5 +1,6 @@
 import { API_BASE_URL, ApiClientError, getHeaders, promptOnAuthError } from '../server/apiClient';
 import type { AppError } from '../server/errorToView';
+import { downloadBlob } from '@/tools/media-trim/hooks';
 import type { Chapter, Cue } from '../captions/format';
 
 /** One caption track as `/api/youtube/captions` lists it. */
@@ -86,10 +87,7 @@ export function orderTracks(tracks: readonly CaptionTrack[]): TrackOption[] {
 
 /** First uploaded subtitle track, else the original-language auto track, else whatever comes first. */
 export function defaultTrackKey(options: readonly TrackOption[]): string | null {
-  const pick =
-    options.find((o) => o.group === 'uploaded') ??
-    options.find((o) => o.group === 'original') ??
-    options[0];
+  const pick = options.find((o) => o.group === 'uploaded') ?? options.find((o) => o.group === 'original') ?? options[0];
   return pick ? pick.key : null;
 }
 
@@ -122,25 +120,12 @@ export const subtitlesApi = {
   listCaptions(url: string, signal?: AbortSignal): Promise<CaptionsInfo> {
     return postJson<CaptionsInfo>('/api/youtube/captions', { url }, signal);
   },
-  getSubtitles(
-    url: string,
-    lang: string,
-    auto: boolean,
-    signal?: AbortSignal,
-  ): Promise<SubtitlesResponse> {
+  getSubtitles(url: string, lang: string, auto: boolean, signal?: AbortSignal): Promise<SubtitlesResponse> {
     return postJson<SubtitlesResponse>('/api/youtube/subtitles', { url, lang, auto }, signal);
   },
 };
 
-/** Save text the browser made as a file. */
+/** Save text the browser made as a file, with the app's shared download helper. */
 export function downloadText(text: string, filename: string, mime: string): void {
-  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = href;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
+  downloadBlob(new Blob([text], { type: `${mime};charset=utf-8` }), filename);
 }

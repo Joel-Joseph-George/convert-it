@@ -162,7 +162,7 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
                   <p className="max-w-sm text-sm text-muted-foreground">
                     {supported
                       ? 'Pick a screen, window or tab to record. The recording stays on this device until you save it.'
-                      : 'This browser cannot record the screen. Try a desktop version of Chrome, Edge or Firefox.'}
+                      : 'Screen recording needs a desktop browser (Chrome, Edge, Firefox or Safari on a computer). Phones and tablets do not let websites record the screen. You can still open a recording here to trim it.'}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2">
                     <Button className="h-10 gap-2" onClick={() => void start()} disabled={!supported}>
@@ -235,6 +235,10 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
           <Panel title="Sound">
             <Toggle label="System or tab sound" checked={systemAudio} onChange={setSystemAudio} disabled={phase === 'recording'} />
             <Toggle label="Microphone" checked={mic} onChange={setMic} disabled={phase === 'recording'} />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              System sound can be shared in Chrome and Edge: for a whole screen on Windows and ChromeOS, and for a single tab everywhere. Other browsers record the
+              picture and the microphone only.
+            </p>
           </Panel>
           <Panel title="Save as">
             <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Video format">

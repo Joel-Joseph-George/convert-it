@@ -129,11 +129,7 @@ function ReadyBody({ id }: { id: string }): React.ReactElement {
             </p>
             <div role="group" aria-labelledby={formatLabelId} className="flex gap-1.5">
               {FORMATS.map((f) => (
-                <Chip
-                  key={f.value}
-                  selected={subs.format === f.value}
-                  onClick={() => subs.setFormat(f.value)}
-                >
+                <Chip key={f.value} selected={subs.format === f.value} onClick={() => subs.setFormat(f.value)}>
                   <span className="px-1.5">{f.label}</span>
                 </Chip>
               ))}
@@ -146,11 +142,7 @@ function ReadyBody({ id }: { id: string }): React.ReactElement {
             onClick={() => void downloadSubtitles()}
             disabled={subs.downloading || !subs.selectedKey}
           >
-            {subs.downloading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Download className="h-3.5 w-3.5" />
-            )}
+            {subs.downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             {subs.downloading ? 'Preparing subtitles…' : 'Download subtitles'}
           </Button>
 
@@ -162,9 +154,7 @@ function ReadyBody({ id }: { id: string }): React.ReactElement {
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          This video has no subtitles or auto-captions.
-        </p>
+        <p className="text-xs text-muted-foreground">This video has no subtitles or auto-captions.</p>
       )}
 
       <div className="space-y-2 border-t border-border pt-3">

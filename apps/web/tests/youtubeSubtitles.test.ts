@@ -44,14 +44,7 @@ afterEach(() => {
 describe('track ordering', () => {
   it('puts uploads first, then the -orig auto track, then translations by name', () => {
     const options = orderTracks(TRACKS);
-    expect(options.map((o) => o.key)).toEqual([
-      'sub:de',
-      'sub:en',
-      'auto:en-orig',
-      'auto:af',
-      'auto:en',
-      'auto:fr',
-    ]);
+    expect(options.map((o) => o.key)).toEqual(['sub:de', 'sub:en', 'auto:en-orig', 'auto:af', 'auto:en', 'auto:fr']);
     expect(options.map((o) => o.group)).toEqual([
       'uploaded',
       'uploaded',
@@ -63,9 +56,7 @@ describe('track ordering', () => {
   });
 
   it('labels the original auto track as auto-generated', () => {
-    expect(trackLabel({ lang: 'en-orig', name: 'English (Original)', auto: true })).toBe(
-      'English (auto-generated)',
-    );
+    expect(trackLabel({ lang: 'en-orig', name: 'English (Original)', auto: true })).toBe('English (auto-generated)');
     expect(trackLabel({ lang: 'fr', name: 'French', auto: true })).toBe('French (auto-translated)');
     expect(trackLabel({ lang: 'de', name: 'German', auto: false })).toBe('German');
     expect(trackLabel({ lang: 'xx', name: '', auto: false })).toBe('xx');
@@ -78,9 +69,7 @@ describe('track ordering', () => {
   it('defaults to the first upload, else the -orig track, else the first track', () => {
     expect(defaultTrackKey(orderTracks(TRACKS))).toBe('sub:de');
     expect(defaultTrackKey(orderTracks(TRACKS.filter((t) => t.auto)))).toBe('auto:en-orig');
-    expect(defaultTrackKey(orderTracks([{ lang: 'fr', name: 'French', auto: true }]))).toBe(
-      'auto:fr',
-    );
+    expect(defaultTrackKey(orderTracks([{ lang: 'fr', name: 'French', auto: true }]))).toBe('auto:fr');
     expect(defaultTrackKey([])).toBeNull();
   });
 });
@@ -88,12 +77,8 @@ describe('track ordering', () => {
 describe('subtitles API', () => {
   it('posts the URL, language and auto flag with the access code', async () => {
     useSettingsStore.setState({ accessCode: 'code-123' });
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ id: 'x', title: 't', durationSec: 1, tracks: [], chapters: [] }),
-    );
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ id: 'x', lang: 'en-orig', auto: true, cues: [] }),
-    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 'x', title: 't', durationSec: 1, tracks: [], chapters: [] }));
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 'x', lang: 'en-orig', auto: true, cues: [] }));
 
     await subtitlesApi.listCaptions(URL_);
     await subtitlesApi.getSubtitles(URL_, 'en-orig', true);
@@ -112,9 +97,7 @@ describe('subtitles API', () => {
   it('throws the error envelope and opens the access-code dialog on AUTH_REQUIRED', async () => {
     const prompt = vi.fn();
     useSettingsStore.setState({ promptAccessCode: prompt });
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({ error: { code: 'AUTH_REQUIRED', message: 'Code needed' } }, 401),
-    );
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: { code: 'AUTH_REQUIRED', message: 'Code needed' } }, 401));
     await expect(subtitlesApi.listCaptions(URL_)).rejects.toMatchObject({ code: 'AUTH_REQUIRED' });
     expect(prompt).toHaveBeenCalledOnce();
   });

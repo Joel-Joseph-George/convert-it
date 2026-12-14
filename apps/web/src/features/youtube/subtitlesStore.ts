@@ -9,13 +9,7 @@ import {
   type Cue,
 } from '../captions/format';
 import { toAppError } from './youtubeStore';
-import {
-  defaultTrackKey,
-  orderTracks,
-  subtitlesApi,
-  type CaptionsInfo,
-  type TrackOption,
-} from './subtitles';
+import { defaultTrackKey, orderTracks, subtitlesApi, type CaptionsInfo, type TrackOption } from './subtitles';
 
 export type SubtitlesStatus = 'idle' | 'loading' | 'ready' | 'error';
 

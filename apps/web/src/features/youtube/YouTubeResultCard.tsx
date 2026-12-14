@@ -128,7 +128,7 @@ export const YouTubeResultCard: React.FC = () => {
             onClick={() => setMode('video')}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-chip text-xs font-sans font-medium transition-colors ${
               mode === 'video'
-                ? 'bg-accent text-white shadow-sm'
+                ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-text-muted hover:text-text disabled:opacity-40 disabled:cursor-not-allowed'
             }`}
           >
@@ -140,7 +140,7 @@ export const YouTubeResultCard: React.FC = () => {
             onClick={() => setMode('audio')}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-chip text-xs font-sans font-medium transition-colors ${
               mode === 'audio'
-                ? 'bg-accent text-white shadow-sm'
+                ? 'bg-primary text-primary-foreground shadow-sm'
                 : 'text-text-muted hover:text-text'
             }`}
           >
