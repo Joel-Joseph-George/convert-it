@@ -33,8 +33,8 @@ function cleanMargin(margin: number | undefined, paper: PaperSize): number {
 const DROP_TAGS =
   'script, style, iframe, frame, frameset, object, embed, applet, portal, link, meta, base, form, input, button, textarea, select, noscript, template, svg, math, video, audio, source, track, picture';
 /** Attributes that can load something from elsewhere or run code. */
-const DROP_ATTRS = new Set(['style', 'srcset', 'background', 'poster', 'ping', 'lowsrc', 'dynsrc', 'data', 'codebase', 'formaction', 'action', 'srcdoc', 'manifest', 'longdesc', 'imagesrcset']);
-const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'cite']);
+const DROP_ATTRS = new Set(['style', 'srcset', 'background', 'poster', 'ping', 'lowsrc', 'dynsrc', 'data', 'codebase', 'formaction', 'action', 'srcdoc', 'manifest', 'longdesc', 'imagesrcset', 'cite']);
+const URL_ATTRS = new Set(['href', 'src', 'xlink:href']);
 
 /**
  * Markdown to HTML that is safe to lay out on the page: no scripts, no event

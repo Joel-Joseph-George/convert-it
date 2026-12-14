@@ -1,12 +1,12 @@
 import { EngineError } from '@/features/engines/types';
-import { mergeScans as interleave } from '@/features/engines/pdf/scans';
+import { mergeScans } from '@/features/engines/pdf/scans';
 import { baseName, formatBytes, type InstantOutput, type InstantTool } from './types';
 
 /**
  * Merge front and back scans: the first file holds the fronts, the second the
  * backs (scanned from the last sheet to the first unless told otherwise).
  */
-export const mergeScans: InstantTool = {
+export const interleaveScans: InstantTool = {
   async run(input, options) {
     const files = input.files ?? [];
     if (files.length === 0) return [];
@@ -17,7 +17,7 @@ export const mergeScans: InstantTool = {
     const [front, back] = swapped ? [files[1], files[0]] : [files[0], files[1]];
     if (!front || !back) return [];
     try {
-      const { bytes, pages, mismatch } = await interleave(await front.arrayBuffer(), await back.arrayBuffer(), {
+      const { bytes, pages, mismatch } = await mergeScans(await front.arrayBuffer(), await back.arrayBuffer(), {
         backsReversed: options.backsReversed !== false,
         frontName: `"${front.name}"`,
         backName: `"${back.name}"`,

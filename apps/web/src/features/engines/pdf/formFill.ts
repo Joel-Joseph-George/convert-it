@@ -102,6 +102,8 @@ function hasXfa(doc: PDFDocument): boolean {
 
 export async function listFields(input: ArrayBuffer | Uint8Array, name?: string): Promise<{ fields: FormField[]; xfa: boolean }> {
   const doc = await loadPdf(input, name);
+  // Before getForm(): pdf-lib drops the XFA form when it opens the AcroForm.
+  const xfa = hasXfa(doc);
   let fields: PDFField[];
   try {
     fields = doc.getForm().getFields();
@@ -110,7 +112,7 @@ export async function listFields(input: ArrayBuffer | Uint8Array, name?: string)
   }
   return {
     fields: fields.map((f) => describe(doc, f)).filter((f): f is FormField => f !== null),
-    xfa: hasXfa(doc),
+    xfa,
   };
 }
 
@@ -170,6 +172,7 @@ export async function fillForm(
     }
   }
   // Readers that understand XFA would show the old, empty XFA form instead of these values.
+  // (getForm() already drops it; this keeps that true if pdf-lib ever stops doing so.)
   if (hasXfa(doc)) form.deleteXFA();
   if (options.flatten) {
     try {
