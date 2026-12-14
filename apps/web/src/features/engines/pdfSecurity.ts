@@ -134,7 +134,11 @@ function randomPassword(): string {
 /** Whether the settings leave the PDF open and unrestricted, so it can simply be decrypted. */
 export function isUnrestricted(s: SecuritySettings): boolean {
   return (
-    !s.newPassword && s.print === "full" && s.copy && s.modify === "all"
+    !s.newPassword &&
+    !s.ownerPassword &&
+    s.print === "full" &&
+    s.copy &&
+    s.modify === "all"
   );
 }
 
@@ -186,13 +190,25 @@ export async function changePdfSecurity(
     securityArgs(encrypted ? settings : { ...settings, currentPassword: "" }),
   );
   if (!output) {
+    // Tell a wrong password from a file qpdf can't rewrite: does the password at least open it?
+    const opens =
+      encrypted &&
+      (
+        await runQpdf(
+          input,
+          settings.currentPassword
+            ? [`--password=${settings.currentPassword}`, "--decrypt"]
+            : ["--decrypt"],
+        )
+      ).output !== undefined;
+    const badPassword = encrypted && !opens;
     throw new EngineError(
       "INVALID_OPTIONS",
-      encrypted
+      badPassword
         ? settings.currentPassword
           ? "That current password is wrong."
           : "This PDF needs its current password. Enter it and try again."
-        : "Could not change the security of this PDF.",
+        : "Could not change the security of this PDF. It may be damaged.",
     );
   }
   return output;

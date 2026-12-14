@@ -843,6 +843,32 @@ describe('Redact PDF', () => {
     expect(link.lookupMaybe(PDFName.of('URI'), PDFString)?.decodeText()).toBe('https://example.com/');
   });
 
+  it('keeps form answers on kept pages when Helvetica cannot redraw them', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage([600, 800]);
+    const kept = doc.addPage([600, 800]);
+    const field = doc.getForm().createTextField('name');
+    field.addToPage(kept, { x: 72, y: 600, width: 200, height: 24 });
+    field.setText('Plain');
+    doc.getForm().updateFieldAppearances();
+    // Another field holds a value with no appearance that Helvetica can't draw, so a plain flatten() throws.
+    const other = doc.getForm().createTextField('greek');
+    other.addToPage(kept, { x: 72, y: 500, width: 200, height: 24 });
+    other.setText('\u03a9mega');
+    for (const widget of other.acroField.getWidgets()) widget.dict.delete(PDFName.of('AP'));
+    const { bytes } = await buildRedactedPdf(
+      await doc.save({ updateFieldAppearances: false }),
+      new Map([[0, [{ x: 0, y: 0, w: 1, h: 1 }]]]),
+      async () => ({
+        bytes: PNG_1PX,
+        kind: 'png',
+      }),
+    );
+    // The kept page still shows the answer's existing appearance, flattened into its content.
+    const texts = await pageTexts(bytes);
+    expect(texts[1]?.text).toContain('Plain');
+  });
+
   it('needs a box, can be cancelled, and reports locked PDFs', async () => {
     const raster = async () => ({ bytes: PNG_1PX, kind: 'png' as const });
     await expectEngineError(buildRedactedPdf(await secretPdf(), new Map(), raster), /at least one box/);
@@ -971,6 +997,8 @@ describe('Change PDF password and permissions', () => {
 
   it('builds qpdf arguments', () => {
     expect(isUnrestricted(base)).toBe(true);
+    // A permissions password the user typed is kept, even with every permission allowed.
+    expect(isUnrestricted({ ...base, ownerPassword: 'boss' })).toBe(false);
     expect(securityArgs({ ...base, currentPassword: 'old' })).toEqual(['--password=old', '--decrypt']);
     expect(securityArgs({ ...base, newPassword: 'new1', print: 'low', copy: false, modify: 'form' }, 'OWNER')).toEqual([
       '--encrypt',

@@ -11,7 +11,16 @@ import { downloadBlob } from '@/tools/image-editor/render';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { cn } from '@/lib/utils';
-import { canvasBytes, lowMemoryDevice, MAX_PDF_MB, pageTexts, pdfBlob, renderAtScale, useOpenedPdf, type OpenedPdf } from './pdfDoc';
+import {
+  canvasBytes,
+  lowMemoryDevice,
+  MAX_PDF_MB,
+  pageTexts,
+  pdfBlob,
+  renderAtScale,
+  useOpenedPdf,
+  type OpenedPdf,
+} from './pdfDoc';
 
 /** Pixels per point for the comparison renders (90 dpi): enough to see a changed word. Phones use less. */
 const SCALE = 1.25;
@@ -101,6 +110,7 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
 
   React.useEffect(() => {
     setResult(null);
+    setProgress(null);
     if (!a || !b) return;
     let cancelled = false;
     const pages: PageResult[] = [];
@@ -113,14 +123,30 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
         for (let n = 1; n <= total; n++) {
           if (cancelled) return;
           setProgress(`Comparing page ${n} of ${total}…`);
-          pages.push(await comparePage(a, b, n, low ? LOW_MEMORY_SCALE : SCALE));
+          const done = await comparePage(a, b, n, low ? LOW_MEMORY_SCALE : SCALE);
+          if (cancelled) {
+            // Cleanup has already run: this page's images would never be freed.
+            for (const url of [done.original, done.updated, done.diff]) if (url) URL.revokeObjectURL(url);
+            return;
+          }
+          pages.push(done);
         }
         setProgress('Comparing the text…');
         const [ta, tb] = await Promise.all([pageTexts(a.pdf, maxPages), pageTexts(b.pdf, maxPages)]);
-        const text = compareTexts(ta.join('\n\n'), tb.join('\n\n'), { mode: 'words', ignoreCase: false, ignoreWhitespace: true });
+        const text = compareTexts(ta.join('\n\n'), tb.join('\n\n'), {
+          mode: 'words',
+          ignoreCase: false,
+          ignoreWhitespace: true,
+        });
         const counts = countChanges(text, 'words');
         if (!cancelled) {
-          setResult({ pages, text, ...counts, truncated: Math.max(a.pdf.numPages, b.pdf.numPages) > maxPages, maxPages });
+          setResult({
+            pages,
+            text,
+            ...counts,
+            truncated: Math.max(a.pdf.numPages, b.pdf.numPages) > maxPages,
+            maxPages,
+          });
         }
       } catch {
         if (!cancelled) setError('Could not compare these PDFs.');
@@ -165,7 +191,10 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
       </div>
 
       {progress && (
-        <div role="status" className="flex items-center gap-3 rounded-card border border-border bg-card p-4 text-sm text-muted-foreground">
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-card border border-border bg-card p-4 text-sm text-muted-foreground"
+        >
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
           {progress}
         </div>
@@ -173,7 +202,10 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
 
       {result && (
         <>
-          <section aria-label="Summary" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4">
+          <section
+            aria-label="Summary"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4"
+          >
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
                 {differing.length === 0
@@ -187,10 +219,21 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-xs text-foreground">
-                <input type="checkbox" checked={onlyChanges} onChange={(e) => setOnlyChanges(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+                <input
+                  type="checkbox"
+                  checked={onlyChanges}
+                  onChange={(e) => setOnlyChanges(e.target.checked)}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                />
                 Only pages with changes
               </label>
-              <Button type="button" size="sm" className="gap-1.5" disabled={differing.length === 0} onClick={() => void downloadReport()}>
+              <Button
+                type="button"
+                size="sm"
+                className="gap-1.5"
+                disabled={differing.length === 0}
+                onClick={() => void downloadReport()}
+              >
                 <Download className="h-3.5 w-3.5" />
                 Download differences (PDF)
               </Button>
@@ -203,7 +246,9 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
                 <li key={p.page} className="space-y-2 rounded-card border border-border bg-card p-3 sm:p-4">
                   <p className="text-xs font-medium text-foreground">
                     Page {p.page}{' '}
-                    <span className={cn('font-normal', p.status === 'same' ? 'text-muted-foreground' : 'text-destructive')}>
+                    <span
+                      className={cn('font-normal', p.status === 'same' ? 'text-muted-foreground' : 'text-destructive')}
+                    >
                       {p.status === 'same'
                         ? '· no changes'
                         : p.status === 'changed'
@@ -226,7 +271,9 @@ export default function ComparePdfPage({ tool }: { tool: ToolDefinition }): Reac
           {result.added + result.removed > 0 ? (
             <InstantResult output={{ kind: 'diff', label: 'Text differences', parts: result.text }} />
           ) : (
-            <p className="rounded-card border border-border bg-card p-4 text-sm text-muted-foreground">The text is the same in both PDFs.</p>
+            <p className="rounded-card border border-border bg-card p-4 text-sm text-muted-foreground">
+              The text is the same in both PDFs.
+            </p>
           )}
         </>
       )}
@@ -247,13 +294,23 @@ function FileSlot({ label, state }: { label: string; state: ReturnType<typeof us
             <span className="font-mono text-[11px] text-muted-foreground">
               {state.doc.pdf.numPages} {state.doc.pdf.numPages === 1 ? 'page' : 'pages'}
             </span>
-            <Button type="button" variant="ghost" size="iconSm" aria-label={`Remove the ${label.toLowerCase()}`} title="Remove" onClick={state.close}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="iconSm"
+              aria-label={`Remove the ${label.toLowerCase()}`}
+              title="Remove"
+              onClick={state.close}
+            >
               <X className="h-4 w-4" />
             </Button>
           </span>
         </div>
       ) : state.loading ? (
-        <div role="status" className="flex h-24 items-center justify-center gap-2 rounded-card border border-border bg-card text-sm text-muted-foreground">
+        <div
+          role="status"
+          className="flex h-24 items-center justify-center gap-2 rounded-card border border-border bg-card text-sm text-muted-foreground"
+        >
           <Loader2 className="h-4 w-4 animate-spin text-primary" />
           Opening…
         </div>
@@ -274,7 +331,11 @@ function Figure({ caption, src, alt }: { caption: string; src: string | null; al
   return (
     <figure className="space-y-1">
       <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-[6px] bg-muted/50">
-        {src ? <img src={src} alt={alt} className="max-h-full max-w-full shadow-sm" /> : <span className="text-xs text-muted-foreground">—</span>}
+        {src ? (
+          <img src={src} alt={alt} className="max-h-full max-w-full shadow-sm" />
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        )}
       </div>
       <figcaption className="text-[11px] text-muted-foreground">{caption}</figcaption>
     </figure>

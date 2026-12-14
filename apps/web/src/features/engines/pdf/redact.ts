@@ -110,7 +110,12 @@ export async function buildRedactedPdf(
   try {
     src.getForm().flatten();
   } catch {
-    // A broken form: its widgets are dropped by detachPage instead.
+    // Helvetica can't redraw some values (Greek, CJK…): keep the appearances the PDF already has.
+    try {
+      src.getForm().flatten({ updateFieldAppearances: false });
+    } catch {
+      // A broken form: its widgets are dropped by detachPage instead.
+    }
   }
   const out = await PDFDocument.create();
   for (let i = 0; i < count; i++) {

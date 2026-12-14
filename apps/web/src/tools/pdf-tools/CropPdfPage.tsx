@@ -85,6 +85,10 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
     setError(null);
     try {
       const indices = pageIndices();
+      if (indices.length === 0) {
+        setError('Enter the pages to crop, like 1-3, 5.');
+        return;
+      }
       // Big documents: a sample of pages is enough to find the common margins.
       const step = Math.max(1, Math.ceil(indices.length / 40));
       const bounds: (FractionRect | null)[] = [];
@@ -133,7 +137,10 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
     }
   };
 
-  const sourceUrl = React.useMemo(() => (mode === 'auto' && source ? source.toDataURL('image/png') : null), [mode, source]);
+  const sourceUrl = React.useMemo(
+    () => (mode === 'auto' && source ? source.toDataURL('image/png') : null),
+    [mode, source],
+  );
   const W = source?.width ?? 1;
   const H = source?.height ?? 1;
   const pixelCrop = { x: crop.x * W, y: crop.y * H, w: crop.w * W, h: crop.h * H };
@@ -160,7 +167,10 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
 
       {!doc ? (
         loading ? (
-          <div role="status" className="flex h-64 items-center justify-center gap-3 rounded-card border border-border bg-card text-sm text-muted-foreground">
+          <div
+            role="status"
+            className="flex h-64 items-center justify-center gap-3 rounded-card border border-border bg-card text-sm text-muted-foreground"
+          >
             <Loader2 className="h-5 w-5 animate-spin text-primary" />
             <span>Opening PDF…</span>
           </div>
@@ -182,7 +192,14 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
               </p>
               <div className="flex items-center gap-2">
                 <PageNav page={page} count={count} onChange={setPage} />
-                <Button type="button" variant="ghost" size="iconSm" aria-label="Open a different PDF" title="Open a different PDF" onClick={close}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label="Open a different PDF"
+                  title="Open a different PDF"
+                  onClick={close}
+                >
                   <FilePlus2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -200,7 +217,11 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
                     }}
                   />
                 ) : (
-                  <img src={sourceUrl ?? ''} alt={`Page ${page}`} className="mx-auto max-h-[62vh] max-w-full shadow-sm" />
+                  <img
+                    src={sourceUrl ?? ''}
+                    alt={`Page ${page}`}
+                    className="mx-auto max-h-[62vh] max-w-full shadow-sm"
+                  />
                 )
               ) : (
                 <div className="flex h-64 items-center justify-center">
@@ -229,12 +250,24 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
               </label>
               {mode === 'manual' && (
                 <>
-                  <Button type="button" variant="outline" className="w-full gap-1.5" disabled={busy !== null} onClick={() => void detect()}>
-                    {busy === 'detect' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full gap-1.5"
+                    disabled={busy !== null}
+                    onClick={() => void detect()}
+                  >
+                    {busy === 'detect' ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ScanSearch className="h-4 w-4" />
+                    )}
                     Detect white margins
                   </Button>
                   <fieldset className="grid grid-cols-2 gap-2">
-                    <legend className="mb-1.5 text-xs text-muted-foreground">Trim from each edge (% of the page)</legend>
+                    <legend className="mb-1.5 text-xs text-muted-foreground">
+                      Trim from each edge (% of the page)
+                    </legend>
                     {(['left', 'right', 'top', 'bottom'] as const).map((edge) => (
                       <label key={edge} className="space-y-1">
                         <span className="text-[11px] capitalize text-muted-foreground">{edge}</span>
@@ -287,7 +320,8 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
               </Button>
               {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Cropping hides what is outside the area; it stays in the file. To remove content for good, use Redact PDF.
+                Cropping hides what is outside the area; it stays in the file. To remove content for good, use Redact
+                PDF.
               </p>
             </div>
           </aside>

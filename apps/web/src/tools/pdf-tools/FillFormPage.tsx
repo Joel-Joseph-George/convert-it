@@ -18,13 +18,20 @@ const inputClass =
 /** "form1[0].Page1[0].FirstName[0]" → "FirstName". Full names stay in the title. */
 function shortFieldName(name: string): string {
   const last = name.split('.').pop() ?? name;
-  return last.replace(/\[\d+\]$/, '').replace(/[_]+/g, ' ').trim() || name;
+  return (
+    last
+      .replace(/\[\d+\]$/, '')
+      .replace(/[_]+/g, ' ')
+      .trim() || name
+  );
 }
 
 function labelsFor(fields: FormField[]): Map<string, string> {
   const counts = new Map<string, number>();
   for (const f of fields) counts.set(shortFieldName(f.name), (counts.get(shortFieldName(f.name)) ?? 0) + 1);
-  return new Map(fields.map((f) => [f.name, (counts.get(shortFieldName(f.name)) ?? 0) > 1 ? f.name : shortFieldName(f.name)]));
+  return new Map(
+    fields.map((f) => [f.name, (counts.get(shortFieldName(f.name)) ?? 0) > 1 ? f.name : shortFieldName(f.name)]),
+  );
 }
 
 /** Fill PDF Form: the form's fields beside a live preview of the page. */
@@ -62,12 +69,18 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
   };
 
   // Live preview: fill a copy (not flattened) a moment after typing stops, and render the current page.
+  // A PDF without fields is shown as it is.
   React.useEffect(() => {
-    if (!doc || fields.length === 0) return;
+    if (!doc) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
+          if (fields.length === 0) {
+            const canvas = await renderAtWidth(doc.pdf, Math.min(page, doc.pdf.numPages), stagePixels(PREVIEW_WIDTH));
+            if (!cancelled) setPreview(canvas.toDataURL('image/png'));
+            return;
+          }
           const bytes = await fillForm(doc.bytes, values, { flatten: false });
           if (cancelled) return;
           const task = await openPreview(bytes.slice().buffer);
@@ -129,7 +142,10 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
 
       {!doc ? (
         loading || reading ? (
-          <div role="status" className="flex h-64 items-center justify-center gap-3 rounded-card border border-border bg-card text-sm text-muted-foreground">
+          <div
+            role="status"
+            className="flex h-64 items-center justify-center gap-3 rounded-card border border-border bg-card text-sm text-muted-foreground"
+          >
             <Loader2 className="h-5 w-5 animate-spin text-primary" />
             <span>Reading the form…</span>
           </div>
@@ -144,21 +160,35 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
         )
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section aria-label="Preview" className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
+          <section
+            aria-label="Preview"
+            className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-medium text-foreground" title={doc.file.name}>
                 {doc.file.name}
               </p>
               <div className="flex items-center gap-2">
                 <PageNav page={page} count={count} onChange={setPage} />
-                <Button type="button" variant="ghost" size="iconSm" aria-label="Open a different PDF" title="Open a different PDF" onClick={startOver}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label="Open a different PDF"
+                  title="Open a different PDF"
+                  onClick={startOver}
+                >
                   <FilePlus2 className="h-4 w-4" />
                 </Button>
               </div>
             </div>
             <div className="flex min-h-64 items-center justify-center rounded-btn bg-muted/50 p-3">
               {preview ? (
-                <img src={preview} alt={`Page ${page} with your answers`} className="max-h-[75vh] max-w-full shadow-sm" />
+                <img
+                  src={preview}
+                  alt={`Page ${page} with your answers`}
+                  className="max-h-[75vh] max-w-full shadow-sm"
+                />
               ) : (
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Drawing the page" />
               )}
@@ -184,7 +214,8 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
               )}
               {editable.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  This PDF has no fillable fields. To type anywhere on a page, use Sign PDF, which can add text and dates.
+                  This PDF has no fillable fields. To type anywhere on a page, use Sign PDF, which can add text and
+                  dates.
                 </p>
               ) : (
                 <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
@@ -211,7 +242,9 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
                     />
                     <span>
                       Flatten on save
-                      <span className="block text-xs text-muted-foreground">The answers become part of the page and can’t be changed.</span>
+                      <span className="block text-xs text-muted-foreground">
+                        The answers become part of the page and can’t be changed.
+                      </span>
                     </span>
                   </label>
                   <Button type="submit" className="w-full gap-1.5" disabled={busy}>
@@ -249,7 +282,10 @@ function FieldInput({
       {label}
       {field.required && (
         <>
-          <span aria-hidden className="text-destructive"> *</span>
+          <span aria-hidden className="text-destructive">
+            {' '}
+            *
+          </span>
           <span className="sr-only"> (required)</span>
         </>
       )}
@@ -265,7 +301,7 @@ function FieldInput({
           type="checkbox"
           checked={value === true}
           disabled={disabled}
-         
+
           onChange={(e) => onChange(e.target.checked)}
           className="h-4 w-4 accent-[var(--primary)]"
         />
@@ -306,7 +342,13 @@ function FieldInput({
     <label htmlFor={id} className="block space-y-1" onFocus={onFocus}>
       {caption}
       {field.kind === 'dropdown' ? (
-        <select id={id} className={inputClass} value={typeof value === 'string' ? value : ''} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <select
+          id={id}
+          className={inputClass}
+          value={typeof value === 'string' ? value : ''}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+        >
           <option value="">—</option>
           {field.options.map((o) => (
             <option key={o} value={o}>
@@ -322,7 +364,13 @@ function FieldInput({
           value={field.multiSelect ? (Array.isArray(value) ? value : []) : Array.isArray(value) ? (value[0] ?? '') : ''}
           disabled={disabled}
           onChange={(e) =>
-            onChange(field.multiSelect ? Array.from(e.target.selectedOptions, (o) => o.value) : e.target.value ? [e.target.value] : [])
+            onChange(
+              field.multiSelect
+                ? Array.from(e.target.selectedOptions, (o) => o.value)
+                : e.target.value
+                  ? [e.target.value]
+                  : [],
+            )
           }
         >
           {!field.multiSelect && <option value="">—</option>}
@@ -340,7 +388,7 @@ function FieldInput({
           value={typeof value === 'string' ? value : ''}
           maxLength={field.maxLength}
           disabled={disabled}
-         
+
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
@@ -351,7 +399,7 @@ function FieldInput({
           value={typeof value === 'string' ? value : ''}
           maxLength={field.maxLength}
           disabled={disabled}
-         
+
           onChange={(e) => onChange(e.target.value)}
         />
       )}

@@ -77,7 +77,14 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
 
   const W = source?.width ?? 1;
   const H = source?.height ?? 1;
-  const areas: RedactArea[] = pageBoxes.map((b) => ({ id: b.id, x: b.x * W, y: b.y * H, w: b.w * W, h: b.h * H, effect: 'black' }));
+  const areas: RedactArea[] = pageBoxes.map((b) => ({
+    id: b.id,
+    x: b.x * W,
+    y: b.y * H,
+    w: b.w * W,
+    h: b.h * H,
+    effect: 'black',
+  }));
 
   const updatePage = (fn: (list: Box[]) => Box[]): void => {
     setBoxes((prev) => {
@@ -124,7 +131,9 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
     setProgress(0);
     try {
       const scale = (QUALITY[quality]?.dpi ?? 150) / 72;
-      const redactions = new Map([...boxes.entries()].map(([i, list]) => [i, list.map(({ x, y, w, h }) => ({ x, y, w, h }))]));
+      const redactions = new Map(
+        [...boxes.entries()].map(([i, list]) => [i, list.map(({ x, y, w, h }) => ({ x, y, w, h }))]),
+      );
       const { bytes, redactedPages } = await buildRedactedPdf(
         doc.bytes,
         redactions,
@@ -144,7 +153,9 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
       const name = `${baseName(doc.file.name)}_redacted.pdf`;
       const blob = pdfBlob(bytes);
       downloadBlob(blob, name);
-      setSaved(`${name} · ${formatBytes(blob.size)} · ${redactedPages} ${redactedPages === 1 ? 'page' : 'pages'} redacted`);
+      setSaved(
+        `${name} · ${formatBytes(blob.size)} · ${redactedPages} ${redactedPages === 1 ? 'page' : 'pages'} redacted`,
+      );
     } catch (err) {
       setError(err instanceof EngineError ? err.message : 'Could not redact this PDF.');
     } finally {
@@ -162,7 +173,10 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
 
       {!doc ? (
         loading ? (
-          <div role="status" className="flex h-64 items-center justify-center gap-3 rounded-card border border-border bg-card text-sm text-muted-foreground">
+          <div
+            role="status"
+            className="flex h-64 items-center justify-center gap-3 rounded-card border border-border bg-card text-sm text-muted-foreground"
+          >
             <Loader2 className="h-5 w-5 animate-spin text-primary" />
             <span>Opening PDF…</span>
           </div>
@@ -184,7 +198,14 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
               </p>
               <div className="flex items-center gap-2">
                 <PageNav page={page} count={doc.pdf.numPages} onChange={setPage} marked={markedPages} />
-                <Button type="button" variant="ghost" size="iconSm" aria-label="Open a different PDF" title="Open a different PDF" onClick={close}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label="Open a different PDF"
+                  title="Open a different PDF"
+                  onClick={close}
+                >
                   <FilePlus2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -216,8 +237,16 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
 
           <aside className="space-y-4">
             <div className="space-y-3 rounded-card border border-border bg-card p-4">
-              <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Boxes on page {page}</h2>
-              <Button type="button" variant="outline" className="w-full gap-1.5" disabled={!source} onClick={() => addBox()}>
+              <h2 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                Boxes on page {page}
+              </h2>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full gap-1.5"
+                disabled={!source}
+                onClick={() => addBox()}
+              >
                 <Plus className="h-4 w-4" />
                 Add box
               </Button>
@@ -234,7 +263,14 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
                       >
                         Box {i + 1}
                       </button>
-                      <Button type="button" variant="ghost" size="iconSm" aria-label={`Remove box ${i + 1}`} title="Remove" onClick={() => removeBox(box.id)}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="iconSm"
+                        aria-label={`Remove box ${i + 1}`}
+                        title="Remove"
+                        onClick={() => removeBox(box.id)}
+                      >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </li>
@@ -242,7 +278,8 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
                 </ul>
               )}
               <p className="text-xs text-muted-foreground">
-                {totalBoxes} {totalBoxes === 1 ? 'box' : 'boxes'} on {markedPages.size} {markedPages.size === 1 ? 'page' : 'pages'} in all.
+                {totalBoxes} {totalBoxes === 1 ? 'box' : 'boxes'} on {markedPages.size}{' '}
+                {markedPages.size === 1 ? 'page' : 'pages'} in all.
               </p>
             </div>
 
@@ -252,7 +289,8 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
                 <p>
                   Pages with boxes are rebuilt as images, so what is under the boxes is gone for good.{' '}
-                  <strong className="font-semibold">Those pages lose their selectable, searchable text.</strong> Other pages stay as they are.
+                  <strong className="font-semibold">Those pages lose their selectable, searchable text.</strong> Other
+                  pages stay as they are.
                 </p>
               </div>
               <label className="block space-y-1.5">
@@ -265,7 +303,12 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
                   ))}
                 </select>
               </label>
-              <Button type="button" className="w-full gap-1.5" disabled={busy || totalBoxes === 0} onClick={() => void save()}>
+              <Button
+                type="button"
+                className="w-full gap-1.5"
+                disabled={busy || totalBoxes === 0}
+                onClick={() => void save()}
+              >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                 {busy ? `Redacting… ${progress}%` : 'Save redacted PDF'}
               </Button>

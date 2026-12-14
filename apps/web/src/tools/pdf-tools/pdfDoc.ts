@@ -32,7 +32,8 @@ export interface OpenedPdf {
 }
 
 export async function openPdf(file: File): Promise<OpenedPdf> {
-  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new PdfOpenError(`${file.name} is not a PDF.`);
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf')
+    throw new PdfOpenError(`${file.name} is not a PDF.`);
   if (file.size > MAX_PDF_MB * 1024 * 1024) throw new PdfOpenError(`${file.name} is larger than ${MAX_PDF_MB} MB.`);
   const bytes = await file.arrayBuffer();
   const task = await openPreview(bytes);
@@ -98,7 +99,11 @@ export function useOpenedPdf(): {
 }
 
 /** Render a page (as displayed, with its own rotation) at `scale` pixels per point, on white. */
-export async function renderAtScale(pdf: PdfJs.PDFDocumentProxy, pageNumber: number, scale: number): Promise<HTMLCanvasElement> {
+export async function renderAtScale(
+  pdf: PdfJs.PDFDocumentProxy,
+  pageNumber: number,
+  scale: number,
+): Promise<HTMLCanvasElement> {
   const page = await pdf.getPage(pageNumber);
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
@@ -114,13 +119,21 @@ export async function renderAtScale(pdf: PdfJs.PDFDocumentProxy, pageNumber: num
 }
 
 /** Render a page `width` pixels wide. */
-export async function renderAtWidth(pdf: PdfJs.PDFDocumentProxy, pageNumber: number, width: number): Promise<HTMLCanvasElement> {
+export async function renderAtWidth(
+  pdf: PdfJs.PDFDocumentProxy,
+  pageNumber: number,
+  width: number,
+): Promise<HTMLCanvasElement> {
   const page = await pdf.getPage(pageNumber);
   const base = page.getViewport({ scale: 1 });
   return renderAtScale(pdf, pageNumber, width / base.width);
 }
 
-export async function canvasBytes(canvas: HTMLCanvasElement, type: 'image/jpeg' | 'image/png', quality = 0.92): Promise<Uint8Array> {
+export async function canvasBytes(
+  canvas: HTMLCanvasElement,
+  type: 'image/jpeg' | 'image/png',
+  quality = 0.92,
+): Promise<Uint8Array> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
   if (!blob) throw new Error('Could not encode the page image.');
   return new Uint8Array(await blob.arrayBuffer());
