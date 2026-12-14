@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# A new push to a PR cancels that PR's run still in progress; main always finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   web:
     name: Frontend (Web)
@@ -32,8 +37,26 @@ jobs:
       - name: Vitest tests
         run: npm run test
 
+      # The browser download is cached per Playwright version; system libraries
+      # come from apt each time (they aren't in the cache).
+      - name: Read Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
       - name: Install Playwright Browsers
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - name: Cache PDF chat model
         uses: actions/cache@v6
@@ -100,7 +123,25 @@ jobs:
           cd apps/api
           pytest
 
+      # The image only changes with apps/api, so PRs that don't touch it skip the
+      # 90-second build. Pushes to main always build. The job still reports, so
+      # the required "Backend (API)" check is satisfied either way.
+      - name: Did the API change?
+        id: api
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          if git diff --quiet FETCH_HEAD HEAD -- apps/api; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Docker Build Check
+        if: steps.api.outputs.changed == 'true'
         run: |
           docker build -t convertit-api:ci -f apps/api/Dockerfile apps/api
 
