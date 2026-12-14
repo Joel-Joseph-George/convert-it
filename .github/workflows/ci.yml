@@ -112,8 +112,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Called directly: arguments after `npm run test:e2e --` at the root don't
+      # reach Playwright (the root script runs a second npm), so every machine
+      # ran all the tests.
       - name: Playwright E2E tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
+        working-directory: apps/web
+        run: npx playwright test --shard=${{ matrix.shard }}/3
         env:
           E2E_SKIP_BUILD: '1'
 
