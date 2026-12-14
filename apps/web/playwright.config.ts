@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // GitHub's runners have 4 cores; Playwright would use only half of them in CI.
+  workers: process.env.CI ? 4 : undefined,
   reporter: 'list',
   use: {
     baseURL: 'http://127.0.0.1:5173',
