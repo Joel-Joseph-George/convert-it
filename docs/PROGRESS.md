@@ -610,5 +610,5 @@ Measured first: the browser tests are about 760 seconds of work and already kept
 
 - The Playwright tests now run on 3 machines at once (`--shard=N/3`), and `fullyParallel` is on so one large file (the axe checks are 86 tests) can spread across workers and shards. The tests share no state.
 - Lint, type-check, Vitest and the npm audit run on their own machine.
-- The required **Frontend (Web)** check now just waits for those jobs and passes only if every one passed, so branch protection is unchanged.
+- The checks read "Frontend · lint, types, unit tests", "Frontend · browser tests 1 of 3" (to 3 of 3) and "Backend (API)". The required **Frontend (Web)** check is a summary: it shows as "Expected" while the Frontend jobs run, then passes only if every one passed, so branch protection is unchanged.
 - From #111: PRs cancel their own outdated runs, the Playwright browser is cached, and PRs that don't touch `apps/api` skip the Docker build.
