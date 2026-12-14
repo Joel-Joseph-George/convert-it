@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Binary, FileArchive, FolderOpen, Fingerprint, QrCode } from 'lucide-react';
+import { Binary, Clock, FileArchive, FileLock, FileQuestion, FolderOpen, Fingerprint, KeyRound, Link2, QrCode, ScanQrCode, Ticket } from 'lucide-react';
 
 /** Icons for this group's tools, keyed by registry id. */
 export const ICONS: Record<string, LucideIcon> = {
@@ -8,4 +8,11 @@ export const ICONS: Record<string, LucideIcon> = {
   'file-hash': Fingerprint,
   'qr-code': QrCode,
   base64: Binary,
+  'encrypt-file': FileLock,
+  'file-type': FileQuestion,
+  'qr-scanner': ScanQrCode,
+  'password-generator': KeyRound,
+  'url-encode': Link2,
+  'jwt-decoder': Ticket,
+  'timestamp-converter': Clock,
 };

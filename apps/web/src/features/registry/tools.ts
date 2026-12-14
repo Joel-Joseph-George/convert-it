@@ -1047,6 +1047,10 @@ export const KNOWN_ENGINE_IDS = new Set([
   'instant',
   'gemini-chat',
   'image-editor',
+  // Custom pages of the data and utilities batch (#91, #93): they run on their own page, not the convert queue.
+  'file-crypto',
+  'qr-scan',
+  'password-gen',
   'image-engine',
   'heic-engine',
   'media-audio',

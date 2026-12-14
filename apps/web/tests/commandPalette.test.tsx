@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { fuzzyMatch, rankPaletteTools } from '@/features/command/rankTools';
+import { scoreTool } from '@/features/registry/search';
+import { TOOLS } from '@/features/registry/tools';
 import { toggleFavorite, readFavoriteTools } from '@/features/home/favoriteTools';
 import { recordToolVisit, readRecentTools } from '@/features/home/recentTools';
 import { clearStoredData } from '@/features/command/clearStoredData';
@@ -22,7 +24,8 @@ describe('palette ranking', () => {
 
   it('ranks favorites and recent tools higher', () => {
     const plain = rankPaletteTools('pdf', [], []).map((t) => t.id);
-    const last = plain[plain.length - 1] ?? '';
+    // The last tool that matches by name, keyword or description (not only by loose spelling).
+    const last = [...plain].reverse().find((id) => TOOLS.some((t) => t.id === id && scoreTool(t, 'pdf') > 0)) ?? '';
     const boosted = rankPaletteTools('pdf', [last], [last]).map((t) => t.id);
     expect(boosted.indexOf(last)).toBeLessThan(plain.indexOf(last));
   });
