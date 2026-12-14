@@ -263,8 +263,7 @@ function FileSlot({ label, state }: { label: string; state: ReturnType<typeof us
           acceptedExtensions={['pdf']}
           maxFileSizeMB={MAX_PDF_MB}
           multiple={false}
-          compact
-          categoryName={`the ${label.toLowerCase()}`}
+          categoryName={`the ${label.replace(' PDF', '').toLowerCase()} PDF`}
         />
       )}
     </section>
