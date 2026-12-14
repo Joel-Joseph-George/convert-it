@@ -566,3 +566,15 @@ Main's blocking `npm audit` turned red when a zip-slip advisory landed on `unzip
 
 Dependabot minor and patch PRs now merge themselves: `.github/workflows/dependabot-automerge.yml` approves them and turns on GitHub auto-merge, which squash-merges once **Frontend (Web)** and **Backend (API)** pass. A failing check leaves the PR open. Major bumps get a comment and wait for a person. This needs "Allow auto-merge", "Allow GitHub Actions to create and approve pull requests" and those two required checks on `main`.
 
+## Device-Specific Interface
+
+The interface now matches the device it runs on. `src/lib/device.ts` detects the system (User-Agent Client Hints, else the user agent; an iPad asking for the desktop site still counts as iOS) and whether there is a mouse or trackpad (`(any-pointer: fine)`, which updates live).
+
+- **Shortcuts:** ⌘K and ⌘V on Mac, iPhone and iPad; Ctrl+K and Ctrl+V on Windows, Linux, ChromeOS and Android. Phones and tablets without a mouse or trackpad show no shortcut hints, no palette key legend and no "Keyboard shortcuts" link.
+- **Wording:** touch-only devices see "Choose … from your device", "Add more …" and "Choose a … file" instead of drag-and-drop and paste instructions. The PDF Editor and image editor drop the mouse and arrow-key instructions there.
+- **Copy buttons** fall back to a hidden text field where the Clipboard API is missing or blocked.
+
+Also: the EPUB axe check waits for colour transitions to finish, and three files that #106 had restyled with Prettier defaults are back in the repo's style (the repo has no Prettier config).
+
+Verification: 395 Vitest tests and 225 Playwright tests, including Pixel 7 and Mac user-agent checks, plus a manual check in the browser at phone and desktop sizes.
+

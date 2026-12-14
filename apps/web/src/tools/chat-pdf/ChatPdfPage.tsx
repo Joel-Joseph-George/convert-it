@@ -7,6 +7,7 @@ import { ErrorAlert } from "@/components/shared/ErrorAlert";
 import { useServerHealth } from "@/features/server/useServerHealth";
 import { ServerWakeBanner } from "@/features/server/ServerWakeBanner";
 import { DropZone } from "@/components/tool/DropZone";
+import { shortcutLabel, useShortcutHints } from "@/features/command/shortcuts";
 import { Button } from "@/components/ui/button";
 import { ApiClientError } from "@/features/server/apiClient";
 import type { AppError } from "@/features/server/errorToView";
@@ -32,6 +33,7 @@ const failure = (error: unknown) =>
 const progress = (value: string) => useChat.setState({ progress: value });
 
 export default function ChatPdfPage() {
+  const showHints = useShortcutHints();
   const { isWakingUp, serverError, limits, retry: retryHealth } = useServerHealth();
   const navigate = useNavigate();
   const unavailable = limits?.serverTools?.["chat-pdf"] === false;
@@ -409,7 +411,7 @@ export default function ChatPdfPage() {
                 </div>
               )}
               <div className="flex items-center justify-between gap-2">
-                <kbd className="text-xs text-muted-foreground">Ctrl / ⌘ K</kbd>
+                <kbd className="text-xs text-muted-foreground">{showHints ? shortcutLabel(["mod", "K"]) : ""}</kbd>
                 {status === "asking" ? (
                   <Button
                     type="button"

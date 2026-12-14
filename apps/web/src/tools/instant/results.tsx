@@ -13,6 +13,25 @@ function saveBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function copyWithTextarea(text: string): boolean {
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.appendChild(field);
+  field.select();
+  field.setSelectionRange(0, text.length);
+  let ok: boolean;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  field.remove();
+  return ok;
+}
+
 function useCopied(): [boolean, (text: string) => Promise<void>] {
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
@@ -25,7 +44,8 @@ function useCopied(): [boolean, (text: string) => Promise<void>] {
       await navigator.clipboard.writeText(text);
       setCopied(true);
     } catch {
-      setCopied(false);
+      // Clipboard API missing or blocked (older iOS, embedded browsers): copy through a hidden field.
+      setCopied(copyWithTextarea(text));
     }
   };
   return [copied, copy];

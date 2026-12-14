@@ -12,6 +12,7 @@ import { INSTANT_TOOLS } from './index';
 import { takeInstantHandoff } from './handoff';
 import { formatBytes, type InstantOptions, type InstantOutput, type InstantTool } from './types';
 import { InstantResult } from './results';
+import { useFinePointer } from '@/lib/device';
 
 function extensionOf(name: string): string {
   const dot = name.lastIndexOf('.');
@@ -27,6 +28,7 @@ function defaults(tool: ToolDefinition): InstantOptions {
  * the tool's options, and results that update as you go.
  */
 export default function InstantToolPage({ tool }: { tool: ToolDefinition }): React.ReactElement {
+  const finePointer = useFinePointer();
   const mode = tool.instant?.input ?? 'text';
   const takesFiles = mode === 'files' || mode === 'text-or-files';
   const [firstLabel, secondLabel] = tool.instant?.labels ?? ['Text'];
@@ -171,7 +173,7 @@ export default function InstantToolPage({ tool }: { tool: ToolDefinition }): Rea
               hint={
                 mode === 'text-pair'
                   ? undefined
-                  : `Drop or paste a ${tool.inputs.extensions.length ? `${tool.inputs.extensions.slice(0, 3).map((e) => `.${e}`).join(', ')} ` : ''}file here, up to ${tool.limits.maxFileSizeMB} MB. Nothing leaves your device.`
+                  : `${finePointer ? 'Drop or paste' : 'Choose'} a ${tool.inputs.extensions.length ? `${tool.inputs.extensions.slice(0, 3).map((e) => `.${e}`).join(', ')} ` : ''}file here, up to ${tool.limits.maxFileSizeMB} MB. Nothing leaves your device.`
               }
               tall={mode === 'text'}
             />

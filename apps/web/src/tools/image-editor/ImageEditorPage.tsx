@@ -51,6 +51,7 @@ import {
 } from './render';
 import { clearEditorHandoff, peekEditorHandoff } from './handoff';
 import { usePasteFiles } from '@/lib/usePasteFiles';
+import { useFinePointer } from '@/lib/device';
 
 type CropMode =
   | { kind: 'aspect'; id: string }
@@ -87,6 +88,7 @@ function baseName(name: string): string {
 }
 
 export default function ImageEditorPage(): React.ReactElement {
+  const finePointer = useFinePointer();
   const [initial] = React.useState(() => peekEditorHandoff());
   React.useEffect(() => clearEditorHandoff(), []);
 
@@ -423,7 +425,7 @@ export default function ImageEditorPage(): React.ReactElement {
               <span>
                 Crop {cropW} × {cropH} px
               </span>
-              <span className="hidden sm:inline">Drag the corners to resize · arrow keys nudge</span>
+              <span>{finePointer ? 'Drag the corners to resize · arrow keys nudge' : 'Drag the corners to resize'}</span>
             </div>
           </section>
 
