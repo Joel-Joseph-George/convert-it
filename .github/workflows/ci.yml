@@ -11,9 +11,16 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # onnxruntime-node (via transformers) downloads optional CUDA files from NuGet
+  # on Linux during npm ci. CI never uses a GPU, and that download timing out
+  # failed a run; the CPU binaries ship inside the package.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 jobs:
-  web:
-    name: Frontend (Web)
+  # Lint, types, unit tests and the audit: fast, so one machine.
+  web-checks:
+    name: Frontend · lint, types, unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -36,6 +43,34 @@ jobs:
 
       - name: Vitest tests
         run: npm run test
+
+      # Fails on high or critical advisories in code we ship (dev tools excluded).
+      # Not affected by one? Pin a fixed version with "overrides" in package.json,
+      # and note why in docs/ROADMAP.md (Maintenance).
+      - name: Security audit
+        run: npm audit --audit-level=high --omit=dev
+
+  # The browser tests are most of the CI time and already keep 4 cores busy, so
+  # they are split across 3 machines that run at the same time.
+  e2e:
+    name: Frontend · browser tests ${{ matrix.shard }} of 3
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
 
       # The browser download is cached per Playwright version; system libraries
       # come from apt each time (they aren't in the cache).
@@ -77,16 +112,28 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Called directly: arguments after `npm run test:e2e --` at the root don't
+      # reach Playwright (the root script runs a second npm), so every machine
+      # ran all the tests.
       - name: Playwright E2E tests
-        run: npm run test:e2e
+        working-directory: apps/web
+        run: npx playwright test --shard=${{ matrix.shard }}/3
         env:
           E2E_SKIP_BUILD: '1'
 
-      # Fails on high or critical advisories in code we ship (dev tools excluded).
-      # Not affected by one? Pin a fixed version with "overrides" in package.json,
-      # and note why in docs/ROADMAP.md (Maintenance).
-      - name: Security audit
-        run: npm audit --audit-level=high --omit=dev
+  # The required "Frontend (Web)" check: a summary that waits for the Frontend jobs
+  # above (GitHub shows it as "Expected" until then) and passes only if all passed.
+  web:
+    name: Frontend (Web)
+    needs: [web-checks, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All web jobs passed
+        run: |
+          echo "checks=${{ needs.web-checks.result }} e2e=${{ needs.e2e.result }}"
+          test "${{ needs.web-checks.result }}" = success
+          test "${{ needs.e2e.result }}" = success
 
   api:
     name: Backend (API)
