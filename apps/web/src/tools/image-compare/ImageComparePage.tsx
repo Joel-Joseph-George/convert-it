@@ -74,7 +74,9 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
     void Promise.all([
       pair ? previewBlob(pair[0]) : a ? previewBlob(a.canvas) : Promise.resolve(null),
       pair ? previewBlob(pair[1]) : b ? previewBlob(b.canvas) : Promise.resolve(null),
-    ]).then((next) => live && setPreviews(next));
+    ])
+      .then((next) => live && setPreviews(next))
+      .catch((err: unknown) => live && setError(err instanceof Error ? err.message : 'The preview could not be drawn.'));
     return () => {
       live = false;
     };
@@ -91,9 +93,9 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
       const result = diffImages(da, db, threshold);
       const out = makeCanvas(ca.width, ca.height);
       context2d(out).putImageData(new ImageData(result.data, ca.width, ca.height), 0, 0);
-      void encodeCanvas(out, 'png').then((blob) => {
-        if (live) setDiff({ blob, summary: describeDiff(result.changed, result.total) });
-      });
+      encodeCanvas(out, 'png')
+        .then((blob) => live && setDiff({ blob, summary: describeDiff(result.changed, result.total) }))
+        .catch((err: unknown) => live && setError(err instanceof Error ? err.message : 'The difference image could not be made.'));
     }, 150);
     return () => {
       live = false;
@@ -113,6 +115,7 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
         else next = [next[0], slot];
       }
       setSlots(next);
+      if (files.length > 2) setError(`Two images are compared at a time, so ${files.length - 2} of the ${files.length} you chose ${files.length === 3 ? 'was' : 'were'} left out.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'That image could not be opened.');
     } finally {

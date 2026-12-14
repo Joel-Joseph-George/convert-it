@@ -24,8 +24,8 @@ import { medianCut, paletteCss, samplePixels, textColorOn, toHex } from '@/featu
 import { describeDiff, diffImages, pixelDifference } from '@/features/engines/image/compare';
 import { chosenColor, hexToRgb } from '@/features/engines/image/canvas';
 import { altFromName, cssSnippet, escapeAttribute, imageMime, imgSnippet, imageToBase64 } from '@/tools/instant/imageToBase64';
-import { optimizeSvg, savedPercent, svgoConfig, svgOptimizer } from '@/tools/instant/svgOptimizer';
-import { combinesFiles, stepProblem } from '@/features/workflows/conversion';
+import { optimizeSvg, previewOf, savedPercent, svgoConfig, svgOptimizer } from '@/tools/instant/svgOptimizer';
+import { combinesFiles, keepsImageSize, stepProblem } from '@/features/workflows/conversion';
 import { getToolById } from '@/features/registry/tools';
 import { searchTools } from '@/features/registry/search';
 import { TOOLS } from '@/features/registry/tools';
@@ -562,5 +562,22 @@ describe('registry and search', () => {
     expect(top('image to base64')).toBe('image-to-base64');
     expect(top('svg optimizer')).toBe('svg-optimizer');
     expect(top('youtube thumbnail')).toBe('social-image-resizer');
+  });
+});
+
+describe('review fixes', () => {
+  it('only lets a chained step start from the queued file size while earlier steps keep it', () => {
+    expect(keepsImageSize({ toolId: 'image-convert', format: 'png', options: { resize: 0 } })).toBe(true);
+    expect(keepsImageSize({ toolId: 'image-convert', format: 'png', options: { resize: 800 } })).toBe(false);
+    expect(keepsImageSize({ toolId: 'image-resize', format: 'png', options: {} })).toBe(false);
+    expect(keepsImageSize({ toolId: 'image-border', format: 'png', options: {} })).toBe(false);
+    expect(keepsImageSize({ toolId: 'remove-metadata', format: 'jpg', options: {} })).toBe(true);
+  });
+
+  it('takes scripts and event handlers out of the SVG preview', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><rect width="10" height="10"/></svg>';
+    const preview = previewOf(svg);
+    expect(preview).not.toMatch(/script|onload|alert/i);
+    expect(preview).toContain('<rect');
   });
 });

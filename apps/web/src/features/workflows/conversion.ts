@@ -66,6 +66,15 @@ export function stepProblem(step: Step): string | null {
   return null;
 }
 
+/** Image steps whose output has the same pixel size as their input. */
+const SIZE_KEEPING_TOOLS = new Set(['heic-to-jpg', 'remove-metadata', 'image-watermark', 'redact-image', 'remove-solid-background']);
+
+/** True when a step hands on pictures the size it got them (so a later step can start from the queued file's size). */
+export function keepsImageSize(step: Step): boolean {
+  if (step.toolId === 'image-convert') return !(Number(step.options.resize) > 0);
+  return SIZE_KEEPING_TOOLS.has(step.toolId);
+}
+
 /** Tools that turn all the queued files into one result. */
 const COMBINING_TOOLS = new Set(['merge-pdf', 'images-to-pdf', 'stitch-images', 'gif-maker']);
 

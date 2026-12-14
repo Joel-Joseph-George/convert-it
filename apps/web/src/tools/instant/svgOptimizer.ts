@@ -37,6 +37,11 @@ export function optimizeSvg(text: string, settings: SvgOptimizeSettings): SvgOpt
   return { data, before: encoder.encode(text).length, after: encoder.encode(data).length };
 }
 
+/** The SVG as it looks, without scripts or event handlers, for a preview. */
+export function previewOf(text: string): string {
+  return optimize(text, { plugins: ['removeScripts'] }).data;
+}
+
 /** How much smaller, "42.5%"; negative ("−3.0%") when the file grew. */
 export function savedPercent(before: number, after: number): string {
   if (before === 0) return '0%';
@@ -73,7 +78,8 @@ export const svgOptimizer: InstantTool = {
           { label: 'Reduction', value: savedPercent(result.before, result.after) },
         ],
       });
-      out.push({ kind: 'image', label: `Before: ${file.name}`, blob: new Blob([original], { type: 'image/svg+xml' }), filename: file.name, alt: `Preview of the original ${file.name}` });
+      // The preview of the original has its scripts taken out too: a blob: URL opened in a tab runs on this site.
+      out.push({ kind: 'image', label: `Before: ${file.name}`, blob: new Blob([previewOf(original)], { type: 'image/svg+xml' }), filename: file.name, alt: `Preview of the original ${file.name}` });
       out.push({ kind: 'image', label: `After: ${stem}.min.svg`, blob, filename: `${stem}.min.svg`, alt: `Preview of the optimised ${file.name}` });
       out.push({ kind: 'text', label: `SVG code (${stem}.min.svg)`, text: result.data, filename: `${stem}.min.svg`, mime: 'image/svg+xml' });
     }
