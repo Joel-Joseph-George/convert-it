@@ -559,3 +559,8 @@ Two tools in the browser, in the Documents and Text categories:
 - **Markdown to EPUB:** an EPUB 3 book with one chapter per top-level heading, with title, author and language options.
 
 Verification at v0.4.0: 381 Vitest tests in 46 files, 220 Playwright tests and 109 pytest tests pass.
+
+## Dependency Updates (December 2026)
+
+Main's blocking `npm audit` turned red when a zip-slip advisory landed on `unzipper`, which ExcelJS pins; every Dependabot PR failed with it. Overrides move ExcelJS to `unzipper` 0.12.5 and `uuid` 11.1.1. This PR also takes the open majors: Vite 8, `@vitejs/plugin-react` 6 (which needs Vite 8), and `lucide-react` 1, which dropped brand icons, so YouTube Downloader now uses `SquarePlay`. It adds what ESLint 10 (#98) needed: `@eslint/js` as its own package, `eslint-plugin-react-hooks` 7, and `{ cause }` on two rethrown errors. `baseUrl` is gone from `tsconfig.json`. TypeScript 7 (#99) is held back until typescript-eslint supports it, and jsdom stays on 31.0 (see ROADMAP, Maintenance).
+

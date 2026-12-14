@@ -10,9 +10,11 @@ updates:
     open-pull-requests-limit: 5
     ignore:
       # Major versions that need a migration, not a bump: Tailwind 4 changes the
-      # whole config and CSS setup; react-hooks 6+ adds React Compiler rules
-      # that flag many components. Upgrade these on purpose, in their own PR.
+      # whole config and CSS setup. Upgrade it on purpose, in its own PR.
+      # TypeScript 7 waits for typescript-eslint, which supports TS below 6.1.
       - dependency-name: tailwindcss
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
         update-types: ['version-update:semver-major']
       - dependency-name: eslint-plugin-react-hooks
         update-types: ['version-update:semver-major']
