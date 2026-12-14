@@ -58,3 +58,56 @@ export const mediaCompressEngine: BrowserEngine = {
     return results;
   },
 };
+
+/**
+ * Remove Audio, Change Speed and Volume run on the converter page; Crop &
+ * Rotate has its own page but can be driven here too. The tool id says which.
+ */
+export const mediaEditEngine: BrowserEngine = {
+  id: 'media-edit',
+  async run(files, options, _targetFormat, ctx) {
+    const edit = await import('./edit');
+    const results: ConvertResult[] = [];
+    for (const file of files) {
+      switch (ctx.toolId) {
+        case 'remove-audio':
+          results.push(await edit.removeAudio(file, ctx));
+          break;
+        case 'change-speed':
+          results.push(await edit.changeSpeed(file, { speed: num(options.speed, 1.5), keepPitch: options.keepPitch !== false }, ctx));
+          break;
+        case 'audio-volume':
+          results.push(
+            await edit.adjustVolume(
+              file,
+              { mode: options.mode === 'gain' ? 'gain' : 'normalise', gainDb: num(options.gainDb, 0), targetLufs: num(options.targetLufs, -16) },
+              ctx
+            )
+          );
+          break;
+        default:
+          throw new EngineError('INVALID_OPTIONS', `Unknown media edit "${ctx.toolId ?? ''}".`);
+      }
+    }
+    return results;
+  },
+};
+
+export const mediaMergeEngine: BrowserEngine = {
+  id: 'media-merge',
+  async run(files, options, targetFormat, ctx) {
+    const { mergeAudio } = await import('./merge');
+    const format = (['mp3', 'wav', 'm4a', 'ogg'].includes(targetFormat) ? targetFormat : 'mp3') as 'mp3' | 'wav' | 'm4a' | 'ogg';
+    return [await mergeAudio(files, { crossfade: num(options.crossfade, 0), format }, ctx)];
+  },
+};
+
+/** Tools that only make sense on their own page (live capture, previews, a model download). */
+export function pageOnlyEngine(id: string): BrowserEngine {
+  return {
+    id,
+    run() {
+      return Promise.reject(new EngineError('INVALID_OPTIONS', 'Open this tool on its own page to use it.'));
+    },
+  };
+}

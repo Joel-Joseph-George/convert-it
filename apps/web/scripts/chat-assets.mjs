@@ -9,6 +9,8 @@ import {
   BG_MODEL_REVISION,
   MODEL_ID,
   MODEL_REVISION,
+  WHISPER_MODEL_ID,
+  WHISPER_MODEL_REVISION,
   packageDir,
   publicDir,
   pruneSiblings,
@@ -79,4 +81,17 @@ await fetchModel(bgOut, BG_MODEL_ID, BG_MODEL_REVISION, [
   "onnx/model.onnx",
   "onnx/model_fp16.onnx",
   "onnx/model_quantized.onnx",
+]);
+
+// Speech to text (Transcribe). transformers.js loads the 8-bit encoder and merged decoder.
+const whisperOut = publicDir(paths.whisperModels);
+pruneSiblings(whisperOut);
+await fetchModel(whisperOut, WHISPER_MODEL_ID, WHISPER_MODEL_REVISION, [
+  "config.json",
+  "generation_config.json",
+  "preprocessor_config.json",
+  "tokenizer.json",
+  "tokenizer_config.json",
+  "onnx/encoder_model_quantized.onnx",
+  "onnx/decoder_model_merged_quantized.onnx",
 ]);

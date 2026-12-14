@@ -15,6 +15,7 @@ declare const __VENDOR__: {
   onnx: string;
   models: string;
   bgModels: string;
+  whisperModels: string;
   tesseract: string;
   qpdf: string;
 };
