@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,7 +23,12 @@ class Settings(BaseSettings):
         "http://localhost:3000",
     ]
     ACCESS_CODE: str | None = None
-    TRUSTED_PROXY_HOPS: int = 0
+    # Proxies in front of the app that append to X-Forwarded-For. None (unset) means
+    # "auto": 2 on Render (Cloudflare edge + Render's proxy), 0 elsewhere. See
+    # proxy_hops() and .env.example.
+    TRUSTED_PROXY_HOPS: int | None = Field(default=None, ge=0, le=10)
+    # Render sets RENDER=true in every service's environment.
+    RENDER: bool = False
     # Header set by the edge proxy that always holds the real client IP and that
     # clients can't spoof (e.g. "true-client-ip" or "cf-connecting-ip" behind Cloudflare).
     # Takes precedence over X-Forwarded-For when present.
@@ -79,6 +84,17 @@ class Settings(BaseSettings):
         if isinstance(value, list):
             return [str(origin).strip() for origin in value if str(origin).strip()]
         return []
+
+    def proxy_hops(self) -> int:
+        """How many X-Forwarded-For entries (from the right) were added by our own proxies.
+
+        On Render a request passes Cloudflare and then Render's proxy; the header
+        reaches the app as "<client>, <cloudflare edge>" (anything further left is
+        whatever the client sent), so the client is 2 from the right.
+        """
+        if self.TRUSTED_PROXY_HOPS is not None:
+            return self.TRUSTED_PROXY_HOPS
+        return 2 if self.RENDER else 0
 
     def validate_production(self) -> None:
         """Validate production constraints according to Section 9.3."""
