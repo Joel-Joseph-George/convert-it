@@ -175,6 +175,7 @@ The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–
 **Pinned or held back (and why):**
 
 - `overrides.exceljs.unzipper` ^0.12.5 and `overrides.exceljs.uuid` ^11.1.1: ExcelJS 4.4 is unmaintained and pins vulnerable versions. The zip-slip advisory only affects extracting to disk, which the browser never does, but the override keeps the blocking audit green.
-- `overrides.jsdom` ~31.0.1: from jsdom 31.3, Vitest 5 can't read the bytes of a jsdom `Blob`, so the queue tests fail.
+- `jsdom` stays on `~31.2` (in `apps/web/package.json`, not an override): from 31.3, Vitest 5 can't read the bytes of a jsdom `Blob`, so the queue tests fail. A root `overrides` entry for it clashed with Dependabot's lockfiles and was removed.
+- `@types/node` majors are skipped by Dependabot: they follow the Node version in `ci.yml` (22).
 - TypeScript stays on 5.x until typescript-eslint supports 7 (it allows TS below 6.1).
 - `eslint-plugin-react-hooks` 7 runs only `rules-of-hooks` and `exhaustive-deps`. Its React Compiler rules (`refs`, `set-state-in-effect`, `immutability`, `static-components`) flag 35 existing patterns, to be migrated in their own PR.

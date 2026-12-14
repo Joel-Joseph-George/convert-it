@@ -16,6 +16,10 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Node's type definitions follow the Node version CI runs (node-version in ci.yml).
+      # Bump them together with that, not on their own.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
       - dependency-name: eslint-plugin-react-hooks
         update-types: ['version-update:semver-major']
     groups:
