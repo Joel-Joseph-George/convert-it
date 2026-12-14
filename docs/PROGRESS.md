@@ -603,3 +603,12 @@ Ten new image tools, all in the browser:
 **Dependencies:** svgo 4.1.0 (MIT). An override moves its `css-what` to 8.1 and `css-select` to 7, which fixes three moderate selector advisories.
 
 Verification: 461 Vitest tests in 49 files, and 15 Playwright tests for these tools (desktop and Pixel 7), each checking the downloaded file. The full Playwright suite (269 tests), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each tool was also checked by hand in the browser at desktop and phone widths, with no new console errors.
+
+## Faster CI
+
+Measured first: the browser tests are about 760 seconds of work and already kept all 4 cores of one runner busy, so the web check took 4–5.5 minutes.
+
+- The Playwright tests now run on 3 machines at once (`--shard=N/3`), and `fullyParallel` is on so one large file (the axe checks are 86 tests) can spread across workers and shards. The tests share no state.
+- Lint, type-check, Vitest and the npm audit run on their own machine.
+- The required **Frontend (Web)** check now just waits for those jobs and passes only if every one passed, so branch protection is unchanged.
+- From #111: PRs cancel their own outdated runs, the Playwright browser is cached, and PRs that don't touch `apps/api` skip the Docker build.

@@ -5,7 +5,8 @@ const PREVIEW_URL = 'http://127.0.0.1:4173';
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: false,
+  // Tests share no state, so a file's tests can spread across workers and CI shards.
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   // GitHub's runners have 4 cores; Playwright would use only half of them in CI.
