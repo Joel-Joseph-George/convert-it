@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 72 of the 74 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 83 of the 85 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,7 +96,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (74 tools)"]
+        Registry["Tool registry (85 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,13 +145,13 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **74 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **85 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
-### PDF (14)
+### PDF (25)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
-| PDF Editor | PDFs and JPG, PNG, WebP images | One PDF, only the selected pages, or one PDF per page (ZIP). Merge files, reorder (drag and drop), rotate, delete pages. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links open it | Browser (pdf.js + pdf-lib) |
+| PDF Editor | PDFs and JPG, PNG, WebP images | One PDF, only the selected pages, or one PDF per page (ZIP). Merge files, reorder (drag and drop), rotate, delete, duplicate and reverse pages, or keep only the odd or even ones. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links open it | Browser (pdf.js + pdf-lib) |
 | PDF to Images | PDF | PNG or JPG per page at 72/150/300 DPI (ZIP for several pages) | Browser (pdfjs-dist) |
 | PDF to Text | PDF with selectable text | TXT | Browser (pdfjs-dist) |
 | Compress PDF | PDF | Smaller PDF: photos re-compressed, text kept | Browser (pdf-lib) |
@@ -161,10 +161,21 @@ The directory has **74 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | Unlock PDF | Protected PDF + its password | PDF without a password | Browser (qpdf WASM) |
 | Add Watermark | PDFs | Text or logo watermark: diagonal, centre, tiled or a corner, on all or some pages | Browser (pdf-lib) |
 | Add Page Numbers | PDFs | Numbers at 6 positions, as "1", "Page 1", "1 of N" or "Page 1 of N" | Browser (pdf-lib) |
+| Header & Footer | PDFs | Text in any of 6 header and footer slots, with `{page}`, `{pages}`, `{file}` and `{date}`; can skip a cover page | Browser (pdf-lib) |
 | Flatten PDF Form | PDFs | Form answers turned into plain page content | Browser (pdf-lib) |
 | PDF Metadata | PDF | View, edit or remove the title, author, dates and XMP metadata | Browser (pdf-lib) |
 | Extract PDF Images | PDF | The pictures inside, JPEG copied as is, others as PNG (ZIP if several) | Browser |
 | Markdown to PDF | Markdown (.md, .txt) | Typeset PDF with selectable text, A4 or Letter, sans or serif | Browser (marked + pdf-lib) |
+| Text to PDF | Plain text (.txt, .log, .csv…) | PDF with selectable text, line breaks and spacing kept; A4, Letter, A5 or Legal, mono, sans or serif | Browser (pdf-lib) |
+| HTML to PDF | HTML file | Typeset PDF with selectable text; scripts, styles and forms removed, nothing fetched from the web (only embedded images are kept) | Browser (pdf-lib) |
+| Fill PDF Form | PDF form | Filled PDF, optionally flattened; text, checkbox, dropdown, list and radio fields with a live preview | Browser (pdf.js + pdf-lib) |
+| Crop PDF | PDF | Crop drawn on the page or typed per edge, or white margins detected; all pages, one page or a range | Browser (pdf.js + pdf-lib) |
+| Resize PDF Pages | PDFs | Pages fitted to A3, A4, A5, Letter, Legal or Tabloid, or a margin added around each page; text stays selectable | Browser (pdf-lib) |
+| Merge Front & Back Scans | Two PDFs (fronts, backs) | One PDF in reading order; backs scanned last page first are reversed | Browser (pdf-lib) |
+| N-up PDF | PDFs | 2, 4, 6 or 9 pages per sheet, across or down, with gap, margin and optional borders | Browser (pdf-lib) |
+| Redact PDF | PDF | Pages with boxes rebuilt as images with the boxes burned in, so the hidden content is gone (those pages lose selectable text); other pages keep theirs | Browser (pdf.js + pdf-lib) |
+| Compare PDFs | Two PDFs | Changed pixels in red page by page, a word-level text comparison, and a PDF of the changed pages | Browser (pdf.js + pdf-lib) |
+| Change PDF Password | PDF | New or removed open password; print, copy and edit permissions (AES-256) | Browser (qpdf WASM) |
 
 ### Images (24)
 
