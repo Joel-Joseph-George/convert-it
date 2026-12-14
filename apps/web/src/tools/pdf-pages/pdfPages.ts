@@ -218,3 +218,33 @@ export function baseName(name: string): string {
   const i = name.lastIndexOf(".");
   return i > 0 ? name.slice(0, i) : name || "document";
 }
+
+/** Each selected page followed by a copy of it. `copyKey` gives the copy a key of its own. */
+export function duplicatePages<T extends { key: string }>(
+  items: T[],
+  selected: ReadonlySet<string>,
+  copyKey: (item: T) => string,
+): T[] {
+  return items.flatMap((item) =>
+    selected.has(item.key) ? [item, { ...item, key: copyKey(item) }] : [item],
+  );
+}
+
+/**
+ * Reverse the order of the pages. With a selection, only the selected pages
+ * swap places among themselves; the others stay where they are.
+ */
+export function reversePages<T extends { key: string }>(
+  items: T[],
+  selected: ReadonlySet<string> = new Set(),
+): T[] {
+  if (selected.size === 0) return items.slice().reverse();
+  const picked = items.filter((item) => selected.has(item.key)).reverse();
+  let next = 0;
+  return items.map((item) => (selected.has(item.key) ? (picked[next++] as T) : item));
+}
+
+/** Keep the pages at odd (1st, 3rd…) or even (2nd, 4th…) positions in the current order. */
+export function keepParity<T>(items: T[], parity: "odd" | "even"): T[] {
+  return items.filter((_, i) => (parity === "odd" ? i % 2 === 0 : i % 2 === 1));
+}

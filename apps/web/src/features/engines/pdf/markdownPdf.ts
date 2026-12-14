@@ -10,18 +10,31 @@ import { createRenderHost, pagesToPdf, waitForImages, type LaidOutPage } from '.
  * self-hosted ones; nothing is fetched from elsewhere.
  */
 
-export type PaperSize = 'a4' | 'letter';
-export type TypeFace = 'sans' | 'serif';
+export type PaperSize = 'a4' | 'letter' | 'a5' | 'legal';
+export type TypeFace = 'sans' | 'serif' | 'mono';
 
 /** Page sizes in CSS pixels (96 per inch). */
 const PAPER: Record<PaperSize, [number, number]> = {
   a4: [794, 1123],
   letter: [816, 1056],
+  a5: [559, 794],
+  legal: [816, 1344],
 };
 /** Three-quarters of an inch on every side. */
 const MARGIN = 72;
 
-const DROP_TAGS = 'script, style, iframe, frame, frameset, object, embed, link, meta, base, form, input, button, textarea, select, noscript, template, svg, math';
+/** A margin in CSS pixels that leaves room for text on this paper. */
+function cleanMargin(margin: number | undefined, paper: PaperSize): number {
+  if (margin === undefined || !Number.isFinite(margin)) return MARGIN;
+  const [w] = PAPER[paper];
+  return Math.min(Math.max(0, margin), Math.floor(w / 4));
+}
+
+const DROP_TAGS =
+  'script, style, iframe, frame, frameset, object, embed, applet, portal, link, meta, base, form, input, button, textarea, select, noscript, template, svg, math, video, audio, source, track, picture';
+/** Attributes that can load something from elsewhere or run code. */
+const DROP_ATTRS = new Set(['style', 'srcset', 'background', 'poster', 'ping', 'lowsrc', 'dynsrc', 'data', 'codebase', 'formaction', 'action', 'srcdoc', 'manifest', 'longdesc', 'imagesrcset']);
+const URL_ATTRS = new Set(['href', 'src', 'xlink:href', 'cite']);
 
 /**
  * Markdown to HTML that is safe to lay out on the page: no scripts, no event
@@ -40,8 +53,13 @@ export function sanitizeHtml(html: string): string {
     for (const attr of [...el.attributes]) {
       const name = attr.name.toLowerCase();
       const value = attr.value.trim().toLowerCase();
-      if (name.startsWith('on') || name === 'style' || name === 'srcset' || name === 'background') el.removeAttribute(attr.name);
-      else if ((name === 'href' || name === 'src' || name === 'xlink:href') && value.startsWith('javascript:')) el.removeAttribute(attr.name);
+      // Browsers ignore tabs and line breaks inside a URL scheme ("java\tscript:").
+      // eslint-disable-next-line no-control-regex -- control characters are exactly what must go
+      const scheme = value.replace(/[\u0000-\u0020]+/g, '');
+      if (name.startsWith('on') || DROP_ATTRS.has(name)) el.removeAttribute(attr.name);
+      else if (URL_ATTRS.has(name) && /^(javascript|vbscript|data):/.test(scheme) && !(name === 'src' && /^data:image\//.test(scheme))) {
+        el.removeAttribute(attr.name);
+      }
     }
   }
   for (const img of doc.body.querySelectorAll('img')) {
@@ -51,7 +69,10 @@ export function sanitizeHtml(html: string): string {
     if (alt) img.replaceWith(doc.createTextNode(`[${alt}]`));
     else img.remove();
   }
-  for (const media of doc.body.querySelectorAll('video, audio, source, track, picture')) media.remove();
+  // Only pictures may load a source, and by now those are embedded data: images.
+  for (const el of doc.body.querySelectorAll('[src]')) {
+    if (el.tagName !== 'IMG') el.removeAttribute('src');
+  }
   return doc.body.innerHTML;
 }
 
@@ -59,7 +80,9 @@ function stylesFor(face: TypeFace): string {
   const body =
     face === 'serif'
       ? "'Caladea', 'Cambria', Georgia, 'Times New Roman', serif"
-      : "'Inter', 'Helvetica Neue', Arial, sans-serif";
+      : face === 'mono'
+        ? "'JetBrains Mono', Menlo, Consolas, monospace"
+        : "'Inter', 'Helvetica Neue', Arial, sans-serif";
   return `
 .md-pdf { font-family: ${body}; font-size: 15px; line-height: 1.6; color: #1f1f1f; overflow-wrap: break-word; }
 .md-pdf > :first-child { margin-top: 0; }
@@ -112,10 +135,10 @@ function breakPoints(article: HTMLElement): number[] {
 }
 
 /** Lay the document out and cut it into paper-sized pages. */
-export function layoutPages(article: HTMLElement, host: HTMLElement, paper: PaperSize): LaidOutPage[] {
+export function layoutPages(article: HTMLElement, host: HTMLElement, paper: PaperSize, margin = MARGIN): LaidOutPage[] {
   const [pageWidth, pageHeight] = PAPER[paper];
-  const contentWidth = pageWidth - MARGIN * 2;
-  const available = pageHeight - MARGIN * 2;
+  const contentWidth = pageWidth - margin * 2;
+  const available = pageHeight - margin * 2;
   const total = Math.ceil(article.getBoundingClientRect().height);
   const points = breakPoints(article);
   const pages: LaidOutPage[] = [];
@@ -130,7 +153,7 @@ export function layoutPages(article: HTMLElement, host: HTMLElement, paper: Pape
     const page = document.createElement('div');
     page.style.cssText = `position:relative;width:${pageWidth}px;height:${pageHeight}px;overflow:hidden;background:#fff;`;
     const clip = document.createElement('div');
-    clip.style.cssText = `position:absolute;left:${MARGIN}px;top:${MARGIN}px;width:${contentWidth}px;height:${Math.max(1, end - start)}px;overflow:hidden;`;
+    clip.style.cssText = `position:absolute;left:${margin}px;top:${margin}px;width:${contentWidth}px;height:${Math.max(1, end - start)}px;overflow:hidden;`;
     const copy = article.cloneNode(true) as HTMLElement;
     copy.style.position = 'absolute';
     copy.style.left = '0';
@@ -164,7 +187,7 @@ export async function markdownToPdf(
  */
 export async function htmlToPdf(
   safeHtml: string,
-  options: { paper: PaperSize; face: TypeFace; title?: string; author?: string },
+  options: { paper: PaperSize; face: TypeFace; title?: string; author?: string; margin?: number; extraCss?: string },
   onProgress: (fraction: number) => void = () => {},
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
@@ -175,16 +198,17 @@ export async function htmlToPdf(
   const host = createRenderHost();
   try {
     const style = document.createElement('style');
-    style.textContent = stylesFor(options.face);
+    style.textContent = stylesFor(options.face) + (options.extraCss ?? '');
     const [pageWidth] = PAPER[options.paper];
+    const margin = cleanMargin(options.margin, options.paper);
     const article = document.createElement('article');
     article.className = 'md-pdf';
-    article.style.cssText = `width:${pageWidth - MARGIN * 2}px;position:relative;`;
+    article.style.cssText = `width:${pageWidth - margin * 2}px;position:relative;`;
     article.innerHTML = safeHtml;
     host.append(style, article);
     await waitForImages(article);
     await document.fonts.ready;
-    const pages = layoutPages(article, host, options.paper);
+    const pages = layoutPages(article, host, options.paper, margin);
     article.remove();
     onProgress(0.1);
     const bytes = await pagesToPdf(pages, (f) => onProgress(0.1 + f * 0.85), signal);

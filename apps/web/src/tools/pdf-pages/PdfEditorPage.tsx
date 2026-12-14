@@ -2,9 +2,11 @@ import * as React from "react";
 import { useFinePointer } from "@/lib/device";
 import type * as PdfJs from "pdfjs-dist";
 import {
+  ArrowDownUp,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
   FileArchive,
   Loader2,
@@ -23,7 +25,10 @@ import { cn } from "@/lib/utils";
 import {
   baseName,
   buildPdf,
+  duplicatePages,
   type EditorPage,
+  keepParity,
+  reversePages,
   type EditorSource,
   type ImageFit,
   movePage,
@@ -132,6 +137,8 @@ export default function PdfEditorPage(): React.ReactElement {
   const tasks = React.useRef(new Map<string, PdfJs.PDFDocumentLoadingTask>());
   const nextId = React.useRef(0);
   const sourceCount = React.useRef(0);
+  const copyCount = React.useRef(0);
+  const [announcement, setAnnouncement] = React.useState("");
 
   React.useEffect(() => {
     const open = tasks.current;
@@ -298,6 +305,25 @@ export default function PdfEditorPage(): React.ReactElement {
     setSelected(new Set());
   };
 
+  const duplicateSelected = (): void => {
+    // The copy's key keeps the source id prefix, so removing the file removes its copies too.
+    setPages((prev) => duplicatePages(prev, selected, (p) => `${p.key}~${copyCount.current++}`));
+    setAnnouncement(`${selected.size} ${selected.size === 1 ? "page" : "pages"} duplicated.`);
+  };
+
+  const reverseTargets = (): void => {
+    setPages((prev) => reversePages(prev, selected));
+    setAnnouncement(hasSelection ? "Selected pages reversed." : "Page order reversed.");
+  };
+
+  const keepOnly = (parity: "odd" | "even"): void => {
+    const kept = keepParity(pages, parity);
+    const keys = new Set(kept.map((p) => p.key));
+    setPages(kept);
+    setSelected((prev) => new Set([...prev].filter((key) => keys.has(key))));
+    setAnnouncement(`Kept the ${kept.length} ${parity} ${kept.length === 1 ? "page" : "pages"}.`);
+  };
+
   const outputBase = (): string => {
     const first = sources[0];
     const name = first ? baseName(first.file.name) : "document";
@@ -346,6 +372,9 @@ export default function PdfEditorPage(): React.ReactElement {
       />
 
       {error && <ErrorBanner message={error} />}
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
 
       {sources.length === 0 ? (
         loading > 0 ? (
@@ -459,6 +488,48 @@ export default function PdfEditorPage(): React.ReactElement {
                     <RotateCw className="h-3.5 w-3.5" />
                   </IconButton>
                 </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={reverseTargets}
+                  disabled={pages.length < 2 || selected.size === 1}
+                >
+                  <ArrowDownUp className="mr-1.5 h-3.5 w-3.5" />
+                  {hasSelection ? "Reverse selected" : "Reverse order"}
+                </Button>
+                <div
+                  role="group"
+                  aria-label="Keep pages"
+                  className="flex items-center gap-0.5 rounded-btn border border-border bg-card pl-2.5 pr-0.5"
+                >
+                  <span className="mr-1 text-xs text-muted-foreground">Keep</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2"
+                    aria-label="Keep odd pages"
+                    onClick={() => keepOnly("odd")}
+                    disabled={pages.length < 2}
+                  >
+                    Odd
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2"
+                    aria-label="Keep even pages"
+                    onClick={() => keepOnly("even")}
+                    disabled={pages.length < 2}
+                  >
+                    Even
+                  </Button>
+                </div>
+                {hasSelection && (
+                  <Button variant="secondary" size="sm" onClick={duplicateSelected}>
+                    <Copy className="mr-1.5 h-3.5 w-3.5" />
+                    Duplicate selected
+                  </Button>
+                )}
                 {hasSelection && (
                   <Button variant="secondary" size="sm" onClick={deleteSelected}>
                     <Trash2 className="mr-1.5 h-3.5 w-3.5" />
@@ -479,8 +550,8 @@ export default function PdfEditorPage(): React.ReactElement {
 
             <p className="text-xs text-muted-foreground">
               {finePointer
-                ? "Drag a page to move it, or use the arrow buttons. Click a page's checkbox to select it; shift-click selects a range. Changes only apply when you save."
-                : "Use the arrow buttons to move a page. Tap a page's checkbox to select it. Changes only apply when you save."}
+                ? "Drag a page to move it, or use the arrow buttons. Click a page's checkbox to select it; shift-click selects a range. Reverse, Keep odd or even, and Duplicate work on the current order. Changes only apply when you save."
+                : "Use the arrow buttons to move a page. Tap a page's checkbox to select it. Reverse, Keep odd or even, and Duplicate work on the current order. Changes only apply when you save."}
             </p>
 
             {pages.length === 0 ? (
