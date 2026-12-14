@@ -183,8 +183,9 @@ function TableResult({ output }: { output: Extract<InstantOutput, { kind: 'table
         <table className="w-full border-collapse text-left text-xs">
           <thead className="sticky top-0 bg-muted">
             <tr>
-              {output.columns.map((c) => (
-                <th key={c} scope="col" className="px-3 py-1.5 font-medium text-foreground">
+              {output.columns.map((c, i) => (
+                // Columns can repeat (a CSV with two "Name" headers), so the index is the key.
+                <th key={i} scope="col" className="px-3 py-1.5 font-medium text-foreground">
                   {c}
                 </th>
               ))}
