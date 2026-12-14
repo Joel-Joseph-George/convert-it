@@ -1,7 +1,7 @@
 /**
  * The main colours of a picture, by median cut: the pixels are split again
  * and again along their widest colour channel until there are as many boxes
- * as colours wanted; each box's average is one colour.
+ * as colours wanted; each box gives one colour, its most common shade.
  */
 
 export interface PaletteColor {
@@ -76,22 +76,37 @@ export function medianCut(pixels: Uint32Array, count: number): PaletteColor[] {
     }
     boxes = [...boxes.slice(0, best), box.subarray(0, mid), box.subarray(mid), ...boxes.slice(best + 1)];
   }
-  const colors = boxes
-    .filter((box) => box.length > 0)
-    .map((box) => {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (const c of box) {
-        r += channel(c, 16);
-        g += channel(c, 8);
-        b += channel(c, 0);
-      }
-      const n = box.length;
-      const [rr, gg, bb] = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
-      return { r: rr, g: gg, b: bb, hex: toHex(rr, gg, bb), share: n / pixels.length };
-    });
+  const colors = boxes.filter((box) => box.length > 0).map((box) => ({ ...representative(box), share: box.length / pixels.length }));
   return colors.sort((a, b) => b.share - a.share);
+}
+
+/**
+ * A colour that is really in the box: the average of its most common shade
+ * (32 levels per channel). A plain average of a box that spans a gradient is
+ * a muddy colour found nowhere in the picture.
+ */
+function representative(box: Uint32Array): { r: number; g: number; b: number; hex: string } {
+  const buckets = new Map<number, [number, number, number, number]>();
+  let best: [number, number, number, number] | undefined;
+  for (const c of box) {
+    const r = channel(c, 16);
+    const g = channel(c, 8);
+    const b = channel(c, 0);
+    const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = [0, 0, 0, 0];
+      buckets.set(key, bucket);
+    }
+    bucket[0]++;
+    bucket[1] += r;
+    bucket[2] += g;
+    bucket[3] += b;
+    if (!best || bucket[0] > best[0]) best = bucket;
+  }
+  const [n, r, g, b] = best ?? [1, 0, 0, 0];
+  const [rr, gg, bb] = [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+  return { r: rr, g: gg, b: bb, hex: toHex(rr, gg, bb) };
 }
 
 /** CSS custom properties: `--color-1: #aabbcc;` … */

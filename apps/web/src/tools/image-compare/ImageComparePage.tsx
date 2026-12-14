@@ -120,6 +120,12 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
     }
   };
 
+  // Dragging on the picture moves the slider too (the range input below is the keyboard control).
+  const moveTo = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (box.width > 0) setPosition(Math.round(Math.min(100, Math.max(0, ((e.clientX - box.left) / box.width) * 100))));
+  };
+
   const [urlA, urlB] = [useObjectUrl(previews[0]), useObjectUrl(previews[1])];
   const diffUrl = useObjectUrl(diff?.blob ?? null);
   const aspect = pair ? `${pair[0].width} / ${pair[0].height}` : undefined;
@@ -182,7 +188,7 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
           maxFileSizeMB={MAX_FILE_MB}
           multiple
           compact={!!a}
-          categoryName={a ? 'image B' : 'two images'}
+          categoryName={a ? 'images' : 'two images'}
         />
       )}
 
@@ -197,7 +203,7 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
                     key={v.value}
                     className={cn(
                       'cursor-pointer rounded px-3 py-1.5 text-center text-xs transition-colors focus-within:ring-2 focus-within:ring-ring',
-                      view === v.value ? 'bg-card font-medium text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                      view === v.value ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
                     <input type="radio" name="compare-view" value={v.value} checked={view === v.value} onChange={() => setView(v.value)} className="sr-only" />
@@ -220,11 +226,22 @@ export default function ImageComparePage({ tool }: { tool: ToolDefinition }): Re
 
           {view === 'slider' && urlA && urlB && (
             <div className="space-y-2">
-              <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-btn border border-border bg-muted" style={{ aspectRatio: aspect }}>
-                <img src={urlA} alt={`Image A: ${a?.name ?? ''}`} className="absolute inset-0 h-full w-full object-fill" />
+              <div
+                className="relative mx-auto w-full max-w-4xl cursor-ew-resize touch-none select-none overflow-hidden rounded-btn border border-border bg-muted"
+                style={{ aspectRatio: aspect }}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  moveTo(e);
+                }}
+                onPointerMove={(e) => {
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e);
+                }}
+              >
+                <img src={urlA} alt={`Image A: ${a?.name ?? ''}`} draggable={false} className="absolute inset-0 h-full w-full object-fill" />
                 <img
                   src={urlB}
                   alt={`Image B: ${b?.name ?? ''}`}
+                  draggable={false}
                   className="absolute inset-0 h-full w-full object-fill"
                   style={{ clipPath: `inset(0 0 0 ${position}%)` }}
                 />

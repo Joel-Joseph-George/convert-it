@@ -96,6 +96,7 @@
 ### Planned work
 The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–#70 are closed (see v0.4.0 above). Next:
 - **P2 and P3 tools** from the Jellykit research (section 4 of `docs/research/jellykit-rnd.md`), to be filed as a few bundled issues by category.
+  - [x] **P2 images (#90)** and **Resize Image in pixels (#102)**: Remove White Background, Stitch Images, Split Image, Border & Rounded Corners, GIF Maker, Compare Images, Colour Palette, Image to Base64; Resize Image gets a Percentage/Pixels mode with an aspect-ratio lock. The SVG Optimizer and Social Media Image Resizer from #93 came in the same PR; the rest of #93 is separate.
 - **UI translations (i18n):** the interface in major languages such as Japanese, Chinese, French, German, Spanish and Hindi.
 - **#19** In-browser transcription (Whisper) and subtitles.
 - **#10** Rate-limit IP behind Render's proxy: set `TRUSTED_PROXY_HOPS` on Render (see below).

@@ -155,7 +155,7 @@ export function ResizeOptions({ values, onPatch, source, count = 1, idPrefix = '
               key={m.value}
               className={cn(
                 'cursor-pointer rounded-[calc(var(--radius-btn,6px)-2px)] px-2 py-1.5 text-center text-xs transition-colors focus-within:ring-2 focus-within:ring-ring',
-                settings.mode === m.value ? 'bg-card font-medium text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                settings.mode === m.value ? 'bg-primary font-medium text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <input

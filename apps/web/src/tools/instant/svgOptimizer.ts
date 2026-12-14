@@ -37,11 +37,11 @@ export function optimizeSvg(text: string, settings: SvgOptimizeSettings): SvgOpt
   return { data, before: encoder.encode(text).length, after: encoder.encode(data).length };
 }
 
-/** "−42.5%" style saving (or "+3%" when the file grew). */
+/** How much smaller, "42.5%"; negative ("−3.0%") when the file grew. */
 export function savedPercent(before: number, after: number): string {
   if (before === 0) return '0%';
   const pct = ((before - after) / before) * 100;
-  return `${pct >= 0 ? '−' : '+'}${Math.abs(pct).toFixed(1)}%`;
+  return `${pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}%`;
 }
 
 export const svgOptimizer: InstantTool = {
@@ -69,7 +69,8 @@ export const svgOptimizer: InstantTool = {
         items: [
           { label: 'Before', value: formatBytes(result.before) },
           { label: 'After', value: formatBytes(result.after) },
-          { label: 'Saved', value: savedPercent(result.before, result.after) },
+          { label: 'Saved', value: result.after <= result.before ? formatBytes(result.before - result.after) : '0 B' },
+          { label: 'Reduction', value: savedPercent(result.before, result.after) },
         ],
       });
       out.push({ kind: 'image', label: `Before: ${file.name}`, blob: new Blob([original], { type: 'image/svg+xml' }), filename: file.name, alt: `Preview of the original ${file.name}` });
