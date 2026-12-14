@@ -1,4 +1,5 @@
-import { EngineError, type ConvertContext } from '../types';
+import { EngineError, type ConvertContext, type ConvertResult } from '../types';
+import { checkInputSize } from './limits';
 
 /**
  * Canvas helpers shared by the image tools in this folder (watermark, favicon,
@@ -34,6 +35,7 @@ export function checkCancelled(ctx: ConvertContext): void {
 
 /** Decode a photo into a canvas, upright. */
 export async function decodeToCanvas(file: File): Promise<HTMLCanvasElement> {
+  await checkInputSize(file);
   const { decodeImage } = await import('@/tools/image-editor/render');
   try {
     return await decodeImage(file);
@@ -103,4 +105,35 @@ export function parseHexColor(value: string): string | null {
   }
   if (/^[0-9a-f]{6}$/i.test(hex)) return `#${hex.toLowerCase()}`;
   return null;
+}
+
+const NAMED_COLORS: Record<string, string | null> = {
+  transparent: null,
+  white: '#ffffff',
+  black: '#000000',
+};
+
+/**
+ * A colour from a "white / black / transparent / custom" choice: the hex code
+ * for custom (refused when it isn't one), null for transparent.
+ */
+export function chosenColor(choice: string, custom: string, label = 'Background colour'): string | null {
+  if (choice === 'custom') {
+    const hex = parseHexColor(custom);
+    if (!hex) throw new EngineError('INVALID_OPTIONS', `${label}: "${custom}" isn't a colour. Use a hex code such as #0f172a.`);
+    return hex;
+  }
+  return choice in NAMED_COLORS ? (NAMED_COLORS[choice] ?? null) : '#ffffff';
+}
+
+/** "#aabbcc" to [r, g, b]. */
+export function hexToRgb(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Encode a canvas as a result file. */
+export async function canvasResult(canvas: HTMLCanvasElement, format: RasterFormat, filename: string): Promise<ConvertResult> {
+  const blob = await encodeCanvas(canvas, format);
+  return { filename, blob, mime: RASTER_MIME[format], sizeBytes: blob.size };
 }

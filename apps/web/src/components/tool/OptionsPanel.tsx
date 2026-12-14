@@ -44,7 +44,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
             id={`${idPrefix}-${opt.id}`}
             value={String(val)}
             onChange={(e) => onChange(opt.id, e.target.value)}
-            className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring [@media(pointer:coarse)]:text-base"
           >
             {opt.choices?.map((c) => (
               <option key={c.value} value={c.value}>
@@ -96,7 +96,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
             onChange={(e) => onChange(opt.id, Number(e.target.value))}
             min={opt.min}
             max={opt.max}
-            className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring [@media(pointer:coarse)]:text-base"
           />
         );
 
@@ -112,7 +112,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
             id={`${idPrefix}-${opt.id}`}
             value={String(val)}
             onChange={(e) => onChange(opt.id, e.target.value)}
-            className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            className="h-9 w-full rounded-btn border border-border bg-card px-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring [@media(pointer:coarse)]:text-base"
           />
         );
     }

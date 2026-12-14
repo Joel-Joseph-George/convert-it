@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 62 of the 64 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 72 of the 74 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,7 +96,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (64 tools)"]
+        Registry["Tool registry (74 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **64 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **74 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
 ### PDF (14)
 
@@ -166,7 +166,7 @@ The directory has **64 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | Extract PDF Images | PDF | The pictures inside, JPEG copied as is, others as PNG (ZIP if several) | Browser |
 | Markdown to PDF | Markdown (.md, .txt) | Typeset PDF with selectable text, A4 or Letter, sans or serif | Browser (marked + pdf-lib) |
 
-### Images (14)
+### Images (24)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -175,7 +175,7 @@ The directory has **64 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | Compress Image | PNG, JPG, WebP | JPG, WebP, PNG at Low / Balanced / High, or under a target size in KB; never larger than the original | Browser (Canvas) |
 | HEIC to JPG | HEIC, HEIF | JPG, PNG | Browser (heic2any) |
 | SVG to PNG | SVG | PNG, WebP (1×, 2×, 4×) | Browser (Canvas) |
-| Resize Image | PNG, JPG, WebP | Resized image, same or another format | Browser (Canvas) |
+| Resize Image | PNG, JPG, WebP | Resized by percentage, or to exact pixels with the aspect ratio locked or not (also as a chained step) | Browser (Canvas) |
 | Remove Background | Photos of people (JPG, PNG, WebP) | PNG/WebP with transparency, or a white/black background | Browser (ORMBG via ONNX) |
 | Remove Photo Metadata | JPG, PNG, WebP | Same format without EXIF/GPS/XMP, pixels untouched | Browser |
 | Image Metadata Viewer | JPG, PNG, WebP, HEIC, TIFF, AVIF | Camera, exposure, date and GPS; full list as CSV; optional clean copy | Browser |
@@ -184,6 +184,16 @@ The directory has **64 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | Favicon Generator | PNG, JPG, WebP, SVG, GIF, BMP, AVIF | ZIP with favicon.ico, PNG icons, `site.webmanifest` and the `<link>` tags | Browser |
 | Image to ICO | PNG, JPG, WebP, SVG, GIF, BMP, AVIF | Windows .ico with the chosen sizes (16–256 px) | Browser |
 | Signature Extractor | Photo of a signature on paper | Transparent PNG cut to the ink | Browser (Canvas) |
+| Remove White Background | Logos, signatures, product shots on a plain background | PNG/WebP with the background colour (detected or chosen) made transparent, with tolerance and edge softening | Browser (Canvas) |
+| Stitch Images | Several photos | One image: stacked, side by side or a grid, with gap, background and alignment | Browser (Canvas) |
+| Split Image | Photo | ZIP of tiles: a grid (e.g. 3 × 3 for Instagram) or carousel slides | Browser (Canvas + fflate) |
+| Border & Rounded Corners | Photos | Border, rounded corners or a circle crop; transparent corners in PNG/WebP | Browser (Canvas) |
+| GIF Maker | Several images | Animated GIF with frame time, width and looping | Browser (gifenc) |
+| Compare Images | Two images | Slider and side-by-side views, and a difference image (PNG) with the share of changed pixels | Browser (Canvas) |
+| Colour Palette from Image | Photos, SVG | Main colours with hex/RGB to copy, CSS variables, a PNG swatch strip | Browser |
+| Image to Base64 | PNG, JPG, GIF, WebP, SVG, AVIF, BMP, ICO | Data URL, `<img>` tag and CSS background | Browser |
+| SVG Optimizer | SVG | Smaller SVG (SVGO), scripts removed, with before/after size and preview | Browser (svgo) |
+| Social Media Image Resizer | Photos | Instagram, X, LinkedIn, Facebook, YouTube, Pinterest and Open Graph sizes, cropped to fill or fitted on a background | Browser (Canvas) |
 
 ### Video & Audio (8)
 

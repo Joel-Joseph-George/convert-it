@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { getToolById } from '@/features/registry/tools';
 import {
   defaultStep,
+  keepsImageSize,
   nextTools,
   type Step,
 } from '@/features/workflows/conversion';
@@ -19,7 +20,7 @@ import {
   type Preset,
   type RecentRun,
 } from '@/features/workflows/library';
-import { OptionsPanel } from './OptionsPanel';
+import { ToolOptions } from './ToolOptions';
 
 const field = 'rounded-btn border border-border bg-card px-2 py-1.5 text-sm';
 const UNAVAILABLE = 'Browser storage is unavailable.';
@@ -30,10 +31,15 @@ export function ChainEditor({
   first,
   tail,
   onChange,
+  source,
+  count,
 }: {
   first: Step;
   tail: Step[];
   onChange: (tail: Step[]) => void;
+  /** The first queued file, for steps whose options start from it. */
+  source?: File;
+  count?: number;
 }) {
   const next = nextTools(tail.at(-1) ?? first);
   if (!next.length && !tail.length) return null;
@@ -42,6 +48,8 @@ export function ChainEditor({
       {tail.map((step, index) => {
         const tool = getToolById(step.toolId);
         if (!tool) return null;
+        // The queued file's size only holds while every earlier step keeps it.
+        const sameSize = [first, ...tail.slice(0, index)].every(keepsImageSize);
         const replace = (updated: Step) => {
           const following = tail.slice(index + 1);
           if (
@@ -83,12 +91,19 @@ export function ChainEditor({
             {tool.engine.kind === 'server' && (
               <p>This step uploads its input to the conversion server.</p>
             )}
-            <OptionsPanel
-              options={tool.options}
+            {!sameSize && step.toolId === 'image-resize' && (
+              <p className="text-xs text-muted-foreground">
+                Sizes here apply to the picture the step before makes.
+              </p>
+            )}
+            <ToolOptions
+              tool={tool}
               values={step.options}
               idPrefix={`step-${index + 2}`}
-              onChange={(id, value) =>
-                replace({ ...step, options: { ...step.options, [id]: value } })
+              source={sameSize ? source : undefined}
+              count={count}
+              onPatch={(patch) =>
+                replace({ ...step, options: { ...step.options, ...patch } })
               }
             />
           </div>

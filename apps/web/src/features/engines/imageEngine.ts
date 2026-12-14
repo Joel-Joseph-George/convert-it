@@ -1,4 +1,6 @@
 import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './types';
+import { readResizeSettings, resizeProblem, resizeTarget } from './image/resize';
+import { checkInputSize, checkOutputSize } from './image/limits';
 
 function getMimeFromFormat(format: string): string {
   switch (format.toLowerCase()) {
@@ -111,11 +113,22 @@ async function decodeSvg(file: File): Promise<Decoded> {
 
 async function decode(file: File): Promise<Decoded> {
   if (isSvg(file)) return decodeSvg(file);
+  await checkInputSize(file);
   try {
     const bitmap = await createImageBitmap(file);
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
     throw new EngineError('FILE_CORRUPT', `Could not decode image ${file.name}.`);
+  }
+}
+
+/** Refuse an output too large to make, freeing the decoded picture first. */
+function checkSize(width: number, height: number, decoded: Decoded): void {
+  try {
+    checkOutputSize(width, height);
+  } catch (err) {
+    decoded.close();
+    throw err;
   }
 }
 
@@ -143,6 +156,12 @@ export const imageEngine: BrowserEngine = {
     const resizeWidth = Number(options.resize || 0);
     const scalePercentage = Number(options.percentage || 100);
     const scaleMultiplier = Number(options.scale || 1);
+    // Resize Image in pixels mode: exact sizes, or one side with each image's own shape.
+    const pixelResize = options.mode === 'pixels' ? readResizeSettings(options) : null;
+    if (pixelResize) {
+      const problem = resizeProblem(options);
+      if (problem) throw new EngineError('INVALID_OPTIONS', problem);
+    }
 
     for (let i = 0; i < total; i++) {
       if (ctx.signal?.aborted) {
@@ -165,13 +184,17 @@ export const imageEngine: BrowserEngine = {
         let targetWidth = bitmap.width;
         let targetHeight = bitmap.height;
 
-        if (resizeWidth > 0 && targetWidth > 0) {
+        if (pixelResize) {
+          ({ width: targetWidth, height: targetHeight } = resizeTarget(targetWidth, targetHeight, pixelResize));
+          checkSize(targetWidth, targetHeight, bitmap);
+        } else if (resizeWidth > 0 && targetWidth > 0) {
           const ratio = targetHeight / targetWidth;
           targetWidth = options.onlyShrink ? Math.min(targetWidth, resizeWidth) : resizeWidth;
           targetHeight = Math.max(1, Math.round(targetWidth * ratio));
         } else if (scalePercentage !== 100 && scalePercentage > 0) {
-          targetWidth = Math.round(targetWidth * (scalePercentage / 100));
-          targetHeight = Math.round(targetHeight * (scalePercentage / 100));
+          targetWidth = Math.max(1, Math.round(targetWidth * (scalePercentage / 100)));
+          targetHeight = Math.max(1, Math.round(targetHeight * (scalePercentage / 100)));
+          if (scalePercentage > 100) checkSize(targetWidth, targetHeight, bitmap);
         } else if (scaleMultiplier > 1) {
           targetWidth = Math.round(targetWidth * scaleMultiplier);
           targetHeight = Math.round(targetHeight * scaleMultiplier);

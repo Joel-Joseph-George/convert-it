@@ -11,9 +11,9 @@ import { categoryLabel } from '@/features/registry/categories';
 import { PrivacyLine } from '@/components/shared/PrivacyLine';
 import { DropZone } from '@/components/tool/DropZone';
 import { FormatPills } from '@/components/tool/FormatPills';
-import { OptionsPanel } from '@/components/tool/OptionsPanel';
+import { ToolOptions } from '@/components/tool/ToolOptions';
 import { ChainEditor, ConversionLibrary } from '@/components/tool/ConversionWorkflow';
-import { defaultStep, needsServerFallback, nextTools, type Step } from '@/features/workflows/conversion';
+import { defaultStep, needsServerFallback, nextTools, stepProblem, type Step } from '@/features/workflows/conversion';
 import { ServerFallbackNotice } from '@/components/tool/ServerFallbackNotice';
 import { FileQueue } from '@/components/tool/FileQueue';
 import { DataPreviewTable } from '@/components/tool/DataPreviewTable';
@@ -193,6 +193,7 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
     }
   };
 
+  const optionProblem = [first, ...tail].map(stepProblem).find((p) => p !== null) ?? null;
   const hasPendingItems = toolItems.some(
     (i) => i.status === 'ready' || i.status === 'failed'
   );
@@ -317,15 +318,23 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
           />
 
           {/* Tool Options */}
-          {tool.options.length > 0 && (
-            <OptionsPanel
-              options={tool.options}
-              values={currentOptions}
-              onChange={(optId, val) => setOption(tool.id, optId, val)}
-            />
-          )}
+          <ToolOptions
+            tool={tool}
+            values={currentOptions}
+            onPatch={(patch) => {
+              for (const [optId, val] of Object.entries(patch)) setOption(tool.id, optId, val);
+            }}
+            source={toolItems[0]?.file}
+            count={toolItems.length}
+          />
 
-          <ChainEditor first={first} tail={tail} onChange={(steps) => setTail(tool.id, steps)} />
+          <ChainEditor
+            first={first}
+            tail={tail}
+            onChange={(steps) => setTail(tool.id, steps)}
+            source={toolItems[0]?.file}
+            count={toolItems.length}
+          />
           <ConversionLibrary
             key={toolId}
             first={first} busy={isConverting} storageError={storageError}
@@ -352,7 +361,8 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
               <Button
                 size="lg"
                 onClick={handleConvert}
-                disabled={!hasPendingItems || isConverting || isToolUnavailable}
+                disabled={!hasPendingItems || isConverting || isToolUnavailable || optionProblem !== null}
+                aria-describedby={optionProblem ? 'convert-blocked' : undefined}
                 className="w-full h-11 text-sm font-medium gap-2 shadow-none"
               >
                 <Play className="h-4 w-4 fill-current" />
@@ -364,6 +374,11 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
                     : 'All files converted'}
                 </span>
               </Button>
+              {optionProblem && hasPendingItems && (
+                <p id="convert-blocked" className="mt-2 text-xs text-destructive">
+                  {optionProblem}
+                </p>
+              )}
             </div>
           )}
 
