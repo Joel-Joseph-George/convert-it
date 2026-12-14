@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { PDFDocument, PDFName, StandardFonts, degrees } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFString, StandardFonts, degrees } from 'pdf-lib';
 
 // qpdf's WebAssembly is served from /vendor in the app; in tests it is read from node_modules.
 const require = createRequire(import.meta.url);
@@ -23,8 +23,20 @@ import { boxToPixels, buildRedactedPdf } from '@/features/engines/pdf/redact';
 import { changeLabel, diffPixels } from '@/features/engines/pdf/compare';
 import { escapeHtml, htmlBody, plainTextCss, textToHtml } from '@/features/engines/pdf/textPdf';
 import { sanitizeHtml } from '@/features/engines/pdf/markdownPdf';
-import { changePdfSecurity, isEncrypted, isUnrestricted, protectPdf, securityArgs, type SecuritySettings } from '@/features/engines/pdfSecurity';
-import { pdfHeaderFooterEngine, pdfNupEngine, pdfPermissionsEngine, pdfResizeEngine } from '@/features/engines/pdf/engines';
+import {
+  changePdfSecurity,
+  isEncrypted,
+  isUnrestricted,
+  protectPdf,
+  securityArgs,
+  type SecuritySettings,
+} from '@/features/engines/pdfSecurity';
+import {
+  pdfHeaderFooterEngine,
+  pdfNupEngine,
+  pdfPermissionsEngine,
+  pdfResizeEngine,
+} from '@/features/engines/pdf/engines';
 import { duplicatePages, keepParity, reversePages } from '@/tools/pdf-pages/pdfPages';
 import { interleaveScans } from '@/tools/instant/interleaveScans';
 import { getToolById } from '@/features/registry/tools';
@@ -60,7 +72,9 @@ interface TextItem {
 }
 
 /** Text on each page with positions in viewport coordinates (after /Rotate, origin top-left), via pdf.js. */
-async function pageTexts(bytes: Uint8Array): Promise<{ items: TextItem[]; text: string; width: number; height: number }[]> {
+async function pageTexts(
+  bytes: Uint8Array,
+): Promise<{ items: TextItem[]; text: string; width: number; height: number }[]> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const task = pdfjs.getDocument({ data: bytes.slice(), verbosity: 0 });
   const pdf = await task.promise;
@@ -81,7 +95,8 @@ async function pageTexts(bytes: Uint8Array): Promise<{ items: TextItem[]; text: 
   return pages;
 }
 
-const file = (bytes: Uint8Array, name: string, type = 'application/pdf') => new File([bytes.slice().buffer], name, { type });
+const file = (bytes: Uint8Array, name: string, type = 'application/pdf') =>
+  new File([bytes.slice().buffer], name, { type });
 const ctx = { onProgress: () => {} };
 const garbage = new TextEncoder().encode('%PDF-1.7\nthis is not really a pdf at all');
 
@@ -107,7 +122,12 @@ describe('display geometry', () => {
     expect(displayPointToPdf(270, box, 0, 0)).toEqual({ x: 600, y: 800 });
   });
   it('turns a display rectangle into an unrotated box', () => {
-    expect(displayRectToBox(0, box, { x: 0.1, y: 0.25, w: 0.5, h: 0.5 })).toEqual({ x: 60, y: 200, width: 300, height: 400 });
+    expect(displayRectToBox(0, box, { x: 0.1, y: 0.25, w: 0.5, h: 0.5 })).toEqual({
+      x: 60,
+      y: 200,
+      width: 300,
+      height: 400,
+    });
     // Turned 90°: the displayed page is 800 wide and 600 tall.
     const r = displayRectToBox(90, box, { x: 0, y: 0, w: 0.5, h: 1 });
     expect(r).toEqual({ x: 0, y: 0, width: 600, height: 400 });
@@ -140,13 +160,21 @@ describe('Header & Footer', () => {
 
   it('keeps font size and margin sensible', () => {
     expect(cleanStyle({ fontSize: 0, margin: -5 }, { fontSize: 10, margin: 28 })).toEqual({ fontSize: 10, margin: 0 });
-    expect(cleanStyle({ fontSize: 500, margin: 9999 }, { fontSize: 10, margin: 28 })).toEqual({ fontSize: 72, margin: 400 });
+    expect(cleanStyle({ fontSize: 500, margin: 9999 }, { fontSize: 10, margin: 28 })).toEqual({
+      fontSize: 72,
+      margin: 400,
+    });
     expect(cleanStyle({ fontSize: Number.NaN }, { fontSize: 11, margin: 28 })).toEqual({ fontSize: 11, margin: 28 });
   });
 
   it('writes header and footer text in its slots, skipping the cover', async () => {
     const out = await addHeaderFooter(await makePdf(3), {
-      slots: { 'top-left': '{file}', 'top-right': '{date}', 'bottom-center': 'Page {page} of {pages}', 'bottom-left': '' },
+      slots: {
+        'top-left': '{file}',
+        'top-right': '{date}',
+        'bottom-center': 'Page {page} of {pages}',
+        'bottom-left': '',
+      },
       fontSize: 10,
       margin: 28,
       start: 1,
@@ -213,14 +241,32 @@ describe('Header & Footer', () => {
   });
 
   it('the engine asks for some text and names the output', async () => {
-    const empty = Object.fromEntries(['headerLeft', 'headerCenter', 'headerRight', 'footerLeft', 'footerCenter', 'footerRight'].map((k) => [k, ' ']));
-    await expectEngineError(pdfHeaderFooterEngine.run([file(await makePdf(1), 'a.pdf')], empty, 'pdf', ctx), /at least one/);
-    const [res] = await pdfHeaderFooterEngine.run([file(await makePdf(1), 'a.pdf')], { footerCenter: '{page}' }, 'pdf', ctx);
+    const empty = Object.fromEntries(
+      ['headerLeft', 'headerCenter', 'headerRight', 'footerLeft', 'footerCenter', 'footerRight'].map((k) => [k, ' ']),
+    );
+    await expectEngineError(
+      pdfHeaderFooterEngine.run([file(await makePdf(1), 'a.pdf')], empty, 'pdf', ctx),
+      /at least one/,
+    );
+    const [res] = await pdfHeaderFooterEngine.run(
+      [file(await makePdf(1), 'a.pdf')],
+      { footerCenter: '{page}' },
+      'pdf',
+      ctx,
+    );
     expect(res?.filename).toBe('a_header-footer.pdf');
   });
 
   it('reports locked and broken PDFs plainly', async () => {
-    const opts = { slots: { 'top-left': 'x' }, fontSize: 10, margin: 28, start: 1, skipFirst: false, fileName: '', date: '' };
+    const opts = {
+      slots: { 'top-left': 'x' },
+      fontSize: 10,
+      margin: 28,
+      start: 1,
+      skipFirst: false,
+      fileName: '',
+      date: '',
+    };
     await expectEngineError(addHeaderFooter(await encryptedPdf(), opts, '"locked.pdf"'), /password protected/);
     await expectEngineError(addHeaderFooter(garbage, opts, '"broken.pdf"'), /could not be read/);
   });
@@ -230,7 +276,11 @@ describe('Header & Footer', () => {
 
 describe('layout maths', () => {
   it('fits and centres content in a box', () => {
-    expect(fitInto({ width: 100, height: 200 }, { x: 0, y: 0, width: 100, height: 100 })).toEqual({ x: 25, y: 0, scale: 0.5 });
+    expect(fitInto({ width: 100, height: 200 }, { x: 0, y: 0, width: 100, height: 100 })).toEqual({
+      x: 25,
+      y: 0,
+      scale: 0.5,
+    });
     expect(fitInto({ width: 0, height: 10 }, { x: 5, y: 5, width: 10, height: 10 }).scale).toBe(0);
   });
 
@@ -248,7 +298,11 @@ describe('layout maths', () => {
     expect(chooseLayout(6, PAPER_PT.a4, a4, 0, 0)).toEqual({ sheet: [841.89, 595.28], cols: 3, rows: 2 });
     expect(chooseLayout(9, PAPER_PT.a4, a4, 0, 0)).toEqual({ sheet: [595.28, 841.89], cols: 3, rows: 3 });
     // Landscape slides, 2 per sheet: stacked on a portrait sheet.
-    expect(chooseLayout(2, PAPER_PT.a4, { width: 960, height: 540 }, 0, 0)).toEqual({ sheet: [595.28, 841.89], cols: 1, rows: 2 });
+    expect(chooseLayout(2, PAPER_PT.a4, { width: 960, height: 540 }, 0, 0)).toEqual({
+      sheet: [595.28, 841.89],
+      cols: 1,
+      rows: 2,
+    });
   });
 
   it('orders slots across or down', () => {
@@ -307,7 +361,10 @@ describe('Resize pages and add margins', () => {
   });
 
   it('refuses a margin that leaves no room', async () => {
-    await expectEngineError(resizePages(await makePdf(1), { mode: 'paper', paper: 'a5', orientation: 'auto', margin: 300 }), /margin/);
+    await expectEngineError(
+      resizePages(await makePdf(1), { mode: 'paper', paper: 'a5', orientation: 'auto', margin: 300 }),
+      /margin/,
+    );
   });
 
   it('keeps blank pages (no content stream) as blank pages', async () => {
@@ -318,9 +375,19 @@ describe('Resize pages and add margins', () => {
   });
 
   it('the engine converts millimetres and names the file', async () => {
-    const [res] = await pdfResizeEngine.run([file(await makePdf(1), 'deck.pdf')], { mode: 'paper', paper: 'letter', margin: 0 }, 'pdf', ctx);
+    const [res] = await pdfResizeEngine.run(
+      [file(await makePdf(1), 'deck.pdf')],
+      { mode: 'paper', paper: 'letter', margin: 0 },
+      'pdf',
+      ctx,
+    );
     expect(res?.filename).toBe('deck_letter.pdf');
-    const [res2] = await pdfResizeEngine.run([file(await makePdf(1), 'deck.pdf')], { mode: 'margin', margin: 25.4 }, 'pdf', ctx);
+    const [res2] = await pdfResizeEngine.run(
+      [file(await makePdf(1), 'deck.pdf')],
+      { mode: 'margin', margin: 25.4 },
+      'pdf',
+      ctx,
+    );
     const page = (await PDFDocument.load(new Uint8Array(await (res2 as { blob: Blob }).blob.arrayBuffer()))).getPage(0);
     expect(res2?.filename).toBe('deck_margins.pdf');
     expect(page.getWidth()).toBeCloseTo(744, 3);
@@ -353,11 +420,25 @@ describe('N-up', () => {
   });
 
   it('turns the sheet landscape for 2-up and orders down when asked', async () => {
-    const out = await nUp(await makePdf(4), { perSheet: 2, order: 'down', paper: 'a4', gap: 10, margin: 10, border: false });
+    const out = await nUp(await makePdf(4), {
+      perSheet: 2,
+      order: 'down',
+      paper: 'a4',
+      gap: 10,
+      margin: 10,
+      border: false,
+    });
     const doc = await PDFDocument.load(out);
     expect(doc.getPageCount()).toBe(2);
     expect(doc.getPage(0).getWidth()).toBeCloseTo(841.89, 1);
-    const out9 = await nUp(await makePdf(10), { perSheet: 9, order: 'down', paper: 'a4', gap: 0, margin: 0, border: false });
+    const out9 = await nUp(await makePdf(10), {
+      perSheet: 9,
+      order: 'down',
+      paper: 'a4',
+      gap: 0,
+      margin: 0,
+      border: false,
+    });
     const sheets = await pageTexts(out9);
     expect(sheets).toHaveLength(2);
     const pos = (s: string) => must(sheets[0]?.items.find((i) => i.str === s));
@@ -410,7 +491,14 @@ describe('Merge front and back scans', () => {
     const { bytes, pages, mismatch } = await mergeScans(fronts, backs, { backsReversed: true });
     expect(pages).toBe(6);
     expect(mismatch).toBe(false);
-    expect((await pageTexts(bytes)).map((p) => p.text)).toEqual(['Front 1', 'Back 3', 'Front 2', 'Back 2', 'Front 3', 'Back 1']);
+    expect((await pageTexts(bytes)).map((p) => p.text)).toEqual([
+      'Front 1',
+      'Back 3',
+      'Front 2',
+      'Back 2',
+      'Front 3',
+      'Back 1',
+    ]);
   });
 
   it('the simple tool asks for the second file, can swap files, and says when counts differ', async () => {
@@ -418,7 +506,10 @@ describe('Merge front and back scans', () => {
     const backs = file(await makePdf(1, { label: 'Back' }), 'backs.pdf');
     const one = await interleaveScans.run({ text: '', files: [fronts] }, {});
     expect(one[0]).toMatchObject({ kind: 'message', tone: 'info' });
-    const out = await interleaveScans.run({ text: '', files: [backs, fronts] }, { frontsFile: 'second', backsReversed: false });
+    const out = await interleaveScans.run(
+      { text: '', files: [backs, fronts] },
+      { frontsFile: 'second', backsReversed: false },
+    );
     expect(out[0]).toMatchObject({ kind: 'message', tone: 'info' });
     const result = out[1];
     if (result?.kind !== 'file') throw new Error('expected a file');
@@ -433,7 +524,11 @@ describe('Merge front and back scans', () => {
 // ---------- crop ----------
 
 describe('Crop PDF', () => {
-  function image(width: number, height: number, ink: { x: number; y: number; w: number; h: number }[]): Uint8ClampedArray {
+  function image(
+    width: number,
+    height: number,
+    ink: { x: number; y: number; w: number; h: number }[],
+  ): Uint8ClampedArray {
     const data = new Uint8ClampedArray(width * height * 4).fill(255);
     for (const r of ink) {
       for (let y = r.y; y < r.y + r.h; y++) {
@@ -449,7 +544,12 @@ describe('Crop PDF', () => {
   }
 
   it('finds the content inside white margins', () => {
-    expect(contentBounds(image(100, 200, [{ x: 10, y: 20, w: 30, h: 40 }]), 100, 200)).toEqual({ x: 0.1, y: 0.1, w: 0.3, h: 0.2 });
+    expect(contentBounds(image(100, 200, [{ x: 10, y: 20, w: 30, h: 40 }]), 100, 200)).toEqual({
+      x: 0.1,
+      y: 0.1,
+      w: 0.3,
+      h: 0.2,
+    });
     expect(contentBounds(image(10, 10, []), 10, 10)).toBeNull();
     // Near-white specks (scanner dust) don't count.
     const dusty = image(10, 10, []);
@@ -463,7 +563,12 @@ describe('Crop PDF', () => {
     expect(padded.y).toBeCloseTo(0.49);
     expect(padded.w).toBeCloseTo(0.215);
     expect(padded.h).toBeCloseTo(0.22);
-    expect(unionRects([{ x: 0.1, y: 0.1, w: 0.1, h: 0.1 }, null, { x: 0.5, y: 0.6, w: 0.1, h: 0.1 }])).toEqual({ x: 0.1, y: 0.1, w: 0.5, h: 0.6 });
+    expect(unionRects([{ x: 0.1, y: 0.1, w: 0.1, h: 0.1 }, null, { x: 0.5, y: 0.6, w: 0.1, h: 0.1 }])).toEqual({
+      x: 0.1,
+      y: 0.1,
+      w: 0.5,
+      h: 0.6,
+    });
     expect(unionRects([null])).toBeNull();
     const clamped = clampFraction({ x: -1, y: 2, w: 0, h: 5 });
     expect(Object.values(clamped).map((v) => Math.round(v * 1000) / 1000)).toEqual([0, 0.98, 0.02, 0.02]);
@@ -487,8 +592,14 @@ describe('Crop PDF', () => {
   });
 
   it('needs at least one page, and reports locked PDFs', async () => {
-    await expectEngineError(cropPages(await makePdf(1), () => null), /at least one page/);
-    await expectEngineError(cropPages(await encryptedPdf(), () => ({ x: 0, y: 0, w: 1, h: 1 })), /password protected/);
+    await expectEngineError(
+      cropPages(await makePdf(1), () => null),
+      /at least one page/,
+    );
+    await expectEngineError(
+      cropPages(await encryptedPdf(), () => ({ x: 0, y: 0, w: 1, h: 1 })),
+      /password protected/,
+    );
   });
 });
 
@@ -575,7 +686,10 @@ describe('Fill PDF Form', () => {
   });
 
   it('names the field when its text can’t be written with the form font', async () => {
-    await expectEngineError(fillForm(await formPdf(), { 'applicant.name': '日本語' }, { flatten: false }), /"applicant.name" contains characters/);
+    await expectEngineError(
+      fillForm(await formPdf(), { 'applicant.name': '日本語' }, { flatten: false }),
+      /"applicant.name" contains characters/,
+    );
   });
 
   it('removes an XFA form so readers show the AcroForm values', async () => {
@@ -661,23 +775,100 @@ describe('Redact PDF', () => {
     expect(doc.getTitle()).toBeUndefined();
   });
 
+  it('cuts kept pages loose so links, comments and fields cannot drag a redacted page along', async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const secret = doc.addPage([600, 800]);
+    secret.drawText('HIDDEN-SALARY-9876', { x: 72, y: 700, size: 14, font });
+    const kept = doc.addPage([600, 800]);
+    kept.drawText('Contents', { x: 72, y: 700, size: 14, font });
+    const ctx = doc.context;
+    // A comment on the redacted page, answered from the kept page.
+    const note = ctx.register(
+      ctx.obj({
+        Type: 'Annot',
+        Subtype: 'Text',
+        Rect: [0, 0, 10, 10],
+        Contents: PDFString.of('HIDDEN-NOTE'),
+        P: secret.ref,
+      }),
+    );
+    secret.node.set(PDFName.of('Annots'), ctx.obj([note]));
+    const annots = [
+      // Table-of-contents link to the redacted page.
+      ctx.obj({ Type: 'Annot', Subtype: 'Link', Rect: [72, 690, 200, 710], Dest: [secret.ref, PDFName.of('Fit')] }),
+      ctx.obj({
+        Type: 'Annot',
+        Subtype: 'Link',
+        Rect: [72, 600, 200, 620],
+        A: { S: 'GoTo', D: [secret.ref, PDFName.of('Fit')] },
+      }),
+      ctx.obj({ Type: 'Annot', Subtype: 'Text', Rect: [0, 0, 10, 10], IRT: note, Contents: PDFString.of('Reply') }),
+      ctx.obj({
+        Type: 'Annot',
+        Subtype: 'Link',
+        Rect: [72, 500, 200, 520],
+        A: { S: 'URI', URI: PDFString.of('https://example.com/') },
+      }),
+    ];
+    kept.node.set(PDFName.of('Annots'), ctx.obj(annots.map((a) => ctx.register(a))));
+    // One field with a widget on each page.
+    const field = doc.getForm().createTextField('salary');
+    field.setText('HIDDEN-FIELD-555');
+    field.addToPage(secret, { x: 72, y: 600, width: 200, height: 24 });
+    field.addToPage(kept, { x: 72, y: 400, width: 200, height: 24 });
+    const { bytes } = await buildRedactedPdf(
+      await doc.save(),
+      new Map([[0, [{ x: 0, y: 0, w: 0.1, h: 0.1 }]]]),
+      async () => ({
+        bytes: PNG_1PX,
+        kind: 'png',
+      }),
+    );
+    const raw = new TextDecoder('latin1').decode(bytes);
+    expect(raw).not.toContain('HIDDEN-SALARY');
+    expect(raw).not.toContain('HIDDEN-NOTE');
+    const out = await PDFDocument.load(bytes);
+    // Only the two output pages exist in the file: no stray copy of the original page 1.
+    const pageObjects = out.context
+      .enumerateIndirectObjects()
+      .filter(([, obj]) => obj instanceof PDFDict && obj.get(PDFName.of('Type')) === PDFName.of('Page'));
+    expect(pageObjects).toHaveLength(2);
+    // The kept page keeps its text, its visible field value (flattened) and its web link.
+    const texts = await pageTexts(bytes);
+    expect(texts[1]?.text).toContain('Contents');
+    const keptAnnots = must(out.getPage(1).node.Annots());
+    expect(keptAnnots.size()).toBe(1);
+    const link = must(keptAnnots.lookupMaybe(0, PDFDict)?.lookupMaybe(PDFName.of('A'), PDFDict));
+    expect(link.lookupMaybe(PDFName.of('URI'), PDFString)?.decodeText()).toBe('https://example.com/');
+  });
+
   it('needs a box, can be cancelled, and reports locked PDFs', async () => {
     const raster = async () => ({ bytes: PNG_1PX, kind: 'png' as const });
     await expectEngineError(buildRedactedPdf(await secretPdf(), new Map(), raster), /at least one box/);
     const controller = new AbortController();
     controller.abort();
     await expectEngineError(
-      buildRedactedPdf(await secretPdf(), new Map([[0, [{ x: 0, y: 0, w: 1, h: 1 }]]]), raster, { signal: controller.signal }),
+      buildRedactedPdf(await secretPdf(), new Map([[0, [{ x: 0, y: 0, w: 1, h: 1 }]]]), raster, {
+        signal: controller.signal,
+      }),
       /Cancelled/,
     );
-    await expectEngineError(buildRedactedPdf(await encryptedPdf(), new Map([[0, [{ x: 0, y: 0, w: 1, h: 1 }]]]), raster), /password protected/);
+    await expectEngineError(
+      buildRedactedPdf(await encryptedPdf(), new Map([[0, [{ x: 0, y: 0, w: 1, h: 1 }]]]), raster),
+      /password protected/,
+    );
   });
 });
 
 // ---------- compare ----------
 
 describe('Compare PDFs', () => {
-  const solid = (w: number, h: number, v: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(v), width: w, height: h });
+  const solid = (w: number, h: number, v: number) => ({
+    data: new Uint8ClampedArray(w * h * 4).fill(v),
+    width: w,
+    height: h,
+  });
 
   it('counts changed pixels and ignores faint differences', () => {
     const a = solid(4, 4, 255);
@@ -710,7 +901,9 @@ describe('Text to PDF and HTML to PDF', () => {
   it('escapes text and keeps paragraphs and line breaks', () => {
     expect(escapeHtml('<a href="x">&</a>')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
     const html = textToHtml('﻿line 1\r\nline\t2\n\n\n<script>alert(1)</script>\f');
-    expect(html).toBe('<p class="plain">line 1\nline    2</p>\n<p class="plain">&lt;script&gt;alert(1)&lt;/script&gt;</p>');
+    expect(html).toBe(
+      '<p class="plain">line 1\nline    2</p>\n<p class="plain">&lt;script&gt;alert(1)&lt;/script&gt;</p>',
+    );
     expect(textToHtml('   \n\n ')).toBe('');
   });
 
@@ -721,7 +914,10 @@ describe('Text to PDF and HTML to PDF', () => {
   });
 
   it('takes the body and title of an HTML document', () => {
-    expect(htmlBody('<html><head><title> Report </title></head><body><h1>Hi</h1></body></html>')).toEqual({ body: '<h1>Hi</h1>', title: 'Report' });
+    expect(htmlBody('<html><head><title> Report </title></head><body><h1>Hi</h1></body></html>')).toEqual({
+      body: '<h1>Hi</h1>',
+      title: 'Report',
+    });
     expect(htmlBody('<p>bare</p>').body).toBe('<p>bare</p>');
   });
 
@@ -743,7 +939,9 @@ describe('Text to PDF and HTML to PDF', () => {
       <table background="https://evil.test/t.png"><tr><td>cell</td></tr></table>
       <div srcdoc="<script>"></div><blockquote cite="https://evil.test/c">quote</blockquote>`;
     const clean = sanitizeHtml(dirty);
-    expect(clean).not.toMatch(/<script|<style|<link|<meta|<base|<iframe|<object|<embed|<svg|<math|<video|<audio|<picture|<source|<input|<form|<button/i);
+    expect(clean).not.toMatch(
+      /<script|<style|<link|<meta|<base|<iframe|<object|<embed|<svg|<math|<video|<audio|<picture|<source|<input|<form|<button/i,
+    );
     expect(clean).not.toMatch(/evil\.test|javascript:|onclick|style=|background=|srcdoc|data:text/i);
     expect(clean).toContain('[Chart]');
     expect(clean).toContain('data:image/png;base64');
@@ -762,7 +960,14 @@ describe('Text to PDF and HTML to PDF', () => {
 // ---------- change password / permissions ----------
 
 describe('Change PDF password and permissions', () => {
-  const base: SecuritySettings = { currentPassword: '', newPassword: '', ownerPassword: '', print: 'full', copy: true, modify: 'all' };
+  const base: SecuritySettings = {
+    currentPassword: '',
+    newPassword: '',
+    ownerPassword: '',
+    print: 'full',
+    copy: true,
+    modify: 'all',
+  };
 
   it('builds qpdf arguments', () => {
     expect(isUnrestricted(base)).toBe(true);
@@ -787,10 +992,16 @@ describe('Change PDF password and permissions', () => {
 
   it('changes the open password: the old one stops working, the new one opens it', async () => {
     const locked = await encryptedPdf();
-    const changed = await changePdfSecurity(locked, { ...base, currentPassword: 'open-sesame', newPassword: 'new-pass' });
+    const changed = await changePdfSecurity(locked, {
+      ...base,
+      currentPassword: 'open-sesame',
+      newPassword: 'new-pass',
+    });
     expect(await isEncrypted(changed)).toBe(true);
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-    await expect(pdfjs.getDocument({ data: changed.slice(), password: 'open-sesame', verbosity: 0 }).promise).rejects.toThrow();
+    await expect(
+      pdfjs.getDocument({ data: changed.slice(), password: 'open-sesame', verbosity: 0 }).promise,
+    ).rejects.toThrow();
     const task = pdfjs.getDocument({ data: changed.slice(), password: 'new-pass', verbosity: 0 });
     expect((await task.promise).numPages).toBe(2);
     await task.destroy();
@@ -818,18 +1029,34 @@ describe('Change PDF password and permissions', () => {
 
   it('explains wrong, missing and weak passwords, and no-op requests', async () => {
     const locked = await encryptedPdf();
-    await expectEngineError(changePdfSecurity(locked, { ...base, currentPassword: 'nope' }), /current password is wrong/);
+    await expectEngineError(
+      changePdfSecurity(locked, { ...base, currentPassword: 'nope' }),
+      /current password is wrong/,
+    );
     await expectEngineError(changePdfSecurity(locked, { ...base, newPassword: 'abcd' }), /needs its current password/);
     await expectEngineError(changePdfSecurity(await makePdf(1), { ...base, newPassword: 'abc' }), /at least 4/);
-    await expectEngineError(changePdfSecurity(await makePdf(1), { ...base, newPassword: 'same1', ownerPassword: 'same1' }), /different/);
+    await expectEngineError(
+      changePdfSecurity(await makePdf(1), { ...base, newPassword: 'same1', ownerPassword: 'same1' }),
+      /different/,
+    );
     await expectEngineError(changePdfSecurity(await makePdf(1), base), /no password or limits/);
     await expectEngineError(changePdfSecurity(garbage, { ...base, newPassword: 'abcd' }), /Could not read/);
   });
 
   it('the engine names the result by what it did', async () => {
-    const [secured] = await pdfPermissionsEngine.run([file(await makePdf(1), 'a.pdf')], { newPassword: 'abcd1' }, 'pdf', ctx);
+    const [secured] = await pdfPermissionsEngine.run(
+      [file(await makePdf(1), 'a.pdf')],
+      { newPassword: 'abcd1' },
+      'pdf',
+      ctx,
+    );
     expect(secured?.filename).toBe('a_secured.pdf');
-    const [opened] = await pdfPermissionsEngine.run([file(await encryptedPdf(), 'b.pdf')], { currentPassword: 'open-sesame' }, 'pdf', ctx);
+    const [opened] = await pdfPermissionsEngine.run(
+      [file(await encryptedPdf(), 'b.pdf')],
+      { currentPassword: 'open-sesame' },
+      'pdf',
+      ctx,
+    );
     expect(opened?.filename).toBe('b_unlocked.pdf');
   });
 });
@@ -887,7 +1114,10 @@ describe('P2 PDF tools in the registry', () => {
   });
 
   it('are found by the words people use', () => {
-    const top = (q: string) => searchTools(TOOLS, q).slice(0, 3).map((t) => t.id);
+    const top = (q: string) =>
+      searchTools(TOOLS, q)
+        .slice(0, 3)
+        .map((t) => t.id);
     expect(top('redact pdf')).toContain('redact-pdf');
     expect(top('crop pdf')).toContain('crop-pdf');
     expect(top('compare pdf')).toContain('compare-pdf');
