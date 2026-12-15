@@ -83,8 +83,9 @@ export function validateRegistry(tools: ToolDefinition[] = TOOLS): ValidationErr
     }
 
     // 5. Inputs & Outputs
-    // Simple tools that take files may leave the list empty to accept any file.
-    const anyFile = tool.instant?.input === 'files' || tool.instant?.input === 'text-or-files';
+    // Simple tools that take files, and custom pages (which check their own
+    // input), may leave the list empty to accept any file or none.
+    const anyFile = tool.instant?.input === 'files' || tool.instant?.input === 'text-or-files' || tool.customPage === true;
     if (!tool.inputs || !Array.isArray(tool.inputs.extensions) || (tool.inputs.extensions.length === 0 && !anyFile)) {
       errors.push({
         toolId: tool.id,
