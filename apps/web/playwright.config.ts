@@ -23,9 +23,9 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
-      // The P2 PDF and P3 image tools on a phone: touch input, a narrow screen and less memory.
+      // The P2 and P3 PDF tools and the P3 image tools on a phone: touch input, a narrow screen and less memory.
       name: 'mobile',
-      testMatch: /(pdf-p2-tools|image-p3-tools)\.spec\.ts/,
+      testMatch: /(pdf-p[23]-tools|image-p3-tools)\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     {

@@ -1,6 +1,14 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './types';
 import { createZipArchive } from './zipUtil';
+import { parsePageRange } from './pdf/common';
+import { renderPageImage, type PageImageType } from './pdf/renderPages';
+
+const IMAGE_TYPES: Record<'png' | 'jpg' | 'webp', PageImageType> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+};
 
 // Configure local worker source for pdfjs-dist (zero third-party CDN requests)
 if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
@@ -9,30 +17,6 @@ if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
 
 function baseNameOf(file: File): string {
   return file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-}
-
-async function renderPageImage(
-  pdf: pdfjsLib.PDFDocumentProxy,
-  pageNumber: number,
-  scale: number,
-  format: 'png' | 'jpg'
-): Promise<Blob> {
-  const page = await pdf.getPage(pageNumber);
-  const viewport = page.getViewport({ scale });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil(viewport.width);
-  canvas.height = Math.ceil(viewport.height);
-  const ctx2d = canvas.getContext('2d');
-  if (!ctx2d) throw new EngineError('CONVERSION_FAILED', 'Canvas is unavailable in this browser.');
-  // PDF pages are white paper; without this JPGs get a black background.
-  ctx2d.fillStyle = '#ffffff';
-  ctx2d.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvas, canvasContext: ctx2d, viewport }).promise;
-  page.cleanup();
-  const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, mime, 0.92));
-  if (!blob) throw new EngineError('CONVERSION_FAILED', `Could not encode page ${pageNumber}.`);
-  return blob;
 }
 
 export const pdfRenderEngine: BrowserEngine = {
@@ -71,24 +55,30 @@ export const pdfRenderEngine: BrowserEngine = {
           }
           const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
           results.push({ filename: `${baseName}.txt`, blob, mime: 'text/plain', sizeBytes: blob.size });
-        } else if (targetFormat === 'png' || targetFormat === 'jpg') {
+        } else if (targetFormat === 'png' || targetFormat === 'jpg' || targetFormat === 'webp') {
           const dpi = Number(options.dpi) || 150;
           const scale = dpi / 72;
-          const mime = targetFormat === 'jpg' ? 'image/jpeg' : 'image/png';
+          const mime = IMAGE_TYPES[targetFormat];
+          const range = options.pages === 'range' ? String(options.pageRange ?? '') : '';
+          if (options.pages === 'range' && !range.trim()) {
+            throw new EngineError('INVALID_OPTIONS', 'Type the pages to save, like 1-3, 5.');
+          }
+          const pages = parsePageRange(range, pdf.numPages).map((i) => i + 1);
+          const digits = String(pdf.numPages).length;
+          const pageName = (p: number) => `${baseName}_page-${String(p).padStart(digits, '0')}.${targetFormat}`;
 
-          if (pdf.numPages === 1) {
-            const blob = await renderPageImage(pdf, 1, scale, targetFormat);
-            results.push({ filename: `${baseName}.${targetFormat}`, blob, mime, sizeBytes: blob.size });
+          if (pages.length === 1) {
+            const only = pages[0] ?? 1;
+            const { blob } = await renderPageImage(pdf, only, scale, mime);
+            const filename = pdf.numPages === 1 ? `${baseName}.${targetFormat}` : pageName(only);
+            results.push({ filename, blob, mime, sizeBytes: blob.size });
           } else {
             const entries = [];
-            for (let p = 1; p <= pdf.numPages; p++) {
+            for (const [n, p] of pages.entries()) {
               if (ctx.signal?.aborted) throw new EngineError('CONVERSION_CANCELLED', 'Cancelled.');
-              const blob = await renderPageImage(pdf, p, scale, targetFormat);
-              entries.push({
-                name: `${baseName}_page-${String(p).padStart(String(pdf.numPages).length, '0')}.${targetFormat}`,
-                data: new Uint8Array(await blob.arrayBuffer()),
-              });
-              ctx.onProgress(Math.round((p / pdf.numPages) * 95));
+              const { blob } = await renderPageImage(pdf, p, scale, mime);
+              entries.push({ name: pageName(p), data: blob });
+              ctx.onProgress(Math.round(((n + 1) / pages.length) * 95));
             }
             const zip = await createZipArchive(entries);
             results.push({ filename: `${baseName}_pages.zip`, blob: zip, mime: 'application/zip', sizeBytes: zip.size });

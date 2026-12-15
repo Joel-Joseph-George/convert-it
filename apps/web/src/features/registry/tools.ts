@@ -681,12 +681,12 @@ const CORE_TOOLS: ToolDefinition[] = [
     keywords: [
       'pdf', 'editor', 'merge', 'combine', 'join', 'split', 'extract', 'rotate', 'delete',
       'remove', 'pages', 'organize', 'reorder', 'rearrange', 'sort', 'move',
-      'images to pdf', 'jpg to pdf', 'png to pdf', 'photos to pdf',
+      'images to pdf', 'jpg to pdf', 'png to pdf', 'photos to pdf', 'heic to pdf', 'tiff to pdf',
     ],
     popular: true,
     inputs: {
-      extensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
-      mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+      extensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'tif', 'tiff'],
+      mimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/tiff'],
       multiple: true,
       maxFiles: 50,
     },
@@ -698,19 +698,20 @@ const CORE_TOOLS: ToolDefinition[] = [
   {
     id: 'pdf-to-images',
     name: 'PDF to Images',
-    description: 'Render and extract high-resolution PNG or JPG images from PDF pages.',
+    description: 'Save PDF pages as sharp PNG, JPG or WebP images: every page or just the ones you pick, from several PDFs at once.',
     category: 'pdf',
     alsoIn: ['image'],
-    keywords: ['pdf', 'images', 'png', 'jpg', 'extract', 'render', 'pages'],
+    keywords: ['pdf', 'images', 'png', 'jpg', 'webp', 'extract', 'render', 'pages', 'pdf to jpg', 'pdf to png'],
     inputs: {
       extensions: ['pdf'],
       mimeTypes: ['application/pdf'],
-      multiple: false,
-      maxFiles: 1,
+      multiple: true,
+      maxFiles: 20,
     },
     outputs: [
       { value: 'png', label: 'PNG' },
       { value: 'jpg', label: 'JPG' },
+      { value: 'webp', label: 'WebP' },
     ],
     options: [
       {
@@ -724,9 +725,21 @@ const CORE_TOOLS: ToolDefinition[] = [
           { value: '300', label: '300 DPI (Print ready)' },
         ],
       },
+      {
+        id: 'pages',
+        label: 'Pages',
+        type: 'select',
+        default: 'all',
+        choices: [
+          { value: 'all', label: 'All pages' },
+          { value: 'range', label: 'Some pages' },
+        ],
+      },
+      { id: 'pageRange', label: 'Page numbers, e.g. 1-3, 5', type: 'text', default: '1', showWhen: { optionId: 'pages', equals: 'range' } },
     ],
+    notes: 'Several pages come as a ZIP. Very large pages are scaled down to 40 megapixels. Safari can’t make WebP; choose PNG or JPG there.',
     engine: { kind: 'browser', id: 'pdf-render' },
-    limits: { maxFileSizeMB: 100, maxFiles: 1 },
+    limits: { maxFileSizeMB: 100, maxFiles: 20 },
   },
   {
     id: 'pdf-to-text',

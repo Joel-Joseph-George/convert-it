@@ -17,6 +17,11 @@ import {
   Scaling,
   Stamp,
   TextCursorInput,
+  BookOpen,
+  Highlighter,
+  Presentation,
+  Wrench,
+  ScanLine,
 } from 'lucide-react';
 
 /** Icons for this group's tools, keyed by registry id. */
@@ -38,4 +43,9 @@ export const ICONS: Record<string, LucideIcon> = {
   'redact-pdf': Eraser,
   'compare-pdf': FileDiff,
   'change-pdf-password': KeyRound,
+  'pdf-viewer': BookOpen,
+  'annotate-pdf': Highlighter,
+  'pdf-to-powerpoint': Presentation,
+  'repair-pdf': Wrench,
+  'scan-to-pdf': ScanLine,
 };

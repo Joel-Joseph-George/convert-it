@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 108 of the 110 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 113 of the 115 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,12 +96,12 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (110 tools)"]
+        Registry["Tool registry (115 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
             Media["Mediabunny (WebCodecs)\nffmpeg.wasm fallback\n(audio, video, trim, compress, GIF)"]
-            PDF["pdf-lib, pdfjs-dist, qpdf WASM, tesseract.js\n(PDF Editor, sign, protect, OCR, watermark)"]
+            PDF["pdf-lib, pdfjs-dist, qpdf WASM, tesseract.js, pptxgenjs\n(PDF Editor, viewer, annotate, sign, protect, OCR, repair)"]
             Office["docx-preview, pptx-renderer, ExcelJS, docx\n(Office to PDF, PDF to Word/Excel)"]
             Data["SheetJS, yaml\n(CSV, Excel, JSON, YAML)"]
             Images["Canvas, heic2any, ORMBG via ONNX\n(image tools, background removal)"]
@@ -145,14 +145,19 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **110 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
-### PDF (25)
+### PDF (30)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
-| PDF Editor | PDFs and JPG, PNG, WebP images | One PDF, only the selected pages, or one PDF per page (ZIP). Merge files, reorder (drag and drop), rotate, delete, duplicate and reverse pages, or keep only the odd or even ones. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links open it | Browser (pdf.js + pdf-lib) |
-| PDF to Images | PDF | PNG or JPG per page at 72/150/300 DPI (ZIP for several pages) | Browser (pdfjs-dist) |
+| PDF Editor | PDFs and JPG, PNG, WebP, HEIC and TIFF images (every page of a multi-page TIFF) | One PDF, only the selected pages, or one PDF per page (ZIP). Merge files, reorder (drag and drop), rotate, delete, duplicate and reverse pages, or keep only the odd or even ones. Replaces Merge, Split, Rotate, Remove Pages, Organize and Images to PDF; their old links open it | Browser (pdf.js + pdf-lib) |
+| PDF to Images | Up to 20 PDFs | PNG, JPG or WebP at 72/150/300 DPI, all pages or a range (ZIP for several pages) | Browser (pdfjs-dist) |
+| PDF Viewer | PDF | Read with thumbnails, zoom and text search, then open the PDF in another PDF tool | Browser (pdf.js) |
+| Annotate PDF | PDF | Highlights, freehand drawing and comments saved as real PDF annotations (editable in Acrobat or Preview) | Browser (pdf.js + pdf-lib) |
+| Scan to PDF | Photos of pages, or the camera | One PDF: each photo straightened by its 4 corners, in colour, greyscale or black and white, on A4, Letter or the photo's size | Browser (pdf-lib) |
+| PDF to PowerPoint | PDF | PPTX with one page picture per slide, a range of pages, page-sized or 16:9/4:3 slides | Browser (pdf.js + pptxgenjs) |
+| Repair PDF | Damaged PDF | PDF rebuilt by qpdf, or by pdf-lib from the pages it can still read | Browser (qpdf WASM + pdf-lib) |
 | PDF to Text | PDF with selectable text | TXT | Browser (pdfjs-dist) |
 | Compress PDF | PDF | Smaller PDF: photos re-compressed, text kept | Browser (pdf-lib) |
 | OCR PDF | Scanned PDF | Searchable PDF (invisible text layer) or TXT; English | Browser (tesseract.js) |

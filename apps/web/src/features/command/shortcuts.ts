@@ -38,6 +38,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: ['mod', 'K'],
     description: 'In Chat with PDF: jump to the question box (press again for the palette)',
   },
+  { keys: ['mod', 'F'], description: 'In the PDF Viewer: search the PDF (Enter for the next match)' },
   { keys: ['?'], description: 'Show keyboard shortcuts' },
   {
     keys: ['mod', 'V'],

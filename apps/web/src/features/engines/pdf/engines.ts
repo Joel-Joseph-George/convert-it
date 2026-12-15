@@ -8,11 +8,12 @@ import type { DateStyle, Slot } from './headerFooter';
 import type { NupOrder, Orientation, PaperName, PerSheet } from './layout';
 import type { PaperSize, TypeFace } from './markdownPdf';
 import type { ModifyPermission, PrintPermission } from '../pdfSecurity';
+import type { SlideSize } from './toPptx';
 
 /**
  * Browser engines for Add Watermark, Add Page Numbers, Header & Footer, Flatten
- * PDF Form, Extract PDF Images, Markdown/Text/HTML to PDF, Resize Pages, N-up
- * and Change PDF Password.
+ * PDF Form, Extract PDF Images, Markdown/Text/HTML to PDF, Resize Pages, N-up,
+ * Change PDF Password, Repair PDF and PDF to PowerPoint.
  */
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -278,6 +279,62 @@ export const pdfPermissionsEngine: BrowserEngine = {
       const { changePdfSecurity, isUnrestricted } = await import('../pdfSecurity');
       const bytes = await changePdfSecurity(new Uint8Array(await file.arrayBuffer()), settings);
       return pdfResult(bytes, `${baseNameOf(file)}_${isUnrestricted(settings) ? 'unlocked' : 'secured'}.pdf`);
+    });
+  },
+};
+
+export const pdfRepairEngine: BrowserEngine = {
+  id: 'pdf-repair',
+  run(files, _options: Options, _format, ctx) {
+    return eachFile(files, ctx, async (file) => {
+      const { repairPdf } = await import('./repair');
+      const { bytes } = await repairPdf(new Uint8Array(await file.arrayBuffer()), `"${file.name}"`);
+      return pdfResult(bytes, `${baseNameOf(file)}_repaired.pdf`);
+    });
+  },
+};
+
+const PPTX_QUALITY: Record<string, number> = { standard: 110, high: 160, best: 220 };
+
+export const pdfPptxEngine: BrowserEngine = {
+  id: 'pdf-pptx',
+  run(files, options: Options, _format, ctx) {
+    const size = pick<SlideSize>(options.slideSize, ['page', 'wide', 'standard'], 'page');
+    const dpi = PPTX_QUALITY[String(options.quality)] ?? 110;
+    const range = options.pages === 'range' ? String(options.pageRange ?? '') : '';
+    if (options.pages === 'range' && !range.trim()) {
+      return Promise.reject(new EngineError('INVALID_OPTIONS', 'Type the pages to convert, like 1-3, 5.'));
+    }
+    return eachFile(files, ctx, async (file, progress) => {
+      const { openPdfJs, renderPageImage } = await import('./renderPages');
+      const { buildPptx, slideInches, MAX_PPTX_PAGES } = await import('./toPptx');
+      const { parsePageRange } = await import('./common');
+      const task = await openPdfJs(await file.arrayBuffer(), `"${file.name}"`);
+      try {
+        const { pdf } = task;
+        const indices = parsePageRange(range, pdf.numPages);
+        if (indices.length > MAX_PPTX_PAGES) {
+          throw new EngineError(
+            'INVALID_OPTIONS',
+            `"${file.name}" has ${indices.length} pages to convert; up to ${MAX_PPTX_PAGES} fit in one presentation. Choose some pages.`,
+          );
+        }
+        const first = (await pdf.getPage((indices[0] ?? 0) + 1)).getViewport({ scale: 1 });
+        const slide = slideInches(size, { width: first.width, height: first.height });
+        const pictures = [];
+        for (const [n, index] of indices.entries()) {
+          if (ctx.signal?.aborted) throw new EngineError('CONVERSION_CANCELLED', 'Cancelled.');
+          const { blob, width, height } = await renderPageImage(pdf, index + 1, dpi / 72, 'image/jpeg', 0.88);
+          pictures.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width, height });
+          progress(Math.round(((n + 1) / indices.length) * 90));
+        }
+        const bytes = await buildPptx(pictures, slide, baseNameOf(file));
+        const mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+        const blob = new Blob([bytes.slice().buffer], { type: mime });
+        return { filename: `${baseNameOf(file)}.pptx`, blob, mime, sizeBytes: blob.size };
+      } finally {
+        void task.destroy();
+      }
     });
   },
 };

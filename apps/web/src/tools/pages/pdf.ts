@@ -7,4 +7,7 @@ export const PAGES: CustomPages = {
   'crop-pdf': React.lazy(() => import('@/tools/pdf-tools/CropPdfPage')),
   'redact-pdf': React.lazy(() => import('@/tools/pdf-tools/RedactPdfPage')),
   'compare-pdf': React.lazy(() => import('@/tools/pdf-tools/ComparePdfPage')),
+  'pdf-viewer': React.lazy(() => import('@/tools/pdf-tools/PdfViewerPage')),
+  'annotate-pdf': React.lazy(() => import('@/tools/pdf-tools/AnnotatePdfPage')),
+  'scan-to-pdf': React.lazy(() => import('@/tools/pdf-tools/ScanToPdfPage')),
 };
