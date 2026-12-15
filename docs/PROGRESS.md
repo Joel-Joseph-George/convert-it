@@ -743,3 +743,26 @@ Five new PDF tools and three upgrades, all in the browser:
 **Dependencies:** pptxgenjs 4.0.1 (MIT). TIFF pages are decoded by `utif2`, already used by the Image Converter.
 
 Verification: 29 Vitest tests for repair, annotations (read back with pdf.js, including rotated pages), the perspective warp and filters, PPTX output, search, HEIC and TIFF limits and the registry. 15 Playwright tests for these tools on desktop and 12 on an emulated Pixel 7, each checking the downloaded file (annotations read back with pdf.js, slide count and size inside the PPTX, page sizes of the scanned PDF, WebP and ZIP contents). 731 Vitest tests in 56 files pass. The full Playwright suite (520 tests after rebasing on the P3 image tools, including the keyboard pass and axe scans), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each tool was also used in a real browser at 1280 px and 375 px with no console errors.
+
+## P3 Media, Data and Utility Tools (part of #94)
+
+Eight new tools and five upgrades, all in the browser:
+
+- **Video Converter:** saves MOV and MKV as well as MP4 and WebM, opens GIF, and takes up to 10 files at once.
+- **Audio Converter:** reads and writes Opus (`.opus`, Ogg Opus) and audio-only WebM.
+- **ODS:** Excel to CSV, Excel to JSON, Excel to PDF and the CSV & Excel Viewer open OpenDocument spreadsheets (SheetJS).
+- **Extract ZIP, TAR & GZ** (was Extract ZIP): also opens `.tar`, `.tar.gz`/`.tgz` and `.gz`. gzip uses fflate with a 1 GB limit on the unpacked size; the tar reader is our own.
+- **Merge Videos:** when the clips match, the packets are copied without re-encoding (Mediabunny); otherwise ffmpeg.wasm re-encodes them, padding to the first clip's size and adding silence where a clip has no sound.
+- **Add Subtitles to Video:** an SRT or VTT file goes into an MP4 as `mov_text` or into an MKV as SRT; the video is stream-copied (ffmpeg.wasm).
+- **SRT ⇄ VTT Subtitles:** reads either format and writes the one you pick; timing can be shifted. Listed under Text and found in Video & Audio too.
+- **Text Redactor:** emails, phone numbers, card numbers (checked with the Luhn test), links, IP addresses and custom words, hidden as blocks, labels or partly shown.
+- **Extract Emails, Links & Numbers:** a de-duplicated list, with the sum and average for numbers.
+- **Batch Rename Files:** a pattern with `{name}`, `{n}`, `{date}`, `{modified}` and `{ext}`, find and replace, and case options; saved as a ZIP.
+- **Barcode Generator:** Code 128, EAN-13, EAN-8, UPC-A, Code 39, ITF-14 and Codabar as PNG or SVG (JsBarcode).
+- **Colour Picker & Converter:** HEX, RGB, HSL, HSV, CMYK and OKLCH, a WCAG contrast check and the system colour picker.
+
+Internally there is a new option type `color` and an instant input mode `options`.
+
+**Dependencies:** `jsbarcode` 3.12.3 (MIT), in `docs/THIRD_PARTY.md`.
+
+Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Playwright tests in `e2e/p3-media-data-utils.spec.ts`, run on desktop Chrome and an emulated Pixel 7 (24 runs). 757 Vitest tests in 57 files pass. The registry now holds 123 tools.

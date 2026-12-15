@@ -105,6 +105,28 @@ export const mediaMergeEngine: BrowserEngine = {
   },
 };
 
+export const mediaMergeVideoEngine: BrowserEngine = {
+  id: 'media-merge-video',
+  async run(files, _options, targetFormat, ctx) {
+    const { mergeVideos } = await import('./mergeVideo');
+    return [await mergeVideos(files, { format: targetFormat === 'webm' ? 'webm' : 'mp4' }, ctx)];
+  },
+};
+
+export const mediaSubtitlesEngine: BrowserEngine = {
+  id: 'media-subtitles',
+  async run(files, options, targetFormat, ctx) {
+    const { addSubtitles } = await import('./subtitleMux');
+    return [
+      await addSubtitles(
+        files,
+        { format: targetFormat === 'mkv' ? 'mkv' : 'mp4', language: String(options.language ?? 'eng'), showByDefault: options.showByDefault !== false },
+        ctx,
+      ),
+    ];
+  },
+};
+
 /** Tools that only make sense on their own page (live capture, previews, a model download). */
 export function pageOnlyEngine(id: string): BrowserEngine {
   return {

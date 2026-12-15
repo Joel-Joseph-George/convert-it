@@ -17,8 +17,9 @@ export interface ToolOption {
   /**
    * `image`: a picked picture (a logo), held as a data URL; '' means none yet.
    * Never saved to presets or history, like `secret`.
+   * `color`: a text box for a CSS colour with a swatch that opens the system colour picker.
    */
-  type: 'select' | 'slider' | 'toggle' | 'number' | 'text' | 'image';
+  type: 'select' | 'slider' | 'toggle' | 'number' | 'text' | 'image' | 'color';
   default: string | number | boolean;
   choices?: { value: string; label: string }[];
   min?: number;
@@ -82,8 +83,9 @@ export interface ToolDefinition {
      * - 'files': one or more files, read as bytes (hash, ZIP, Base64, metadata).
      *   `inputs.extensions` limits the types; empty means any file.
      * - 'text-or-files': a text box, or files instead (Base64 of text or a file).
+     * - 'options': no text box; the options are the input (a colour picker).
      */
-    input?: 'text' | 'text-pair' | 'files' | 'text-or-files';
+    input?: 'text' | 'text-pair' | 'files' | 'text-or-files' | 'options';
     /** Labels for the input boxes, e.g. ['Original', 'Changed']. */
     labels?: [string, string?];
     /** Placeholder for the second box in 'text-pair' mode. */

@@ -11,6 +11,19 @@ export interface OptionsPanelProps {
   idPrefix?: string;
 }
 
+/** The #rrggbb a colour input can show for any CSS colour the browser knows (#abc, rgb(), names); black when it knows none. */
+function swatchHex(text: string): string {
+  const t = text.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(t)) return t;
+  if (/^#[0-9a-f]{3}$/.test(t)) return `#${[...t.slice(1)].map((c) => c + c).join('')}`;
+  const ctx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!ctx || !t) return '#000000';
+  ctx.fillStyle = '#000000';
+  ctx.fillStyle = t;
+  const out = String(ctx.fillStyle);
+  return /^#[0-9a-f]{6}$/.test(out) ? out : '#000000';
+}
+
 export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   options,
   values,
@@ -102,6 +115,31 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
 
       case 'image':
         return <ImageOption id={`${idPrefix}-${opt.id}`} value={String(val)} onChange={(v) => onChange(opt.id, v)} />;
+
+      case 'color': {
+        // A swatch that opens the system colour picker, next to a text box for any CSS colour.
+        const text = String(val);
+        const hex = swatchHex(text);
+        return (
+          <div className="flex gap-2">
+            <input
+              type="color"
+              aria-label={`Pick ${opt.label.toLowerCase()}`}
+              value={hex}
+              onChange={(e) => onChange(opt.id, e.target.value)}
+              className="h-9 w-10 shrink-0 cursor-pointer rounded-btn border border-border bg-card p-1"
+            />
+            <input
+              type="text"
+              id={`${idPrefix}-${opt.id}`}
+              value={text}
+              spellCheck={false}
+              onChange={(e) => onChange(opt.id, e.target.value)}
+              className="h-9 min-w-0 flex-1 rounded-btn border border-border bg-card px-2.5 font-mono text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring [@media(pointer:coarse)]:text-base"
+            />
+          </div>
+        );
+      }
 
       case 'text':
       default:

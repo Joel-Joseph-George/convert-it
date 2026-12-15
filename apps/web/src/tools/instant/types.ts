@@ -34,6 +34,11 @@ export type InstantOutput =
   | { kind: 'message'; tone: 'ok' | 'error' | 'info'; text: string }
   /** Colour swatches, each with its hex and RGB values to copy. */
   | { kind: 'palette'; label: string; colors: { hex: string; rgb: string; share: number }[] }
+  /**
+   * One colour: a swatch and its values in each format, each with Copy. With
+   * `sample`, a line of text in `color` on `sample.background` shows the contrast.
+   */
+  | { kind: 'color'; label: string; color: string; values: [string, string][]; sample?: { background: string } }
   /** A link that opens in a new tab, e.g. a photo's location on a map. Only https links are shown. */
   | { kind: 'link'; label: string; text: string; href: string };
 

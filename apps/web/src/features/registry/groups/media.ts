@@ -235,7 +235,67 @@ export const TOOLS: ToolDefinition[] = [
     limits: { maxFileSizeMB: 1000, maxFiles: 1 },
     customPage: true,
   },
+  {
+    id: 'merge-videos',
+    name: 'Merge Videos',
+    description: 'Join several video clips into one, in the order you choose. Clips from the same camera are joined without losing quality.',
+    category: 'media',
+    keywords: ['merge', 'join', 'combine', 'concatenate', 'video', 'clips', 'append', 'stitch videos', 'mp4', 'webm', 'mov', 'one video'],
+    inputs: { ...VIDEO_INPUT, multiple: true, maxFiles: 20 },
+    outputs: [
+      { value: 'mp4', label: 'MP4' },
+      { value: 'webm', label: 'WebM' },
+    ],
+    options: [],
+    engine: { kind: 'browser', id: 'media-merge-video' },
+    limits: { maxFileSizeMB: 1000, maxFiles: 20 },
+    customPage: true,
+  },
+  {
+    id: 'add-subtitles',
+    name: 'Add Subtitles to Video',
+    description: 'Put an SRT or VTT file into an MP4 or MKV as subtitles viewers can turn on and off. The video is not re-encoded.',
+    category: 'media',
+    keywords: ['subtitles', 'captions', 'add subtitles', 'srt', 'vtt', 'soft subtitles', 'closed captions', 'embed subtitles', 'mux', 'mp4', 'mkv', 'cc'],
+    inputs: {
+      extensions: [...VIDEO_INPUT.extensions, 'srt', 'vtt'],
+      mimeTypes: [...VIDEO_INPUT.mimeTypes, 'application/x-subrip', 'text/vtt'],
+      multiple: true,
+      maxFiles: 2,
+    },
+    outputs: [
+      { value: 'mp4', label: 'MP4' },
+      { value: 'mkv', label: 'MKV' },
+    ],
+    options: [
+      {
+        id: 'language',
+        label: 'Subtitle language',
+        type: 'select',
+        default: 'eng',
+        choices: [
+          { value: 'eng', label: 'English' },
+          { value: 'spa', label: 'Spanish' },
+          { value: 'fra', label: 'French' },
+          { value: 'deu', label: 'German' },
+          { value: 'ita', label: 'Italian' },
+          { value: 'por', label: 'Portuguese' },
+          { value: 'hin', label: 'Hindi' },
+          { value: 'mal', label: 'Malayalam' },
+          { value: 'tam', label: 'Tamil' },
+          { value: 'ara', label: 'Arabic' },
+          { value: 'zho', label: 'Chinese' },
+          { value: 'jpn', label: 'Japanese' },
+          { value: 'und', label: 'Other' },
+        ],
+      },
+      { id: 'showByDefault', label: 'Show the subtitles when the video starts', type: 'toggle', default: true },
+    ],
+    notes: 'Add one video and one .srt or .vtt file. Players such as VLC, QuickTime and the Windows player show a subtitles menu. Subtitle tracks already in the video are replaced. To burn the words into the picture, use a video editor.',
+    engine: { kind: 'browser', id: 'media-subtitles' },
+    limits: { maxFileSizeMB: 2000, maxFiles: 2 },
+  },
 ];
 
 /** Browser engine ids these tools use (engines/groups/media.ts loads them). */
-export const ENGINE_IDS: string[] = ['media-trim', 'media-compress', 'media-edit', 'media-merge', 'media-frames', 'screen-recorder', 'whisper-transcribe'];
+export const ENGINE_IDS: string[] = ['media-trim', 'media-compress', 'media-edit', 'media-merge', 'media-merge-video', 'media-subtitles', 'media-frames', 'screen-recorder', 'whisper-transcribe'];

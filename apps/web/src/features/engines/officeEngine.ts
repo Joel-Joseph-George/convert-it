@@ -12,7 +12,7 @@ function extension(file: File): string {
   return file.name.split('.').pop()?.toLowerCase() ?? '';
 }
 
-/** Lay a spreadsheet out as pages. Old .xls files are read by SheetJS and lose their styling. */
+/** Lay a spreadsheet out as pages. Old .xls and OpenDocument .ods files are read by SheetJS and lose their styling. */
 async function layoutSpreadsheet(data: ArrayBuffer, ext: string, host: HTMLElement): Promise<LaidOutPage[]> {
   const XLSX = await import('xlsx');
   const { default: ExcelJS } = await import('exceljs');
@@ -52,7 +52,7 @@ async function convertOne(file: File, onProgress: (fraction: number) => void, si
       const deck = await layoutPptx(data, host);
       pages = deck.pages;
       dispose = deck.dispose;
-    } else if (ext === 'xlsx' || ext === 'xls') {
+    } else if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') {
       pages = await layoutSpreadsheet(data, ext, host);
     } else {
       throw new EngineError('UNSUPPORTED_FILE_TYPE', `.${ext} files aren't supported. Save it as .docx, .pptx or .xlsx first.`);

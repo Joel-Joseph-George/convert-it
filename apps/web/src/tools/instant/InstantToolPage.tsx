@@ -139,9 +139,17 @@ export default function InstantToolPage({ tool }: { tool: ToolDefinition }): Rea
   }, [tool.id, openFile, addFiles, takesFiles]);
 
   // In files modes the drop zone handles pasted files itself.
-  usePasteFiles((pasted) => void openFile(pasted[0]), !takesFiles);
+  usePasteFiles((pasted) => void openFile(pasted[0]), !takesFiles && mode !== 'options');
 
   const accept = tool.inputs.extensions.map((e) => `.${e}`).join(',');
+  const optionsPanel = tool.options.length > 0 && (
+    <OptionsPanel
+      options={tool.options}
+      values={options}
+      onChange={(id, value) => setOptions((prev) => ({ ...prev, [id]: value }))}
+      idPrefix="instant"
+    />
+  );
 
   return (
     <div className="mx-auto max-w-content space-y-6 lg:max-w-6xl 2xl:max-w-7xl">
@@ -155,7 +163,8 @@ export default function InstantToolPage({ tool }: { tool: ToolDefinition }): Rea
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section className="min-w-0 space-y-3">
-          {mode !== 'files' && (
+          {mode === 'options' && optionsPanel}
+          {mode !== 'files' && mode !== 'options' && (
             <TextInput
               id="instant-input"
               label={firstLabel}
@@ -228,18 +237,11 @@ export default function InstantToolPage({ tool }: { tool: ToolDefinition }): Rea
         </section>
 
         <aside aria-label="Results" className="min-w-0 space-y-4">
-          {tool.options.length > 0 && (
-            <OptionsPanel
-              options={tool.options}
-              values={options}
-              onChange={(id, value) => setOptions((prev) => ({ ...prev, [id]: value }))}
-              idPrefix="instant"
-            />
-          )}
+          {mode !== 'options' && optionsPanel}
           {error && <ErrorBanner message={error} />}
           {outputs.length === 0 && !error && (
             <p className="rounded-card border border-dashed border-border px-4 py-8 text-center text-xs text-muted-foreground">
-              {!engine ? 'Loading…' : mode === 'files' ? 'Results appear here when you add files.' : 'Results appear here as you type.'}
+              {!engine ? 'Loading…' : mode === 'files' ? 'Results appear here when you add files.' : mode === 'options' ? 'Results appear here when you pick a value.' : 'Results appear here as you type.'}
             </p>
           )}
           <div aria-live="polite" className="space-y-4">

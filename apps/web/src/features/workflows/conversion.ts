@@ -32,6 +32,9 @@ export const CUSTOM_PAGE_TOOLS = new Set([
   ...TOOLS.filter((tool) => tool.customPage).map((tool) => tool.id),
 ]);
 
+/** Tools that need a second kind of file next to the first (a video and its subtitles), which a chain can't give them. */
+const NEEDS_SECOND_FILE = new Set(['add-subtitles']);
+
 export function nextTools(previous: Step): ToolDefinition[] {
   const extensions =
     previous.format === 'same'
@@ -40,6 +43,7 @@ export function nextTools(previous: Step): ToolDefinition[] {
   return TOOLS.filter(
     (tool) =>
       !CUSTOM_PAGE_TOOLS.has(tool.id) &&
+      !NEEDS_SECOND_FILE.has(tool.id) &&
       !tool.instant &&
       extensions.length > 0 &&
       extensions.every((ext) => tool.inputs.extensions.includes(ext))
@@ -78,7 +82,7 @@ export function keepsImageSize(step: Step): boolean {
 }
 
 /** Tools that turn all the queued files into one result. */
-const COMBINING_TOOLS = new Set(['merge-pdf', 'images-to-pdf', 'stitch-images', 'gif-maker']);
+const COMBINING_TOOLS = new Set(['merge-pdf', 'images-to-pdf', 'stitch-images', 'gif-maker', 'add-subtitles']);
 
 export function combinesFiles(step: Step): boolean {
   return COMBINING_TOOLS.has(step.toolId);

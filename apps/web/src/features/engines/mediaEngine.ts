@@ -15,8 +15,8 @@ import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './typ
  * to compare the two or to work around a browser bug.
  */
 
-type AudioTarget = 'mp3' | 'wav' | 'aac' | 'flac' | 'ogg' | 'm4a';
-type VideoTarget = 'mp4' | 'webm';
+type AudioTarget = 'mp3' | 'wav' | 'aac' | 'flac' | 'ogg' | 'm4a' | 'opus' | 'webm';
+type VideoTarget = 'mp4' | 'webm' | 'mov' | 'mkv';
 
 const AUDIO_MIME: Record<AudioTarget, string> = {
   mp3: 'audio/mpeg',
@@ -25,10 +25,12 @@ const AUDIO_MIME: Record<AudioTarget, string> = {
   flac: 'audio/flac',
   ogg: 'audio/ogg',
   m4a: 'audio/mp4',
+  opus: 'audio/ogg',
+  webm: 'audio/webm',
 };
-const VIDEO_MIME: Record<VideoTarget, string> = { mp4: 'video/mp4', webm: 'video/webm' };
+const VIDEO_MIME: Record<VideoTarget, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska' };
 
-/** The codec Mediabunny encodes each audio target with. Ogg gets Opus (browsers have no Vorbis encoder). */
+/** The codec Mediabunny encodes each audio target with. Ogg gets Opus (browsers have no Vorbis encoder); .opus is Ogg Opus and audio-only WebM is Opus too. */
 export const AUDIO_CODEC: Record<AudioTarget, MB.AudioCodec> = {
   mp3: 'mp3',
   wav: 'pcm-s16',
@@ -36,6 +38,8 @@ export const AUDIO_CODEC: Record<AudioTarget, MB.AudioCodec> = {
   flac: 'flac',
   ogg: 'opus',
   m4a: 'aac',
+  opus: 'opus',
+  webm: 'opus',
 };
 
 /** Video quality choices (labelled as x264 CRF values) as Mediabunny bitrate levels. */
@@ -47,6 +51,11 @@ export function videoQuality(mb: typeof MB, crf: string): MB.Quality {
 
 /** Tracks dropped for one of these reasons mean the browser can't do the job; anything else is a choice. */
 export const UNSUPPORTED = new Set<MB.DiscardedTrack['reason']>(['unknown_source_codec', 'undecodable_source_codec', 'no_encodable_target_codec']);
+
+/** WebM holds VP9 and Opus; MP4, MOV and MKV get H.264 and AAC, which every player reads. */
+export function videoCodecs(target: VideoTarget): { video: MB.VideoCodec; audio: MB.AudioCodec } {
+  return target === 'webm' ? { video: 'vp9', audio: 'opus' } : { video: 'avc', audio: 'aac' };
+}
 
 function cancelled(): EngineError {
   return new EngineError('CONVERSION_CANCELLED', 'Operation was cancelled.');
@@ -88,15 +97,19 @@ export function ensureEncoder(mb: typeof MB, codec: MB.AudioCodec): Promise<void
 }
 
 function outputFormat(mb: typeof MB, target: AudioTarget | VideoTarget): MB.OutputFormat {
+  // Audio-only WebM and video WebM share one container.
   switch (target) {
     case 'mp3': return new mb.Mp3OutputFormat();
     case 'wav': return new mb.WavOutputFormat();
     case 'aac': return new mb.AdtsOutputFormat();
     case 'flac': return new mb.FlacOutputFormat();
-    case 'ogg': return new mb.OggOutputFormat();
+    case 'ogg':
+    case 'opus': return new mb.OggOutputFormat();
     case 'm4a': return new mb.Mp4OutputFormat({ fastStart: 'in-memory' });
     case 'mp4': return new mb.Mp4OutputFormat({ fastStart: 'in-memory' });
     case 'webm': return new mb.WebMOutputFormat();
+    case 'mov': return new mb.MovOutputFormat({ fastStart: 'in-memory' });
+    case 'mkv': return new mb.MkvOutputFormat();
   }
 }
 
@@ -117,10 +130,11 @@ async function convertWithMediabunny(
   try {
     if (!(await input.canRead())) return null;
     const hasAudio = Boolean(await input.getPrimaryAudioTrack());
-    if (needs.includes('audio') && target !== 'mp4' && target !== 'webm' && !hasAudio) {
+    const isVideo = needs.includes('video');
+    if (!isVideo && !hasAudio) {
       throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no sound to convert.`);
     }
-    const audioCodec = target === 'mp4' ? 'aac' : target === 'webm' ? 'opus' : AUDIO_CODEC[target];
+    const audioCodec = isVideo ? videoCodecs(target as VideoTarget).audio : AUDIO_CODEC[target as AudioTarget];
     if (hasAudio) await ensureEncoder(mb, audioCodec);
 
     const output = new mb.Output({ format: outputFormat(mb, target), target: new mb.BufferTarget() });
@@ -139,7 +153,7 @@ async function convertWithMediabunny(
     if (ctx.signal?.aborted) throw cancelled();
     const buffer = output.target.buffer;
     if (!buffer) return null;
-    const mime = target in VIDEO_MIME ? VIDEO_MIME[target as VideoTarget] : AUDIO_MIME[target as AudioTarget];
+    const mime = isVideo ? VIDEO_MIME[target as VideoTarget] : AUDIO_MIME[target as AudioTarget];
     return new Blob([buffer], { type: mime });
   } finally {
     input.dispose();
@@ -236,8 +250,8 @@ export const mediaVideoEngine: BrowserEngine = {
       files,
       ctx,
       (file) => convertWithMediabunny(file, target, (mb) => ({
-        video: { codec: target === 'mp4' ? 'avc' : 'vp9', bitrate: videoQuality(mb, crf), forceTranscode: true },
-        audio: { codec: target === 'mp4' ? 'aac' : 'opus', bitrate: mb.QUALITY_HIGH, ...(target === 'webm' ? { sampleRate: 48000 } : {}) },
+        video: { codec: videoCodecs(target).video, bitrate: videoQuality(mb, crf), forceTranscode: true },
+        audio: { codec: videoCodecs(target).audio, bitrate: mb.QUALITY_HIGH, ...(target === 'webm' ? { sampleRate: 48000 } : {}) },
       }), ['video', 'audio'], ctx),
       ffmpegVideo,
       (engine, file) => engine.run([file], options, targetFormat, ctx),

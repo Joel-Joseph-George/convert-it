@@ -11,4 +11,7 @@ export const LOADERS: Record<string, () => Promise<InstantTool>> = {
   'merge-split-sheets': async () => (await import('../sheetMerge')).sheetMerge,
   'json-diff': async () => (await import('../jsonDiff')).jsonDiff,
   'find-replace': async () => (await import('../findReplace')).findReplaceTool,
+  'text-redactor': async () => (await import('../textRedactor')).textRedactor,
+  'text-extract': async () => (await import('../textExtract')).textExtract,
+  'subtitle-converter': async () => (await import('../subtitleConverter')).subtitleConverter,
 };
