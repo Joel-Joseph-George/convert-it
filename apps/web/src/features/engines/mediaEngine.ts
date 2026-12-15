@@ -132,6 +132,8 @@ async function convertWithMediabunny(
     if (!(await input.canRead())) return null;
     const hasAudio = Boolean(await input.getPrimaryAudioTrack());
     const isVideo = needs.includes('video');
+    // An MPEG-PS (.mpg) file can read as MP3 here, with its picture missing: ffmpeg.wasm reads it whole.
+    if (isVideo && !(await input.getPrimaryVideoTrack())) return null;
     if (!isVideo && !hasAudio) {
       throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no sound to convert.`);
     }
