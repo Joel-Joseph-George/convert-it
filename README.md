@@ -4,6 +4,8 @@
 
 **A minimal, ad-free web app for editing photos, chatting with PDFs and converting files between audio, video, image, PDF, document, spreadsheet and text formats. Most tools run entirely in your browser.**
 
+<a href="https://convert-it.site"><img src="docs/media/poster-16x9.png" width="800" alt="ConvertIt on a laptop and a phone: every file tool you need, right in your browser; nothing leaves your device"></a>
+
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -18,7 +20,7 @@
 
 **[Open ConvertIt → convert-it.site](https://convert-it.site)** · free · runs in your browser, nothing uploaded · no ads, no sign-up
 
-<a href="https://convert-it.site"><img src="docs/media/poster-16x9.png" width="800" alt="ConvertIt on a laptop and a phone: every file tool you need, right in your browser; nothing leaves your device"></a>
+<img src="docs/media/hero.gif" width="800" alt="Two PDFs dropped on the ConvertIt home page, merged in the PDF Editor, pages reversed and saved">
 
 </div>
 
@@ -521,7 +523,7 @@ npm run share-images               # the 1200 × 630 link preview (public/og-ima
 |---|---|
 | `docs/media/*.gif` | The README loops above (800 px wide, a few hundred KB each) |
 | `docs/media/clips/*.mp4` | The same clips as MP4 for the web and the portfolio |
-| [`docs/media/poster-16x9.png`](docs/media/poster-16x9.png) | 1920 × 1080 poster (the banner at the top of this README) |
+| [`docs/media/poster-16x9.png`](docs/media/poster-16x9.png) | 1920 × 1080 poster (at the top of this README, under the title) |
 | [`docs/media/poster-9x16.png`](docs/media/poster-9x16.png) | 1080 × 1920 poster for stories (laptop and phone, like the 16:9 one) |
 | [`docs/media/promo-16x9.mp4`](docs/media/promo-16x9.mp4) | About 30 s: title, merge PDFs, extend a photo, the command palette, end card |
 | [`docs/media/promo-9x16.mp4`](docs/media/promo-9x16.mp4) | About 17 s for stories: title, the app on a phone, end card |
