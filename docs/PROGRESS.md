@@ -779,3 +779,20 @@ Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Pla
 
 **Screen sizes:** `e2e/screens.spec.ts` opens the home page, All tools and five tool pages on 10 screens (320×568, 375×667, 393×852, 412×892, phone landscape 852×393, iPad 768×1024, iPad Pro landscape 1366×1024, laptop 1280×800, 1080p and 4K) and checks that nothing is wider than the screen, the header and heading are visible, nothing logs an error, and a real image conversion downloads a valid JPEG. Above 2,400 px wide the text scales to 125%, and above 3,200 px to 160%, so a TV shows a readable page instead of a narrow strip.
 
+## Gap Sweep for 1.0 (#131)
+
+**Formats:** Video Converter and Extract Audio from Video open WMV, FLV, 3GP and MPG through ffmpeg.wasm. An MPEG-PS file can look like an MP3 to Mediabunny, so a video job with no picture track now goes to ffmpeg.wasm. Compress Image and Resize Image open HEIC, AVIF, BMP and TIFF ("Keep original format" saves HEIC as JPG and TIFF as PNG). They don't take GIFs, which would lose their animation. An AVIF that would grow when compressed comes back unchanged. SVG to PNG also saves JPG.
+
+**Options:** Video Converter has a Resolution choice (original, 1080p, 720p, 480p) that caps the shorter side and never enlarges (Mediabunny per-track size, or an ffmpeg scale filter). Video to GIF takes a start time and length and opens MKV and M4V. A start past the end gives a clear message on both engines.
+
+**Frame Extractor opens GIFs:** our own GIF decoder (`media/gifDecode.ts`, which handles transparency, disposal and interlacing, with a 3,000-frame and 100-megapixel cap) turns the GIF into a short near-lossless video (`media/gifToVideo.ts`) that the extractor can seek through.
+
+**New tools (125 in all):**
+- **Word to Text & HTML:** `.docx` to plain text, clean HTML or Markdown, keeping headings, bold/italic, lists, links (only `http`, `https` and `mailto`) and tables (fflate + DOMParser). HTML is escaped, and Markdown escapes `<` so text can't become live HTML.
+- **Voice Recorder:** records from the microphone with pause and resume, then trims and saves as MP3, M4A, WAV or OGG. It can also open an earlier recording. The microphone is released if the page closes while the permission prompt is open.
+
+**Continue with:** after saving, Crop, Redact, Annotate, Fill Form, Scan to PDF, PDF Editor and Sign PDF offer the next tools (edit pages, annotate, sign, compress, images, Word, PowerPoint, OCR, password) with the saved PDF already loaded. The PDF Viewer uses the same list (`tools/pdf-pages/openPdfIn.ts`).
+
+**Format pages:** 58 pages such as `/convert/png-to-webp` and `/convert/docx-to-markdown` open the right tool with the output already chosen, each with its own title, description, static page and sitemap entry. They are listed under Popular conversions on All tools. The tool page body moved to `components/tool/ToolScreen.tsx`. Format chips now report `aria-pressed`.
+
+Verification: Vitest covers the GIF decoder, GIF window, resolution cap, MPG fallback, docx reader, format pairs and registry (795 tests in 60 files pass). 18 new Playwright tests in `e2e/gap-sweep.spec.ts` run on desktop Chrome and an emulated Pixel 7 (36 runs). They check the real downloaded files: WMV/FLV/3GP/MPG to MP4, WMV to MP3, HEIC compress, 480p on 720p WebM and WMV, GIF trim, a GIF in Frame Extractor, Word to TXT/HTML/Markdown, the Voice Recorder with a fake microphone, Crop PDF → Compress, and `/convert/png-to-webp`.
