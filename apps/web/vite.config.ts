@@ -121,6 +121,10 @@ export default defineConfig({
     TanStackRouterVite({
       routesDirectory: './src/routes',
       generatedRouteTree: './src/routeTree.gen.ts',
+      // Each page's code loads when it is opened, so the home page paints sooner on phones.
+      autoCodeSplitting: true,
+      // The home page stays in the main bundle: it is the first paint for most visits.
+      codeSplittingOptions: { splitBehavior: ({ routeId }) => (routeId === '/' ? [] : undefined) },
     }),
     react(),
     dropBundledOnnxWasm(),

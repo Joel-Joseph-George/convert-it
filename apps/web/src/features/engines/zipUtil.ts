@@ -1,12 +1,9 @@
 import { Zip, ZipPassThrough, strToU8 } from 'fflate';
 
-export interface ZipFileEntry {
-  name: string;
-  data: Uint8Array | string | Blob;
-}
+import { totalZipBytes, type ZipFileEntry } from './zipSize';
 
-/** Above this total, "Download all" asks before zipping. */
-export const LARGE_ZIP_BYTES = 1024 * 1024 * 1024;
+// The size helpers live apart from fflate so the queue can use them without loading it.
+export { LARGE_ZIP_BYTES, totalZipBytes, type ZipFileEntry } from './zipSize';
 
 /** How much of a file is read at a time. */
 const READ_CHUNK = 4 * 1024 * 1024;
@@ -30,15 +27,6 @@ export function dedupeZipNames(names: string[]): string[] {
     taken.add(candidate.toLowerCase());
     return candidate;
   });
-}
-
-function entrySize(data: ZipFileEntry['data']): number {
-  if (typeof data === 'string') return data.length;
-  return data instanceof Blob ? data.size : data.byteLength;
-}
-
-export function totalZipBytes(entries: readonly ZipFileEntry[]): number {
-  return entries.reduce((sum, e) => sum + entrySize(e.data), 0);
 }
 
 /**
