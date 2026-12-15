@@ -67,7 +67,9 @@ export function stepProblem(step: Step): string | null {
 }
 
 /** Image steps whose output has the same pixel size as their input. */
-const SIZE_KEEPING_TOOLS = new Set(['heic-to-jpg', 'remove-metadata', 'image-watermark', 'redact-image', 'remove-solid-background']);
+const SIZE_KEEPING_TOOLS = new Set([
+  'heic-to-jpg', 'remove-metadata', 'image-watermark', 'redact-image', 'remove-solid-background', 'photo-filters', 'image-caption',
+]);
 
 /** True when a step hands on pictures the size it got them (so a later step can start from the queued file's size). */
 export function keepsImageSize(step: Step): boolean {
