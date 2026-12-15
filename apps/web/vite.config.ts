@@ -86,9 +86,10 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [dropBundledOnnxWasm()] },
   optimizeDeps: {
     // Pre-bundled up front so the first visit to these tools doesn't reload the page.
-    include: ['@huggingface/transformers', 'qrcode', 'yaml', 'diff'],
+    include: ['@huggingface/transformers', 'qrcode', 'yaml', 'diff', 'utif2'],
     // Pre-bundling breaks ffmpeg.wasm's worker URL, so load() never resolves in dev.
-    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+    // @jsquash/avif finds its .wasm next to its own files the same way.
+    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util', '@jsquash/avif'],
   },
   plugins: [
     TanStackRouterVite({
