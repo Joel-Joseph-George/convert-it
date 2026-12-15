@@ -4,4 +4,9 @@ import type { BrowserEngine } from '../types';
 export const LOADERS: Record<string, () => Promise<BrowserEngine>> = {
   'media-trim': async () => (await import('../media/engines')).mediaTrimEngine,
   'media-compress': async () => (await import('../media/engines')).mediaCompressEngine,
+  'media-edit': async () => (await import('../media/engines')).mediaEditEngine,
+  'media-merge': async () => (await import('../media/engines')).mediaMergeEngine,
+  'media-frames': async () => (await import('../media/engines')).pageOnlyEngine('media-frames'),
+  'screen-recorder': async () => (await import('../media/engines')).pageOnlyEngine('screen-recorder'),
+  'whisper-transcribe': async () => (await import('../media/engines')).pageOnlyEngine('whisper-transcribe'),
 };

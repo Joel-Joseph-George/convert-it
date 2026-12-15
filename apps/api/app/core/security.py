@@ -19,7 +19,7 @@ def get_client_ip(request: Request) -> str:
     """Resolve the client IP behind reverse proxies.
 
     Order: CLIENT_IP_HEADER (if configured and present), then X-Forwarded-For counted
-    TRUSTED_PROXY_HOPS entries from the right (entries further left are client-supplied
+    settings.proxy_hops() entries from the right (entries further left are client-supplied
     and spoofable), then the socket address.
     """
     if settings.CLIENT_IP_HEADER:
@@ -29,14 +29,15 @@ def get_client_ip(request: Request) -> str:
             if first:
                 return first
 
-    if settings.TRUSTED_PROXY_HOPS > 0:
+    hops_count = settings.proxy_hops()
+    if hops_count > 0:
         forwarded_for = request.headers.get("x-forwarded-for")
         if forwarded_for:
             hops = [ip.strip() for ip in forwarded_for.split(",") if ip.strip()]
-            if len(hops) >= settings.TRUSTED_PROXY_HOPS:
-                return hops[-settings.TRUSTED_PROXY_HOPS]
-            if hops:
-                return hops[0]
+            # Fewer entries than proxies means the request did not come through all of
+            # them, so every entry may be client-written: use the socket address instead.
+            if len(hops) >= hops_count:
+                return hops[-hops_count]
 
     if request.client and request.client.host:
         return request.client.host

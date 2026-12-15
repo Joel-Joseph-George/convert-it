@@ -16,6 +16,10 @@ export const MODEL_REVISION = "751bff37182d3f1213fa05d7196b954e230abad9";
 export const BG_MODEL_ID = "onnx-community/ormbg-ONNX";
 export const BG_MODEL_REVISION = "034e2d884afbab897e10e78fc5bb566b29533fd6";
 
+// Speech to text (Transcribe): Whisper tiny, multilingual, 8-bit (~41 MB), Apache-2.0.
+export const WHISPER_MODEL_ID = "Xenova/whisper-tiny";
+export const WHISPER_MODEL_REVISION = "5332fcc35e32a33b86612b9a57a89be7906102b1";
+
 /**
  * Directory of an installed package (workspace or repo-root node_modules).
  * With `parent`, a copy nested under that package wins (e.g. tesseract.js-core
@@ -51,6 +55,7 @@ export function vendorPaths() {
     onnx: `/vendor/onnx/${version("onnxruntime-web")}`,
     models: `/vendor/models/${MODEL_REVISION.slice(0, 12)}`,
     bgModels: `/vendor/bg-models/${BG_MODEL_REVISION.slice(0, 12)}`,
+    whisperModels: `/vendor/whisper/${WHISPER_MODEL_REVISION.slice(0, 12)}`,
     tesseract: `/vendor/tesseract/${version("tesseract.js")}-${version("tesseract.js-core", "tesseract.js")}`,
     qpdf: `/vendor/qpdf/${version("@neslinesli93/qpdf-wasm")}`,
   };

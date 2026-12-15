@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.core.security import verify_access_code
 from app.engines.youtube import extract_video_info
+from app.engines.youtube_captions import fetch_captions, list_captions
 from app.engines.youtube_options import validate_format, validate_trim
 from app.engines.youtube_url import parse_canonical_youtube_url
 from app.jobs.models import JobRecord
@@ -66,6 +67,59 @@ class YouTubeJobRequest(BaseModel):
 
 class YouTubeJobResponse(BaseModel):
     jobId: str
+
+
+class CaptionsRequest(BaseModel):
+    url: str = Field(max_length=2048)
+
+
+class CaptionTrack(BaseModel):
+    lang: str
+    name: str
+    auto: bool
+
+
+class Chapter(BaseModel):
+    start: float
+    end: float
+    title: str
+
+
+class CaptionsResponse(BaseModel):
+    id: str
+    title: str
+    durationSec: int
+    tracks: list[CaptionTrack]
+    chapters: list[Chapter]
+
+
+class SubtitlesRequest(BaseModel):
+    url: str = Field(max_length=2048)
+    lang: str = Field(min_length=2, max_length=35)
+    auto: bool = False
+
+
+class Cue(BaseModel):
+    start: float
+    end: float
+    text: str
+
+
+class SubtitlesResponse(BaseModel):
+    id: str
+    lang: str
+    auto: bool
+    cues: list[Cue]
+
+
+def _require_youtube(request: Request) -> None:
+    if not settings.ENABLE_YOUTUBE:
+        raise AppError(
+            code="TOOL_DISABLED",
+            message="YouTube tools are disabled on this server.",
+            status_code=503,
+        )
+    verify_access_code(request)
 
 
 @router.post("/youtube/info", response_model=YouTubeInfoResponse)
@@ -134,3 +188,17 @@ async def create_youtube_job(request: Request, body: YouTubeJobRequest) -> YouTu
     await store.update_job(record)
 
     return YouTubeJobResponse(jobId=job_id)
+
+
+@router.post("/youtube/captions", response_model=CaptionsResponse)
+async def get_youtube_captions(request: Request, body: CaptionsRequest) -> CaptionsResponse:
+    """List the caption tracks and chapters of a video (no download)."""
+    _require_youtube(request)
+    return CaptionsResponse.model_validate(await list_captions(body.url))
+
+
+@router.post("/youtube/subtitles", response_model=SubtitlesResponse)
+async def get_youtube_subtitles(request: Request, body: SubtitlesRequest) -> SubtitlesResponse:
+    """Return one caption track as timed cues; the browser writes SRT, VTT or TXT."""
+    _require_youtube(request)
+    return SubtitlesResponse.model_validate(await fetch_captions(body.url, body.lang, body.auto))

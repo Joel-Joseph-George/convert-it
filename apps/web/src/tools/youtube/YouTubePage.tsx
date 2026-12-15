@@ -11,6 +11,7 @@ import { ServerWakeBanner } from '@/features/server/ServerWakeBanner';
 import { useYouTubeStore } from '@/features/youtube/youtubeStore';
 import { YouTubeSkeleton } from '@/features/youtube/YouTubeSkeleton';
 import { YouTubeResultCard } from '@/features/youtube/YouTubeResultCard';
+import { YouTubeSubtitlesPanel } from '@/features/youtube/YouTubeSubtitlesPanel';
 import { YouTubeProgressCard } from '@/features/youtube/YouTubeProgressCard';
 import { YouTubeDoneCard } from '@/features/youtube/YouTubeDoneCard';
 
@@ -67,7 +68,7 @@ export default function YouTubePage(): React.ReactElement {
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Paste a YouTube link to download the video or just the audio.
+          Paste a YouTube link to download the video, just the audio, or its subtitles and chapters.
         </p>
         <PrivacyLine engine="server" />
       </div>
@@ -95,7 +96,12 @@ export default function YouTubePage(): React.ReactElement {
           />
 
           {status === 'fetching_info' && <YouTubeSkeleton />}
-          {status === 'info_ready' && <YouTubeResultCard />}
+          {status === 'info_ready' && (
+            <>
+              <YouTubeResultCard />
+              <YouTubeSubtitlesPanel />
+            </>
+          )}
           {(status === 'downloading' || status === 'converting' || status === 'queued') && (
             <YouTubeProgressCard />
           )}

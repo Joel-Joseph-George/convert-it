@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 96 of the 98 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 104 of the 106 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -90,13 +90,13 @@ Password-protected PDFs need an unlocked copy. Scanned (image-only) PDFs need OC
 ConvertIt is an npm workspace with two apps:
 
 - **`apps/web`:** the React 19 + TypeScript + Vite app. Every tool is an entry in the tool registry; its engine or page is loaded only when the tool is used. All conversions run here except the two server tools and old `.doc`/`.ppt` files.
-- **`apps/api`:** a small FastAPI service (Python 3.12). It runs the YouTube downloader (yt-dlp + ffmpeg), streams Chat with PDF answers from Gemini, and converts old `.doc` and `.ppt` files with headless LibreOffice. Jobs go through an in-memory queue (Redis optional) with admission control and rate limits.
+- **`apps/api`:** a small FastAPI service (Python 3.12). It runs the YouTube downloader and subtitle export (yt-dlp + ffmpeg), streams Chat with PDF answers from Gemini, and converts old `.doc` and `.ppt` files with headless LibreOffice. Jobs go through an in-memory queue (Redis optional) with admission control and rate limits.
 
 ```mermaid
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (98 tools)"]
+        Registry["Tool registry (106 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **98 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **106 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
 ### PDF (25)
 
@@ -206,7 +206,7 @@ The directory has **98 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | SVG Optimizer | SVG | Smaller SVG (SVGO), scripts removed, with before/after size and preview | Browser (svgo) |
 | Social Media Image Resizer | Photos | Instagram, X, LinkedIn, Facebook, YouTube, Pinterest and Open Graph sizes, cropped to fill or fitted on a background | Browser (Canvas) |
 
-### Video & Audio (8)
+### Video & Audio (16)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -217,7 +217,15 @@ The directory has **98 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | Trim Video | MP4, WebM, MOV, MKV, M4V | A clip, same format; fast cut without re-encoding, or exact cut | Browser (Mediabunny; ffmpeg.wasm fallback) |
 | Compress Video | MP4, WebM, MOV, MKV, M4V | Smaller video, by target size or quality, with optional resolution cap | Browser (Mediabunny; ffmpeg.wasm fallback) |
 | Trim Audio | MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM | Selected part with optional fades; same format, MP3, WAV or M4A | Browser (Mediabunny; ffmpeg.wasm fallback) |
-| YouTube Downloader (`/tools/youtube`) | Canonical YouTube URL | MP4 (up to 1080p), MP3, M4A, Opus, WAV | **Server** (yt-dlp + ffmpeg), best effort |
+| Crop & Rotate Video | MP4, WebM, MOV, MKV, M4V | Cropped (drawn on the preview, or 16:9, 9:16, 1:1, 4:5), rotated, flipped or smaller video | Browser (Mediabunny; ffmpeg.wasm fallback) |
+| Remove Audio from Video | MP4, WebM, MOV, MKV, M4V | The same video without sound, copied without re-encoding | Browser (Mediabunny; ffmpeg.wasm fallback) |
+| Change Speed | Video or audio | 0.25× to 4×, keeping the pitch of voices and music | Browser (Mediabunny; ffmpeg.wasm fallback) |
+| Volume & Normalise | Video or audio | Louder or quieter by dB, or normalised to −14, −16 or −23 LUFS | Browser (Mediabunny + Web Audio; ffmpeg.wasm fallback) |
+| Merge Audio | MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM | One file, in your order, with an optional crossfade; MP3, WAV, M4A or OGG | Browser (Web Audio + Mediabunny) |
+| Frame Extractor | MP4, WebM, MOV, MKV, M4V | One frame, a frame every N seconds (ZIP) or a contact sheet; PNG or JPG | Browser (Mediabunny + Canvas) |
+| Screen Recorder | Your screen, window or tab, with optional microphone and tab/system sound | WebM or MP4, trimmed before saving | Browser (MediaRecorder; desktop browsers only) |
+| Transcribe Audio & Video | Video or audio | Text with timings as TXT, SRT or VTT; optional translation to English | Browser (Whisper tiny, 41 MB model downloaded once) |
+| YouTube Downloader (`/tools/youtube`) | Canonical YouTube URL | MP4 (up to 1080p), MP3, M4A, Opus, WAV; subtitles, auto-captions and chapters as SRT, VTT or TXT | **Server** (yt-dlp + ffmpeg), best effort |
 
 ### Documents (8)
 

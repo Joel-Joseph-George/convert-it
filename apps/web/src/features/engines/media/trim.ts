@@ -18,9 +18,9 @@ export interface VideoTrimOptions {
   exact: boolean;
 }
 
-const VIDEO_MIME: Record<VideoContainer, string> = { mp4: 'video/mp4', webm: 'video/webm' };
+export const VIDEO_MIME: Record<VideoContainer, string> = { mp4: 'video/mp4', webm: 'video/webm' };
 
-function videoOutput(mb: typeof MB, container: VideoContainer): MB.Output<MB.OutputFormat, MB.BufferTarget> {
+export function videoOutput(mb: typeof MB, container: VideoContainer): MB.Output<MB.OutputFormat, MB.BufferTarget> {
   const format = container === 'mp4' ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat();
   return new mb.Output({ format, target: new mb.BufferTarget() });
 }
@@ -29,7 +29,7 @@ function videoOutput(mb: typeof MB, container: VideoContainer): MB.Output<MB.Out
  * Audio options for a container: copy the track when the container can hold
  * its codec, otherwise encode AAC (MP4) or Opus (WebM).
  */
-async function audioFor(
+export async function audioFor(
   mb: typeof MB,
   format: MB.OutputFormat,
   container: VideoContainer,
@@ -122,16 +122,16 @@ export interface AudioTrimOptions {
   format: 'same' | AudioOut;
 }
 
-const AUDIO_MIME: Record<AudioOut, string> = {
+export const AUDIO_MIME: Record<AudioOut, string> = {
   mp3: 'audio/mpeg',
   wav: 'audio/wav',
   m4a: 'audio/mp4',
   flac: 'audio/flac',
   ogg: 'audio/ogg',
 };
-const AUDIO_CODEC: Record<AudioOut, MB.AudioCodec> = { mp3: 'mp3', wav: 'pcm-s16', m4a: 'aac', flac: 'flac', ogg: 'opus' };
+export const AUDIO_CODEC: Record<AudioOut, MB.AudioCodec> = { mp3: 'mp3', wav: 'pcm-s16', m4a: 'aac', flac: 'flac', ogg: 'opus' };
 
-function audioOutput(mb: typeof MB, format: AudioOut): MB.Output<MB.OutputFormat, MB.BufferTarget> {
+export function audioOutput(mb: typeof MB, format: AudioOut): MB.Output<MB.OutputFormat, MB.BufferTarget> {
   const f =
     format === 'mp3' ? new mb.Mp3OutputFormat()
       : format === 'wav' ? new mb.WavOutputFormat()
@@ -211,7 +211,7 @@ async function trimAudioWithMediabunny(file: File, opts: AudioTrimOptions, ctx: 
   }
 }
 
-const FFMPEG_AUDIO_ARGS: Record<AudioOut, string[]> = {
+export const FFMPEG_AUDIO_ARGS: Record<AudioOut, string[]> = {
   mp3: ['-c:a', 'libmp3lame', '-b:a', '192k'],
   wav: ['-c:a', 'pcm_s16le'],
   m4a: ['-c:a', 'aac', '-b:a', '192k'],

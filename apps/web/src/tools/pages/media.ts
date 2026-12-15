@@ -6,4 +6,9 @@ export const PAGES: CustomPages = {
   'trim-video': React.lazy(() => import('../media-trim/TrimVideoPage')),
   'trim-audio': React.lazy(() => import('../media-trim/TrimAudioPage')),
   'compress-video': React.lazy(() => import('../media-trim/CompressVideoPage')),
+  'crop-rotate-video': React.lazy(() => import('../media-edit/CropRotateVideoPage')),
+  'merge-audio': React.lazy(() => import('../media-edit/MergeAudioPage')),
+  'video-frames': React.lazy(() => import('../media-edit/FrameExtractorPage')),
+  'screen-recorder': React.lazy(() => import('../media-edit/ScreenRecorderPage')),
+  transcribe: React.lazy(() => import('../transcribe/TranscribePage')),
 };

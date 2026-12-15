@@ -100,8 +100,7 @@ The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–
   - [x] **P2 PDF (#89)**: PDF Editor gains Duplicate, Reverse and Keep odd/even; Header & Footer (shares its layout with Add Page Numbers); Fill PDF Form; Text to PDF and HTML to PDF; Crop PDF (drawn or detected margins); Resize PDF Pages and margins; Merge Front & Back Scans; N-up PDF; secure Redact PDF (redacted pages rebuilt as images); Compare PDFs (pixel overlay and text diff); Change PDF Password and permissions (qpdf WASM). All in the browser.
   - [x] **P2 data, text and utilities (#91, #93)**: XML ⇄ JSON, CSV Cleaner (with delimiter conversion; pipe added to the CSV and Excel tools), Merge or Split Spreadsheets, JSON Diff, Find & Replace (regular expressions in a worker with a 2-second limit), Markdown Editor with .md, HTML and PDF export; Encrypt & Decrypt Files (AES-256-GCM, PBKDF2), File Type Detector (also used by the home-page drop), QR Code Scanner (camera or picture), Password Generator, URL Encode & Decode, JWT Decoder and Timestamp Converter. All in the browser.
 - **UI translations (i18n):** the interface in major languages such as Japanese, Chinese, French, German, Spanish and Hindi.
-- **#19** In-browser transcription (Whisper) and subtitles.
-- **#10** Rate-limit IP behind Render's proxy: set `TRUSTED_PROXY_HOPS` on Render (see below).
+  - [x] **P2 media (#92), transcription and subtitles (#19), client IP behind Render (#10)**: Crop & Rotate Video (drawn crop, 16:9, 9:16, 1:1 and 4:5), Remove Audio from Video (copied, no re-encode), Change Speed (0.25×–4×, pitch kept), Volume & Normalise (gain in dB or EBU R128 loudness), Merge Audio (with crossfade), Frame Extractor (one frame, every N seconds or a contact sheet), Screen Recorder (desktop browsers), Transcribe Audio & Video (Whisper tiny in the browser; TXT, SRT, VTT) and YouTube subtitles, auto-captions and chapters (server). The rate limiter now finds the client IP correctly on Render without any setting. A Gemini summary of transcripts is left out: it would send the transcript to a server, and Transcribe promises everything stays on the device.
 - **Hosting move:** later, undecided.
 - **Accessibility:** a VoiceOver pass on macOS and iOS is still manual (the automated part of #32 is done).
 
@@ -110,7 +109,7 @@ The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–
 - [x] **#7** ffmpeg.wasm: progress goes to the wrong file, cancel doesn't stop, duplicate instances.
 - [x] **#8** Queue: removed items still convert, retry double-converts, ZIP name collisions.
 - [x] **#9** API: failed upload raises `UnboundLocalError` instead of a clean error.
-- [ ] **#10** Rate limits treat every user as one IP behind Render's proxy. Code fixed (job polling exempt from the per-minute limit, optional `CLIENT_IP_HEADER`); still needs `TRUSTED_PROXY_HOPS` set on Render and checked against a real request.
+- [x] **#10** Rate limits treated every user as one IP behind Render's proxy. The proxy count defaults to 2 on Render (Cloudflare, then Render's proxy), spoofed `X-Forwarded-For` entries are ignored, and job polling and progress streams don't count against the per-minute limit. Still to check once on the deployed API (see the checklist below).
 - [x] **#11** Error buttons do nothing on tool pages; server health never re-checks.
 - [x] **#13** Access code can't be entered in the UI. **#12** Cache `/vendor` assets on Vercel. **#14** Replace `xlsx@0.18.5`. **#15** Repo hygiene.
 
@@ -118,7 +117,7 @@ The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–
 - [ ] HEIC to JPG with a real iPhone photo.
 - [ ] PowerPoint to PDF with a real `.pptx`.
 - [ ] YouTube downloader on the deployed API.
-- [ ] Rate-limit IP on Render: set `TRUSTED_PROXY_HOPS=1`, then confirm two different networks get separate buckets (the `job_enqueued` log line shows the resolved `client_ip`).
+- [ ] Rate-limit IP on Render: with `TRUSTED_PROXY_HOPS` unset (automatic: 2 on Render), confirm two different networks get separate buckets (the `job_enqueued` log line shows the resolved `client_ip`). If it was set by hand on Render, remove it or set it to 2.
 - [ ] Chat with PDF end to end on the deployed site, after setting a valid `GEMINI_API_KEY`.
 - [ ] Image editor and converters on Safari (macOS and iOS) and Android Chrome.
 
