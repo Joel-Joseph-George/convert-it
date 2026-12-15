@@ -36,7 +36,8 @@ describe('static tool pages', () => {
     expect(html).toContain(`<meta name="description" content="${toolDescription(tool)}" />`);
     expect(html).toContain('<link rel="canonical" href="https://example.test/tools/pdf-to-word" />');
     expect(html).toContain('<meta property="og:url" content="https://example.test/tools/pdf-to-word" />');
-    expect(html).toContain('<meta property="og:image" content="https://example.test/icons/icon-512.png" />');
+    expect(html).toContain('<meta property="og:image" content="https://example.test/og-image.png" />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
     // Only one title and description, and the app still boots from the same script.
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html.match(/name="description"/g)).toHaveLength(1);
@@ -88,5 +89,24 @@ describe('static tool pages', () => {
     expect(outputFile('/')).toBe('index.html');
     expect(outputFile('/tools')).toBe('tools/index.html');
     expect(outputFile('/tools/pdf-to-word')).toBe('tools/pdf-to-word/index.html');
+  });
+});
+
+describe('site address (#124)', () => {
+  it('every page, the sitemap and robots.txt point at convert-it.site, never the old vercel.app address', async () => {
+    const { DEFAULT_SITE_URL, pageMetas, renderPage, robotsTxt, sitemapXml } = await import('@/features/seo/toolPages');
+    const { TOOLS, TOOL_REDIRECTS } = await import('@/features/registry/tools');
+    expect(DEFAULT_SITE_URL).toBe('https://convert-it.site');
+    const pages = pageMetas(TOOLS, TOOL_REDIRECTS);
+    const shell = '<html><head><title>x</title><meta name="description" content="x" /></head><body></body></html>';
+    const all = [...pages.map((p) => renderPage(shell, p, DEFAULT_SITE_URL)), sitemapXml(pages, DEFAULT_SITE_URL), robotsTxt(DEFAULT_SITE_URL)].join('\n');
+    expect(all).not.toContain('vercel.app');
+    expect(robotsTxt(DEFAULT_SITE_URL)).toContain('Sitemap: https://convert-it.site/sitemap.xml');
+  });
+
+  it('the share picture exists and is 1200 × 630', () => {
+    const png = readFileSync(resolve(__dirname, '../public/og-image.png'));
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
   });
 });

@@ -80,6 +80,32 @@ function stampServiceWorker(): Plugin {
   };
 }
 
+/**
+ * The security headers Vercel sends (vercel.json, source "/(.*)"), so the dev
+ * server and `vite preview` run every e2e test under the same Content Security
+ * Policy as the live site. The dev server alone also allows inline scripts,
+ * which Vite needs for hot reload and React Refresh; a unit test checks that
+ * the built pages have no inline scripts.
+ */
+function siteHeaders(mode: 'dev' | 'preview'): Record<string, string> {
+  const config = JSON.parse(readFileSync(path.resolve(__dirname, 'vercel.json'), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const all = config.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
+  const out: Record<string, string> = {};
+  for (const { key, value: live } of all) {
+    // Locally the API runs on port 8000 (apiClient's default).
+    const value = key === 'Content-Security-Policy' ? live.replace('connect-src ', 'connect-src http://localhost:8000 http://127.0.0.1:8000 ') : live;
+    out[key] =
+      mode === 'dev' && key === 'Content-Security-Policy'
+        ? value.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'").replace('; upgrade-insecure-requests', '')
+        : key === 'Content-Security-Policy'
+          ? value.replace('; upgrade-insecure-requests', '')
+          : value;
+  }
+  return out;
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   define: { __VENDOR__: JSON.stringify(vendorPaths()) },
@@ -108,5 +134,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    headers: siteHeaders('dev'),
+  },
+  // upgrade-insecure-requests is left out locally: the test servers are plain http on 127.0.0.1.
+  preview: {
+    headers: siteHeaders('preview'),
   },
 });

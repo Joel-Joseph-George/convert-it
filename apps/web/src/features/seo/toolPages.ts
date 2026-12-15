@@ -9,7 +9,9 @@ import type { ToolDefinition } from '../registry/types';
  */
 
 export const SITE_NAME = 'ConvertIt';
-export const DEFAULT_SITE_URL = 'https://convert-it-web.vercel.app';
+export const DEFAULT_SITE_URL = 'https://convert-it.site';
+/** The link preview picture (1200 × 630) in public/, for WhatsApp, LinkedIn, X and the like. */
+export const SHARE_IMAGE = '/og-image.png';
 
 export interface PageMeta {
   /** Path on the site, e.g. "/tools/pdf-to-word". */
@@ -90,8 +92,11 @@ export function renderPage(indexHtml: string, page: PageMeta, siteUrl: string): 
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${base}/icons/icon-512.png" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${base}${SHARE_IMAGE}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="ConvertIt: convert and edit files in your browser" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
   ].join('\n    ');
 
   let html = indexHtml;

@@ -1,4 +1,5 @@
 import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './types';
+import { checkInputSize } from './image/limits';
 
 export const heicEngine: BrowserEngine = {
   id: 'heic-engine',
@@ -27,6 +28,8 @@ export const heicEngine: BrowserEngine = {
       if (!file) continue;
 
       const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+      // Refuse a file whose header claims a huge picture before heic2any decodes it.
+      await checkInputSize(file);
 
       try {
         const conversionResult = await heic2any({

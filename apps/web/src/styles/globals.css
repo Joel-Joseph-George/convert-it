@@ -24,6 +24,20 @@
     color-scheme: dark;
   }
 
+  /* Big screens read from a distance (a TV, a 4K screen at 100%): scale
+     everything up so the page is not a narrow strip of tiny text. */
+  @media (min-width: 2400px) {
+    html {
+      font-size: 125%;
+    }
+  }
+
+  @media (min-width: 3200px) {
+    html {
+      font-size: 160%;
+    }
+  }
+
   body {
     @apply bg-background text-foreground font-sans min-h-screen flex flex-col;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';

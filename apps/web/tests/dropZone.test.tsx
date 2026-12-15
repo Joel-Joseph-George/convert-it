@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { DropZone } from '@/components/tool/DropZone';
+import { moreOf } from '@/components/tool/moreOf';
 
 describe('DropZone', () => {
   it('renders standard full-size dropzone with choose files button', () => {
@@ -54,5 +55,14 @@ describe('DropZone', () => {
       expect(screen.getByText('Add more audio files')).toBeInTheDocument();
       expect(screen.queryByText(/drop more/i)).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('moreOf', () => {
+  it('reads right for one file or many', () => {
+    expect(moreOf('a PDF')).toBe('another PDF');
+    expect(moreOf('an audio file')).toBe('another audio file');
+    expect(moreOf('the first PDF')).toBe('another file');
+    expect(moreOf('photos')).toBe('more photos');
   });
 });

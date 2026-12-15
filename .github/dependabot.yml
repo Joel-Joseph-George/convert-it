@@ -8,6 +8,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Wait a few days before taking a new release: a hijacked package is usually
+    # caught and pulled within that time, before it reaches us.
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     ignore:
       # Major versions that need a migration, not a bump: Tailwind 4 changes the
       # whole config and CSS setup. Upgrade it on purpose, in its own PR.
@@ -32,6 +37,11 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # Wait a few days before taking a new release: a hijacked package is usually
+    # caught and pulled within that time, before it reaches us.
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
     ignore:
       # Bumped by .github/workflows/ytdlp-bump.yml, so the two don't open duplicate PRs.
       - dependency-name: yt-dlp
@@ -44,6 +54,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 5
     groups:
       actions:
         patterns: ['*']
