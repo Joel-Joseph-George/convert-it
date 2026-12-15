@@ -667,3 +667,36 @@ Thirteen new tools, all in the browser:
 **Dependencies:** jsqr 1.4.0 (Apache-2.0) and @scure/bip39 2.5.0 (MIT).
 
 Verification: 617 Vitest tests in 52 files, 91 of them for these tools. They cover encryption round trips, wrong passwords, a changed salt, IV, iteration count, ciphertext or tag, and truncated files; entity declarations and invalid XML; and catastrophic patterns stopped by the time limit. There are also 29 Playwright tests for these tools (18 on desktop, 11 on an emulated Pixel 7), including the QR camera path with both BarcodeDetector and jsQR and a blocked camera, each checking the output or the downloaded file. The full Playwright suite (400 tests, including the keyboard pass and axe scans), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each tool was also used by hand in the browser at desktop and phone widths, with no console errors.
+
+## Video, Audio, Transcription and Subtitles; Client IP on Render (#92, #19, #10)
+
+Eight new tools, all in the browser, plus YouTube subtitles on the server:
+
+- **Crop & Rotate Video** (its own page): drag a crop on the preview (corner handles, move, or draw; touch works too), or set X, Y, width and height; presets for 16:9, 9:16, 1:1 and 4:5; rotate left or right, flip horizontally or vertically; cap the size at 1080p, 720p or 480p. The preview shows the frame rotated and flipped the way the export will look. Rotation is written into the pixels, not as metadata that some players ignore.
+- **Remove Audio from Video:** the video track is copied as it is, so nothing is re-encoded.
+- **Change Speed:** 0.25× to 4× for video or audio. "Keep the pitch" uses a WSOLA time-stretcher (40 ms frames, a search for the best overlap); without it the sound is resampled like a tape. Sped-up video keeps at most 60 frames a second.
+- **Volume & Normalise:** a gain in dB, or normalising to −14, −16 or −23 LUFS. Loudness is measured with BS.1770 (K-weighting, 400 ms blocks, absolute and relative gates), and the gain is lowered if it would push peaks over −1 dBFS. Gain mode rounds off peaks with a soft knee from −3 dBFS that never passes −1 dBFS, instead of clipping them. Video is copied untouched.
+- **Merge Audio** (its own page): files in the order you choose, with an equal-power crossfade of up to 10 seconds, saved as MP3, WAV, M4A or OGG. Files the browser can't decode (AIFF in some browsers, WMA) go through ffmpeg.wasm first.
+- **Frame Extractor** (its own page): the current frame, one frame every N seconds as a ZIP (up to 600), or a contact sheet with up to 10 × 10 thumbnails and their times, as PNG or JPG.
+- **Screen Recorder** (its own page): a screen, window or tab with optional system or tab sound and microphone (mixed with Web Audio when both are on). The recording format is chosen with `MediaRecorder.isTypeSupported`; a recording, or any WebM or MP4 you open, can be trimmed on a timeline and saved as WebM or MP4. Phones and tablets, which can't capture the screen, get a clear message and can still open and trim a recording. The page explains which browsers share system sound.
+- **Transcribe Audio & Video** (its own page): Whisper tiny (multilingual, 8-bit, 41 MB) runs in a Web Worker with transformers.js, loaded from this site and cached like Chat with PDF's model. Audio is decoded to 16 kHz mono in 5-minute windows, so long files don't need all their samples in memory at once. You can pick the language or let Whisper detect it, and translate into English. Export TXT, SRT or VTT, or copy the text. Phones and tablets get a memory warning for files over 20 minutes. Nothing is uploaded.
+- **YouTube subtitles and chapters** (on the YouTube page, server): `POST /api/youtube/captions` lists uploaded subtitles, auto-captions and their translations, and chapters; `POST /api/youtube/subtitles` returns one track as timed cues (YouTube's json3 format, overlaps clipped), which the browser saves as SRT, VTT or TXT with the same code as Transcribe. Chapters save as TXT or SRT. The language list starts with an upload in the visitor's language, then the video's own.
+
+**Left out of #19:** a Gemini summary of transcripts. It would send the transcript to a server, while Transcribe promises everything stays on the device, and the chat endpoint is built for answering from PDF excerpts with citations. A summary would need its own endpoint and prompt.
+
+**Client IP behind Render (#10):** requests reach the API through Cloudflare and Render's proxy, so `X-Forwarded-For` arrives as "client, Cloudflare edge" and the client is 2 entries from the right. `TRUSTED_PROXY_HOPS` now defaults to 2 when Render's `RENDER` variable is set and 0 elsewhere. A header with fewer entries than that falls back to the socket address instead of trusting its first, client-written entry. Polling, progress streams, `/api/health` and `/api/limits` don't count against the per-minute limit. On Render, nothing needs setting; if `TRUSTED_PROXY_HOPS` was set by hand, remove it or set it to 2, then check that the `job_enqueued` log shows different `client_ip` values for two networks.
+
+**Security:** the new endpoints check `ENABLE_YOUTUBE` and the access code like the downloader. The video URL is rebuilt as a canonical watch URL; the language must match a strict pattern and is only used to look up yt-dlp's own result, never as an option. The caption file must be an https URL on youtube.com and is capped at 5 MB, 20,000 cues and 300 tracks. The security review found nothing that met its bar.
+
+**Code review and live testing** found and fixed:
+- Cancelling a transcription left the decoder open.
+- Change Speed could drop the last moments of AAC or Opus audio.
+- The frame extractor's fallback could repeat frames.
+- A trim made while a recording was still loading was reset.
+- Gain mode clipped peaks.
+- The subtitle language defaulted to German on an English video.
+- Five smaller issues.
+
+**Dependencies:** none new. The Whisper tiny model (Apache-2.0) is in `docs/THIRD_PARTY.md`.
+
+Verification: Vitest covers the time-stretcher (pitch kept on a 440 Hz sine, no clicks), resampler, loudness meter, crossfade joiner, crop and rotate maths, caption formats, frame timing, recorder formats and the Whisper audio preparation (62 tests in two files). pytest covers proxy hops 0, 1 and 2, spoofed and short headers, the Render default, separate buckets, exempt routes, the caption parser, language and URL checks, size caps and error mapping (170 in all). Playwright adds 34 tests on desktop and an emulated Pixel 7. They check the real output files: dimensions after cropping and rotating, no audio track after Remove Audio, durations after speed changes and merges, loudness after gain, PNG sizes and ZIP entries, a recording made from a stubbed screen, Whisper transcribing a spoken clip, cancel and rerun, and subtitles with a mocked server. Each tool was also used by hand with a 720p H.264/AAC video and a spoken AAC clip, at desktop and 375 px widths, with no console errors, including live YouTube subtitles through a local API.

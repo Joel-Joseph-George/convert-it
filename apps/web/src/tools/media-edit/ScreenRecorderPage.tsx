@@ -9,7 +9,14 @@ import { Chip, JobStatus, Panel, TimeField } from '@/tools/media-trim/shared';
 import { useJob, useObjectUrl } from '@/tools/media-trim/hooks';
 import { MIN_LENGTH, Timeline } from '@/tools/media-trim/Timeline';
 import { useSelectionPlayer } from '@/tools/media-trim/useSelectionPlayer';
-import { captureErrorMessage, pickRecorderMime, recordingName, startCapture, type Capture, type RecordingFormat } from './recorder';
+import {
+  captureErrorMessage,
+  pickRecorderMime,
+  recordingName,
+  startCapture,
+  type Capture,
+  type RecordingFormat,
+} from './recorder';
 
 type Phase = 'idle' | 'recording' | 'recorded';
 
@@ -31,7 +38,10 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
   const capture = React.useRef<Capture | null>(null);
   const recorder = React.useRef<MediaRecorder | null>(null);
   const openRef = React.useRef<HTMLInputElement | null>(null);
-  const supported = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia) && typeof MediaRecorder !== 'undefined';
+  const supported =
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.mediaDevices?.getDisplayMedia) &&
+    typeof MediaRecorder !== 'undefined';
 
   // Stop capturing if the page closes mid-recording.
   React.useEffect(
@@ -39,7 +49,7 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
       if (recorder.current?.state === 'recording') recorder.current.stop();
       capture.current?.stop();
     },
-    []
+    [],
   );
 
   React.useEffect(() => {
@@ -65,7 +75,9 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
           // Keep a selection the user already made while this was loading; only an
           // untouched (whole-recording) selection grows to the real length.
           setRange((prev) =>
-            prev.start === 0 && prev.end === fallbackDuration ? { start: 0, end: d } : clampRange(prev.start, Math.min(prev.end, d), d, MIN_LENGTH)
+            prev.start === 0 && prev.end === fallbackDuration
+              ? { start: 0, end: d }
+              : clampRange(prev.start, Math.min(prev.end, d), d, MIN_LENGTH),
           );
         }
       })
@@ -89,7 +101,10 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
     }
     capture.current = cap;
     const missing: string[] = [];
-    if (systemAudio && !cap.hasSystemAudio) missing.push('No system sound was shared (some browsers only share it for tabs, or when you tick "Share audio").');
+    if (systemAudio && !cap.hasSystemAudio)
+      missing.push(
+        'No system sound was shared (some browsers only share it for tabs, or when you tick "Share audio").',
+      );
     setNotes(missing);
     const chunks: Blob[] = [];
     const rec = new MediaRecorder(cap.stream, { mimeType: choice.mime, videoBitsPerSecond: 5_000_000 });
@@ -106,7 +121,10 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
         setError('Nothing was recorded.');
         return;
       }
-      load(new File([blob], recordingName(new Date(began), choice.container), { type: blob.type }), (Date.now() - began) / 1000);
+      load(
+        new File([blob], recordingName(new Date(began), choice.container), { type: blob.type }),
+        (Date.now() - began) / 1000,
+      );
     };
     // The browser's own "Stop sharing" button ends the video track.
     cap.stream.getVideoTracks()[0]?.addEventListener('ended', () => rec.state !== 'inactive' && rec.stop());
@@ -142,17 +160,30 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
 
   return (
     <div className="space-y-6">
-      <ToolPageHeader toolId={tool.id} title={tool.name} description={tool.description} category="media" categoryLabel="Video & Audio" />
+      <ToolPageHeader
+        toolId={tool.id}
+        title={tool.name}
+        description={tool.description}
+        category="media"
+        categoryLabel="Video & Audio"
+      />
 
       {(error || job.error) && <ErrorBanner message={(error ?? job.error) as string} />}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-label="Recording" className="min-w-0 space-y-4 rounded-card border border-border bg-card p-3 sm:p-4">
+        <section
+          aria-label="Recording"
+          className="min-w-0 space-y-4 rounded-card border border-border bg-card p-3 sm:p-4"
+        >
           {phase !== 'recorded' && (
             <div className="flex min-h-56 flex-col items-center justify-center gap-4 rounded-btn bg-muted p-6 text-center">
               {phase === 'recording' ? (
                 <>
-                  <p className="flex items-center gap-2 font-mono text-2xl text-foreground" aria-live="polite" data-testid="recording-timer">
+                  <p
+                    className="flex items-center gap-2 font-mono text-2xl text-foreground"
+                    aria-live="polite"
+                    data-testid="recording-timer"
+                  >
                     <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" aria-hidden="true" />
                     {formatTime(elapsed, 0)}
                   </p>
@@ -202,27 +233,65 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
                 <p className="min-w-0 truncate text-sm font-medium text-foreground" title={file.name}>
                   {file.name}
                 </p>
-                <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" onClick={discard} disabled={job.running}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={discard}
+                  disabled={job.running}
+                >
                   <RotateCcw className="h-3.5 w-3.5" />
                   New recording
                 </Button>
               </div>
               <div className="overflow-hidden rounded-btn bg-muted">
-                <video ref={setVideo} src={url} aria-label="Recording preview" className="mx-auto max-h-[60vh] w-full" playsInline preload="auto" />
+                <video
+                  ref={setVideo}
+                  src={url}
+                  aria-label="Recording preview"
+                  className="mx-auto max-h-[60vh] w-full"
+                  playsInline
+                  preload="auto"
+                />
               </div>
               {duration > 0 && (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="secondary" size="sm" className="h-8 gap-1.5 text-xs" onClick={player.toggleSelection}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      onClick={player.toggleSelection}
+                    >
                       {player.playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                       {player.playing ? 'Pause' : 'Play selection'}
                     </Button>
-                    <span className="ml-auto font-mono text-xs text-muted-foreground">{formatTime(player.current)}</span>
+                    <span className="ml-auto font-mono text-xs text-muted-foreground">
+                      {formatTime(player.current)}
+                    </span>
                   </div>
-                  <Timeline duration={duration} start={range.start} end={range.end} current={player.current} onChange={setSelection} onSeek={player.seek} disabled={job.running} />
+                  <Timeline
+                    duration={duration}
+                    start={range.start}
+                    end={range.end}
+                    current={player.current}
+                    onChange={setSelection}
+                    onSeek={player.seek}
+                    disabled={job.running}
+                  />
                   <div className="flex flex-wrap gap-3">
-                    <TimeField label="Start time" value={range.start} onCommit={(t) => setSelection(t, range.end)} disabled={job.running} />
-                    <TimeField label="End time" value={range.end} onCommit={(t) => setSelection(range.start, t)} disabled={job.running} />
+                    <TimeField
+                      label="Start time"
+                      value={range.start}
+                      onCommit={(t) => setSelection(t, range.end)}
+                      disabled={job.running}
+                    />
+                    <TimeField
+                      label="End time"
+                      value={range.end}
+                      onCommit={(t) => setSelection(range.start, t)}
+                      disabled={job.running}
+                    />
                   </div>
                 </>
               )}
@@ -237,19 +306,38 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
 
         <aside className="space-y-4">
           <Panel title="Sound">
-            <Toggle label="System or tab sound" checked={systemAudio} onChange={setSystemAudio} disabled={phase === 'recording'} />
+            <Toggle
+              label="System or tab sound"
+              checked={systemAudio}
+              onChange={setSystemAudio}
+              disabled={phase === 'recording'}
+            />
             <Toggle label="Microphone" checked={mic} onChange={setMic} disabled={phase === 'recording'} />
             <p className="text-[11px] leading-relaxed text-muted-foreground">
-              System sound can be shared in Chrome and Edge: for a whole screen on Windows and ChromeOS, and for a single tab everywhere. Other browsers record the
-              picture and the microphone only.
+              System sound can be shared in Chrome and Edge: for a whole screen on Windows and ChromeOS, and for a
+              single tab everywhere. Other browsers record the picture and the microphone only.
             </p>
           </Panel>
           <Panel title="Save as">
             <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Video format">
-              <Chip selected={format === 'webm'} onClick={() => { setFormat('webm'); job.reset(); }} disabled={job.running || phase === 'recording'}>
+              <Chip
+                selected={format === 'webm'}
+                onClick={() => {
+                  setFormat('webm');
+                  job.reset();
+                }}
+                disabled={job.running || phase === 'recording'}
+              >
                 WebM
               </Chip>
-              <Chip selected={format === 'mp4'} onClick={() => { setFormat('mp4'); job.reset(); }} disabled={job.running || phase === 'recording'}>
+              <Chip
+                selected={format === 'mp4'}
+                onClick={() => {
+                  setFormat('mp4');
+                  job.reset();
+                }}
+                disabled={job.running || phase === 'recording'}
+              >
                 MP4
               </Chip>
             </div>
@@ -277,11 +365,28 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
   );
 }
 
-function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }): React.ReactElement {
+function Toggle({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}): React.ReactElement {
   const id = React.useId();
   return (
     <label htmlFor={id} className="flex items-center gap-2 text-xs text-foreground">
-      <input id={id} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--primary)]" />
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 accent-[var(--primary)]"
+      />
       {label}
     </label>
   );

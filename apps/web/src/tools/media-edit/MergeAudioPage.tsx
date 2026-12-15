@@ -49,7 +49,10 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
   const [crossfade, setCrossfade] = React.useState(0);
   const [format, setFormat] = React.useState<Format>('mp3');
   const job = useJob<ConvertResult>();
-  const resultFile = React.useMemo(() => (job.result ? new File([job.result.blob], job.result.filename, { type: job.result.mime }) : null), [job.result]);
+  const resultFile = React.useMemo(
+    () => (job.result ? new File([job.result.blob], job.result.filename, { type: job.result.mime }) : null),
+    [job.result],
+  );
   const resultUrl = useObjectUrl(resultFile);
   const fadeId = React.useId();
   const addRef = React.useRef<HTMLInputElement | null>(null);
@@ -57,10 +60,14 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
 
   const add = (files: File[]): void => {
     job.reset();
-    const fresh = files.slice(0, Math.max(0, max - items.length)).map((file) => ({ id: `a${nextId++}`, file, duration: null }));
+    const fresh = files
+      .slice(0, Math.max(0, max - items.length))
+      .map((file) => ({ id: `a${nextId++}`, file, duration: null }));
     setItems((prev) => [...prev, ...fresh]);
     for (const item of fresh) {
-      void readDuration(item.file).then((d) => setItems((prev) => prev.map((p) => (p.id === item.id ? { ...p, duration: d } : p))));
+      void readDuration(item.file).then((d) =>
+        setItems((prev) => prev.map((p) => (p.id === item.id ? { ...p, duration: d } : p))),
+      );
     }
   };
 
@@ -80,7 +87,12 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
   };
 
   const known = items.every((i) => i.duration !== null && Number.isFinite(i.duration));
-  const total = known ? mergedDuration(items.map((i) => i.duration as number), crossfade) : null;
+  const total = known
+    ? mergedDuration(
+        items.map((i) => i.duration as number),
+        crossfade,
+      )
+    : null;
 
   const run = (): void => {
     const files = items.map((i) => i.file);
@@ -92,7 +104,13 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
 
   return (
     <div className="space-y-6">
-      <ToolPageHeader toolId={tool.id} title={tool.name} description={tool.description} category="media" categoryLabel="Video & Audio" />
+      <ToolPageHeader
+        toolId={tool.id}
+        title={tool.name}
+        description={tool.description}
+        category="media"
+        categoryLabel="Video & Audio"
+      />
 
       {job.error && <ErrorBanner message={job.error} />}
 
@@ -106,12 +124,21 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
         />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
-          <section aria-label="Files in order" className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
+          <section
+            aria-label="Files in order"
+            className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4"
+          >
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-medium text-foreground">
                 {items.length} file{items.length === 1 ? '' : 's'}, joined top to bottom
               </h2>
-              <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => addRef.current?.click()} disabled={job.running || items.length >= max}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                onClick={() => addRef.current?.click()}
+                disabled={job.running || items.length >= max}
+              >
                 <Plus className="h-3.5 w-3.5" />
                 Add files
               </Button>
@@ -137,15 +164,40 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
                     {item.file.name}
                   </span>
                   <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                    {item.duration === null ? '…' : Number.isFinite(item.duration) ? formatTime(item.duration, 1) : formatBytes(item.file.size)}
+                    {item.duration === null
+                      ? '…'
+                      : Number.isFinite(item.duration)
+                        ? formatTime(item.duration, 1)
+                        : formatBytes(item.file.size)}
                   </span>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Move ${item.file.name} up`} onClick={() => move(i, -1)} disabled={job.running || i === 0}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={`Move ${item.file.name} up`}
+                    onClick={() => move(i, -1)}
+                    disabled={job.running || i === 0}
+                  >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Move ${item.file.name} down`} onClick={() => move(i, 1)} disabled={job.running || i === items.length - 1}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={`Move ${item.file.name} down`}
+                    onClick={() => move(i, 1)}
+                    disabled={job.running || i === items.length - 1}
+                  >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Remove ${item.file.name}`} onClick={() => remove(item.id)} disabled={job.running}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={`Remove ${item.file.name}`}
+                    onClick={() => remove(item.id)}
+                    disabled={job.running}
+                  >
                     <X className="h-3.5 w-3.5" />
                   </Button>
                 </li>

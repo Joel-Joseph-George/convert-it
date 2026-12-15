@@ -20,7 +20,7 @@ class Biquad {
   constructor(
     private readonly b: [number, number, number],
     private readonly a: [number, number],
-    channels: number
+    channels: number,
   ) {
     this.x1 = new Float64Array(channels);
     this.x2 = new Float64Array(channels);
@@ -54,7 +54,7 @@ function kWeighting(sampleRate: number, channels: number): [Biquad, Biquad] {
   const shelf = new Biquad(
     [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0],
     [(2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0],
-    channels
+    channels,
   );
   f0 = 38.13547087602444;
   Q = 0.5003270373238773;
@@ -76,7 +76,7 @@ export class LoudnessMeter {
 
   constructor(
     readonly channels: number,
-    readonly sampleRate: number
+    readonly sampleRate: number,
   ) {
     this.stages = kWeighting(sampleRate, channels);
     this.step = Math.max(1, Math.round(sampleRate / 10));
@@ -164,4 +164,3 @@ export function applyGain(plane: Float32Array, gain: number, limit = false): voi
     else plane[i] = v > 1 ? 1 : v < -1 ? -1 : v;
   }
 }
-

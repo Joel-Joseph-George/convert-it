@@ -9,7 +9,7 @@ export class CrossfadeJoiner {
   /** @param fade crossfade length in samples (0 for a plain join) */
   constructor(
     readonly channels: number,
-    readonly fade: number
+    readonly fade: number,
   ) {}
 
   /** Add the next file; returns the audio that is final now. */
@@ -32,7 +32,8 @@ export class CrossfadeJoiner {
       out.set(prev.subarray(0, prevKeep));
       for (let i = 0; i < fade; i++) {
         const t = (i + 0.5) / fade;
-        out[prevKeep + i] = (prev[prevKeep + i] ?? 0) * Math.cos((t * Math.PI) / 2) + (ch[i] ?? 0) * Math.sin((t * Math.PI) / 2);
+        out[prevKeep + i] =
+          (prev[prevKeep + i] ?? 0) * Math.cos((t * Math.PI) / 2) + (ch[i] ?? 0) * Math.sin((t * Math.PI) / 2);
       }
       out.set(ch.subarray(fade), prevKeep + fade);
       return out;
@@ -49,7 +50,10 @@ export class CrossfadeJoiner {
 
   /** Mono becomes both channels; extra channels are dropped. */
   private fit(planes: readonly Float32Array[]): Float32Array[] {
-    return Array.from({ length: this.channels }, (_, c) => planes[c] ?? planes[planes.length - 1] ?? new Float32Array(0));
+    return Array.from(
+      { length: this.channels },
+      (_, c) => planes[c] ?? planes[planes.length - 1] ?? new Float32Array(0),
+    );
   }
 
   private keepTail(planes: Float32Array[], hold: number): Float32Array[] {

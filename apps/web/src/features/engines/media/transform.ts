@@ -34,14 +34,19 @@ export const ASPECTS: { id: string; label: string; ratio: number | null }[] = [
   { id: '4:5', label: '4:5', ratio: 4 / 5 },
 ];
 
-export const normalizeRotation = (deg: number): Rotation => ((((Math.round(deg / 90) * 90) % 360) + 360) % 360) as Rotation;
+export const normalizeRotation = (deg: number): Rotation =>
+  ((((Math.round(deg / 90) * 90) % 360) + 360) % 360) as Rotation;
 
 /**
  * Mediabunny rotates and then flips horizontally. A vertical flip is a
  * horizontal flip plus half a turn, so any mix becomes one rotation and at
  * most one horizontal flip.
  */
-export function composeTransform(rotate: Rotation, flipH: boolean, flipV: boolean): { rotate: Rotation; flip: boolean } {
+export function composeTransform(
+  rotate: Rotation,
+  flipH: boolean,
+  flipV: boolean,
+): { rotate: Rotation; flip: boolean } {
   return { rotate: normalizeRotation(rotate + (flipV ? 180 : 0)), flip: flipH !== flipV };
 }
 
@@ -70,7 +75,11 @@ export function aspectCrop(frameW: number, frameH: number, ratio: number): Crop 
     height = frameH;
     width = Math.round(height * ratio);
   }
-  return clampCrop({ left: Math.round((frameW - width) / 2), top: Math.round((frameH - height) / 2), width, height }, frameW, frameH);
+  return clampCrop(
+    { left: Math.round((frameW - width) / 2), top: Math.round((frameH - height) / 2), width, height },
+    frameW,
+    frameH,
+  );
 }
 
 /** Resize a crop while keeping its ratio (for dragging a corner with a preset on). */
@@ -95,7 +104,8 @@ export const isIdentity = (opts: TransformOptions, frameW: number, frameH: numbe
   opts.rotate === 0 &&
   !opts.flipH &&
   !opts.flipV &&
-  (!opts.crop || (opts.crop.left === 0 && opts.crop.top === 0 && opts.crop.width === frameW && opts.crop.height === frameH)) &&
+  (!opts.crop ||
+    (opts.crop.left === 0 && opts.crop.top === 0 && opts.crop.width === frameW && opts.crop.height === frameH)) &&
   !opts.maxShortSide;
 
 /** The same transform as an ffmpeg -vf chain (input is auto-rotated by ffmpeg like by browsers). */

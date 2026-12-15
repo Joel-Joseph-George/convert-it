@@ -85,7 +85,12 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
    * Send one message and wait for the reply that ends it (ready, segments or error).
    * A terminated worker never replies, so cancelling rejects through `signal`.
    */
-  const ask = (w: Worker, work: Work, onProgress: (message: string, fraction?: number) => void, signal: AbortSignal): Promise<Reply> =>
+  const ask = (
+    w: Worker,
+    work: Work,
+    onProgress: (message: string, fraction?: number) => void,
+    signal: AbortSignal,
+  ): Promise<Reply> =>
     new Promise((resolve, reject) => {
       if (signal.aborted) {
         reject(new DOMException('Cancelled', 'AbortError'));
@@ -112,22 +117,36 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
     setError(null);
     setStatus({ kind: 'running', message: 'Loading the speech model…', fraction: 0 });
     try {
-      await ask(w, { type: 'load' }, (message, fraction) => setStatus({ kind: 'running', message, fraction: (fraction ?? 0) * 0.15 }), controller.signal);
+      await ask(
+        w,
+        { type: 'load' },
+        (message, fraction) => setStatus({ kind: 'running', message, fraction: (fraction ?? 0) * 0.15 }),
+        controller.signal,
+      );
       let decoded = 0;
       const { decodeForWhisper } = await import('./audio');
       await decodeForWhisper(
         file,
         async (audio, start) => {
           const end = start + audio.length / 16000;
-          setStatus({ kind: 'running', message: `Transcribing ${formatTime(start, 0)}–${formatTime(end, 0)}…`, fraction: 0.15 + decoded * 0.85 });
-          const reply = await ask(w, { type: 'window', audio, start, language, translate: translate && language !== 'english' }, () => {}, controller.signal);
+          setStatus({
+            kind: 'running',
+            message: `Transcribing ${formatTime(start, 0)}–${formatTime(end, 0)}…`,
+            fraction: 0.15 + decoded * 0.85,
+          });
+          const reply = await ask(
+            w,
+            { type: 'window', audio, start, language, translate: translate && language !== 'english' },
+            () => {},
+            controller.signal,
+          );
           if (controller.signal.aborted) return;
           if (reply.type === 'segments') setCues((prev) => [...prev, ...reply.segments.filter((s) => s.text)]);
         },
         (fraction) => {
           decoded = fraction;
         },
-        controller.signal
+        controller.signal,
       );
       if (!controller.signal.aborted) setStatus({ kind: 'done' });
     } catch (err) {
@@ -150,7 +169,10 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
   const save = (format: CaptionFormat): void => {
     if (!file) return;
     const text = formatCues(cues, format);
-    downloadBlob(new Blob([text], { type: `${CAPTION_MIME[format]};charset=utf-8` }), captionFilename(file.name.replace(/\.[^.]+$/, ''), '', format));
+    downloadBlob(
+      new Blob([text], { type: `${CAPTION_MIME[format]};charset=utf-8` }),
+      captionFilename(file.name.replace(/\.[^.]+$/, ''), '', format),
+    );
   };
 
   const copy = async (): Promise<void> => {
@@ -164,7 +186,13 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
 
   return (
     <div className="space-y-6">
-      <ToolPageHeader toolId={tool.id} title={tool.name} description={tool.description} category="media" categoryLabel="Video & Audio" />
+      <ToolPageHeader
+        toolId={tool.id}
+        title={tool.name}
+        description={tool.description}
+        category="media"
+        categoryLabel="Video & Audio"
+      />
 
       {error && <ErrorBanner message={error} />}
 
@@ -178,7 +206,10 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
         />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
-          <section aria-label="Transcript" className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
+          <section
+            aria-label="Transcript"
+            className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-medium text-foreground" title={file.name}>
                 {file.name}
@@ -204,7 +235,13 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
               </Button>
             </div>
             {cues.length ? (
-              <ol className="max-h-[60vh] space-y-2 overflow-y-auto pr-1" data-testid="transcript" aria-live="polite" tabIndex={0} aria-label="Transcript lines">
+              <ol
+                className="max-h-[60vh] space-y-2 overflow-y-auto pr-1"
+                data-testid="transcript"
+                aria-live="polite"
+                tabIndex={0}
+                aria-label="Transcript lines"
+              >
                 {cues.map((c, i) => (
                   <li key={i} className="grid grid-cols-[4.5rem_1fr] gap-2 text-sm">
                     <span className="pt-0.5 font-mono text-[11px] text-muted-foreground">{formatTime(c.start, 0)}</span>
@@ -214,7 +251,9 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
               </ol>
             ) : (
               <p className="flex min-h-40 items-center justify-center rounded-btn bg-muted p-6 text-center text-sm text-muted-foreground">
-                {running ? 'The transcript appears here as it is written.' : 'Choose the language (or let Whisper detect it) and press Transcribe.'}
+                {running
+                  ? 'The transcript appears here as it is written.'
+                  : 'Choose the language (or let Whisper detect it) and press Transcribe.'}
               </p>
             )}
           </section>
@@ -225,7 +264,13 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
                 <label htmlFor={langId} className="block text-xs text-muted-foreground">
                   Language
                 </label>
-                <select id={langId} value={language} disabled={running} onChange={(e) => setLanguage(e.target.value)} className={`${inputClass} font-sans`}>
+                <select
+                  id={langId}
+                  value={language}
+                  disabled={running}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className={`${inputClass} font-sans`}
+                >
                   {LANGUAGES.map((l) => (
                     <option key={l.value} value={l.value}>
                       {l.label}
@@ -245,12 +290,13 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
                 Translate into English
               </label>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Runs on this device with Whisper tiny. The first time, the {MODEL_MB} MB model is downloaded from this site and kept by your browser. Clear,
-                single-speaker audio works best.
+                Runs on this device with Whisper tiny. The first time, the {MODEL_MB} MB model is downloaded from this
+                site and kept by your browser. Clear, single-speaker audio works best.
               </p>
               {longOnTouch && (
                 <p className="text-[11px] leading-relaxed text-warning" data-testid="memory-warning">
-                  This recording is long for a phone or tablet: it may take a while and use a lot of memory. Keep the screen on, or use a computer.
+                  This recording is long for a phone or tablet: it may take a while and use a lot of memory. Keep the
+                  screen on, or use a computer.
                 </p>
               )}
             </Panel>
@@ -273,7 +319,10 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
                     aria-valuemax={100}
                     className="h-1 w-full overflow-hidden rounded-full bg-border"
                   >
-                    <div className="h-full rounded-full bg-primary transition-[width] duration-200" style={{ width: `${status.fraction * 100}%` }} />
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-200"
+                      style={{ width: `${status.fraction * 100}%` }}
+                    />
                   </div>
                   <Button variant="secondary" size="sm" className="h-8 w-full gap-1.5 text-xs" onClick={cancel}>
                     <X className="h-3.5 w-3.5" />
@@ -286,20 +335,34 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
                   {cues.length ? 'Transcribe again' : 'Transcribe'}
                 </Button>
               )}
-              {status.kind === 'done' && !cues.length && <p className="text-[11px] text-muted-foreground">No speech was found.</p>}
+              {status.kind === 'done' && !cues.length && (
+                <p className="text-[11px] text-muted-foreground">No speech was found.</p>
+              )}
             </Panel>
 
             {cues.length > 0 && !running && (
               <Panel title="Export">
                 <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Download transcript">
                   {(['txt', 'srt', 'vtt'] as const).map((f) => (
-                    <Button key={f} variant="secondary" size="sm" className="h-8 gap-1 text-xs" onClick={() => save(f)} aria-label={`Download ${f.toUpperCase()}`}>
+                    <Button
+                      key={f}
+                      variant="secondary"
+                      size="sm"
+                      className="h-8 gap-1 text-xs"
+                      onClick={() => save(f)}
+                      aria-label={`Download ${f.toUpperCase()}`}
+                    >
                       <Download className="h-3.5 w-3.5" />
                       {f.toUpperCase()}
                     </Button>
                   ))}
                 </div>
-                <Button variant="secondary" size="sm" className="h-8 w-full gap-1.5 text-xs" onClick={() => void copy()}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 w-full gap-1.5 text-xs"
+                  onClick={() => void copy()}
+                >
                   <Copy className="h-3.5 w-3.5" />
                   {copied ? 'Copied' : 'Copy text'}
                 </Button>

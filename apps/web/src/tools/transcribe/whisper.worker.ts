@@ -9,8 +9,7 @@ import { configureLocalOnnx } from '@/lib/onnxEnv';
  */
 
 export type Work =
-  | { type: 'load' }
-  | { type: 'window'; audio: Float32Array; start: number; language: string; translate: boolean };
+  { type: 'load' } | { type: 'window'; audio: Float32Array; start: number; language: string; translate: boolean };
 export type Reply =
   | { type: 'progress'; message: string; fraction?: number }
   | { type: 'ready' }
@@ -77,7 +76,9 @@ self.onmessage = async ({ data }: MessageEvent<Work>) => {
       ...(data.language ? { language: data.language } : {}),
       task: data.translate ? 'translate' : 'transcribe',
     })) as { text: string; chunks?: Chunk[] };
-    const chunks = result.chunks?.length ? result.chunks : [{ timestamp: [0, length] as [number, number], text: result.text }];
+    const chunks = result.chunks?.length
+      ? result.chunks
+      : [{ timestamp: [0, length] as [number, number], text: result.text }];
     post({
       type: 'segments',
       segments: chunks.map((c) => ({
@@ -88,6 +89,9 @@ self.onmessage = async ({ data }: MessageEvent<Work>) => {
     });
   } catch (error) {
     engine = undefined;
-    post({ type: 'error', message: `The speech model could not run (${describe(error)}). Reload the page and try again; if it keeps failing, clear this site's data in your browser settings so the model downloads again.` });
+    post({
+      type: 'error',
+      message: `The speech model could not run (${describe(error)}). Reload the page and try again; if it keeps failing, clear this site's data in your browser settings so the model downloads again.`,
+    });
   }
 };

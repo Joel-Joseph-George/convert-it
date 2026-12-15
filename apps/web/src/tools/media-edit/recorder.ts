@@ -18,7 +18,10 @@ const CANDIDATES: Record<RecordingFormat, string[]> = {
  * The MIME type to record with: the wanted format if this browser can
  * record it directly, else the other one (the save step converts it).
  */
-export function pickRecorderMime(wanted: RecordingFormat, isTypeSupported: (type: string) => boolean): { mime: string; container: RecordingFormat } | null {
+export function pickRecorderMime(
+  wanted: RecordingFormat,
+  isTypeSupported: (type: string) => boolean,
+): { mime: string; container: RecordingFormat } | null {
   const order: RecordingFormat[] = wanted === 'mp4' ? ['mp4', 'webm'] : ['webm', 'mp4'];
   for (const container of order) {
     const mime = CANDIDATES[container].find((t) => isTypeSupported(t));
@@ -48,16 +51,25 @@ export interface Capture {
  */
 export async function startCapture(opts: { systemAudio: boolean; mic: boolean }): Promise<Capture> {
   if (!navigator.mediaDevices?.getDisplayMedia) {
-    throw new EngineError('UNSUPPORTED', 'This browser cannot record the screen. Try a desktop version of Chrome, Edge or Firefox.');
+    throw new EngineError(
+      'UNSUPPORTED',
+      'This browser cannot record the screen. Try a desktop version of Chrome, Edge or Firefox.',
+    );
   }
-  const display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 } }, audio: opts.systemAudio });
+  const display = await navigator.mediaDevices.getDisplayMedia({
+    video: { frameRate: { ideal: 30 } },
+    audio: opts.systemAudio,
+  });
   let mic: MediaStream | null = null;
   if (opts.mic) {
     try {
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (err) {
       display.getTracks().forEach((t) => t.stop());
-      throw new EngineError('PERMISSION_DENIED', `The microphone could not be used (${(err as Error).message}). Turn it off or allow it and try again.`);
+      throw new EngineError(
+        'PERMISSION_DENIED',
+        `The microphone could not be used (${(err as Error).message}). Turn it off or allow it and try again.`,
+      );
     }
   }
   const systemTracks = display.getAudioTracks();
@@ -103,7 +115,7 @@ export function captureErrorMessage(err: unknown): string | null {
 export async function saveRecording(
   file: File,
   opts: { start: number; end: number; duration: number; format: RecordingFormat },
-  ctx: ConvertContext
+  ctx: ConvertContext,
 ): Promise<ConvertResult> {
   const { baseName, extensionOf } = await import('@/features/engines/media/mediaMath');
   const sameFormat = extensionOf(file.name) === opts.format;
@@ -118,7 +130,8 @@ export async function saveRecording(
   }
   // Change of container: re-encode with the target's usual codecs.
   const { loadMediabunny, ensureEncoder } = await import('@/features/engines/mediaEngine');
-  const { openInput, runConversion, toResult, withFallback, ffmpeg, ffTime } = await import('@/features/engines/media/common');
+  const { openInput, runConversion, toResult, withFallback, ffmpeg, ffTime } =
+    await import('@/features/engines/media/common');
   const name = `${baseName(file.name)}.${opts.format}`;
   const mime = `video/${opts.format}`;
   return withFallback(
@@ -128,7 +141,8 @@ export async function saveRecording(
       const input = openInput(mb, file);
       try {
         if (!(await input.canRead())) return null;
-        const format = opts.format === 'mp4' ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat();
+        const format =
+          opts.format === 'mp4' ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.WebMOutputFormat();
         const output = new mb.Output({ format, target: new mb.BufferTarget() });
         const audioCodec = opts.format === 'mp4' ? 'aac' : 'opus';
         await ensureEncoder(mb, audioCodec);
@@ -144,7 +158,7 @@ export async function saveRecording(
           },
           output,
           ['video'],
-          ctx
+          ctx,
         );
         return buffer ? toResult(buffer, name, mime) : null;
       } finally {
@@ -158,15 +172,18 @@ export async function saveRecording(
           opts.format,
           (inp, out) => [
             ...(trimmed ? ['-ss', ffTime(opts.start)] : []),
-            '-i', inp,
+            '-i',
+            inp,
             ...(trimmed ? ['-t', ffTime(opts.end - opts.start)] : []),
-            ...(opts.format === 'mp4' ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-c:a', 'aac'] : ['-c:v', 'libvpx', '-crf', '12', '-b:v', '2M', '-c:a', 'libvorbis']),
+            ...(opts.format === 'mp4'
+              ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-c:a', 'aac']
+              : ['-c:v', 'libvpx', '-crf', '12', '-b:v', '2M', '-c:a', 'libvorbis']),
             out,
           ],
-          ctx
+          ctx,
         ),
         name,
-        mime
-      )
+        mime,
+      ),
   );
 }

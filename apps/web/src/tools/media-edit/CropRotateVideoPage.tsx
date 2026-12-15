@@ -80,7 +80,8 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
     void import('@/features/engines/media/common')
       .then(({ probeMedia }) => probeMedia(f))
       .then((probed) => {
-        if (!probed) setLoadError(`This browser cannot read "${f.name}". Convert it to MP4 with the Video Converter first.`);
+        if (!probed)
+          setLoadError(`This browser cannot read "${f.name}". Convert it to MP4 with the Video Converter first.`);
         else if (!probed.hasVideo) setLoadError(`"${f.name}" has no video track.`);
         setInfo(probed?.hasVideo ? probed : null);
       })
@@ -130,14 +131,25 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
 
   const setBox = (next: Crop): void => {
     const fitted = fitRatio(next, ratio, frame.width, frame.height);
-    setCrop(fitted.left === 0 && fitted.top === 0 && fitted.width >= frame.width - 1 && fitted.height >= frame.height - 1 && !ratio ? null : fitted);
+    setCrop(
+      fitted.left === 0 &&
+        fitted.top === 0 &&
+        fitted.width >= frame.width - 1 &&
+        fitted.height >= frame.height - 1 &&
+        !ratio
+        ? null
+        : fitted,
+    );
     job.reset();
   };
 
   /** Pointer position in source-frame pixels. */
   const framePoint = (e: React.PointerEvent): { x: number; y: number } => {
     const rect = stageRef.current?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1);
-    return { x: ((e.clientX - rect.left) / rect.width) * frame.width, y: ((e.clientY - rect.top) / rect.height) * frame.height };
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * frame.width,
+      y: ((e.clientY - rect.top) / rect.height) * frame.height,
+    };
   };
 
   const onPointerDown = (e: React.PointerEvent, mode: Drag['mode']): void => {
@@ -157,7 +169,11 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
     const dy = p.y - d.y;
     const c = d.crop;
     if (d.mode === 'move') {
-      setBox({ ...c, left: Math.min(Math.max(0, c.left + dx), frame.width - c.width), top: Math.min(Math.max(0, c.top + dy), frame.height - c.height) });
+      setBox({
+        ...c,
+        left: Math.min(Math.max(0, c.left + dx), frame.width - c.width),
+        top: Math.min(Math.max(0, c.top + dy), frame.height - c.height),
+      });
       return;
     }
     // Resize from the corner opposite the anchor.
@@ -186,7 +202,12 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
   /** Arrow keys move the crop box; Shift moves it further. */
   const onBoxKey = (e: React.KeyboardEvent): void => {
     const step = e.shiftKey ? 20 : 2;
-    const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
     const m = moves[e.key];
     if (!m) return;
     e.preventDefault();
@@ -206,7 +227,13 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
 
   return (
     <div className="space-y-6">
-      <ToolPageHeader toolId={tool.id} title={tool.name} description={tool.description} category="media" categoryLabel="Video & Audio" />
+      <ToolPageHeader
+        toolId={tool.id}
+        title={tool.name}
+        description={tool.description}
+        category="media"
+        categoryLabel="Video & Audio"
+      />
 
       {(loadError || job.error) && <ErrorBanner message={(loadError ?? job.error) as string} />}
 
@@ -220,7 +247,10 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
         />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
-          <section aria-label="Video" className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
+          <section
+            aria-label="Video"
+            className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-medium text-foreground" title={file.name}>
                 {file.name}
@@ -259,14 +289,22 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
                 <div
                   ref={stageRef}
                   className="relative max-h-[60vh] touch-none select-none"
-                  style={{ aspectRatio: `${frame.width} / ${frame.height}`, width: `min(100%, calc(60vh * ${frame.width / Math.max(frame.height, 1)}))` }}
+                  style={{
+                    aspectRatio: `${frame.width} / ${frame.height}`,
+                    width: `min(100%, calc(60vh * ${frame.width / Math.max(frame.height, 1)}))`,
+                  }}
                   onPointerDown={(e) => onPointerDown(e, 'new')}
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
                   onPointerCancel={onPointerUp}
                   data-testid="crop-stage"
                 >
-                  <canvas ref={canvasRef} className="block h-full w-full" aria-label="Preview of the edited video" role="img" />
+                  <canvas
+                    ref={canvasRef}
+                    className="block h-full w-full"
+                    aria-label="Preview of the edited video"
+                    role="img"
+                  />
                   <div
                     role="group"
                     tabIndex={0}
@@ -342,19 +380,39 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
           <aside className="space-y-4">
             <Panel title="Rotate & flip">
               <div className="grid grid-cols-2 gap-1.5">
-                <Button variant="secondary" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => turn(-90)} disabled={job.running || !info}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => turn(-90)}
+                  disabled={job.running || !info}
+                >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Rotate left
                 </Button>
-                <Button variant="secondary" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => turn(90)} disabled={job.running || !info}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => turn(90)}
+                  disabled={job.running || !info}
+                >
                   <RotateCw className="h-3.5 w-3.5" />
                   Rotate right
                 </Button>
-                <Chip selected={flipH} onClick={() => change(() => setFlipH((v) => !v))} disabled={job.running || !info}>
+                <Chip
+                  selected={flipH}
+                  onClick={() => change(() => setFlipH((v) => !v))}
+                  disabled={job.running || !info}
+                >
                   <FlipHorizontal2 className="mr-1.5 h-3.5 w-3.5" />
                   Flip horizontal
                 </Chip>
-                <Chip selected={flipV} onClick={() => change(() => setFlipV((v) => !v))} disabled={job.running || !info}>
+                <Chip
+                  selected={flipV}
+                  onClick={() => change(() => setFlipV((v) => !v))}
+                  disabled={job.running || !info}
+                >
                   <FlipVertical2 className="mr-1.5 h-3.5 w-3.5" />
                   Flip vertical
                 </Chip>
@@ -364,12 +422,19 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
             <Panel title="Crop">
               <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Aspect ratio">
                 {ASPECTS.map((a) => (
-                  <Chip key={a.id} selected={aspect === a.id} onClick={() => chooseAspect(a.id)} disabled={job.running || !info}>
+                  <Chip
+                    key={a.id}
+                    selected={aspect === a.id}
+                    onClick={() => chooseAspect(a.id)}
+                    disabled={job.running || !info}
+                  >
                     {a.label}
                   </Chip>
                 ))}
               </div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">Drag on the preview to draw a crop, drag the box to move it, or set it exactly:</p>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Drag on the preview to draw a crop, drag the box to move it, or set it exactly:
+              </p>
               <div className="grid grid-cols-4 gap-1.5">
                 {(['left', 'top', 'width', 'height'] as const).map((k) => (
                   <NumberBox
@@ -381,7 +446,13 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
                   />
                 ))}
               </div>
-              <Button variant="ghost" size="sm" className="h-8 w-full text-xs" onClick={() => chooseAspect('free')} disabled={job.running || !crop}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-full text-xs"
+                onClick={() => chooseAspect('free')}
+                disabled={job.running || !crop}
+              >
                 Reset crop
               </Button>
             </Panel>
@@ -389,7 +460,12 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
             <Panel title="Size">
               <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Largest size">
                 {SIZES.map((s) => (
-                  <Chip key={s.label} selected={maxShortSide === s.value} onClick={() => change(() => setMaxShortSide(s.value))} disabled={job.running || !info}>
+                  <Chip
+                    key={s.label}
+                    selected={maxShortSide === s.value}
+                    onClick={() => change(() => setMaxShortSide(s.value))}
+                    disabled={job.running || !info}
+                  >
                     {s.label}
                   </Chip>
                 ))}
@@ -405,7 +481,9 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
                   </dd>
                 </dl>
               )}
-              {unchanged && info && <p className="text-[11px] text-muted-foreground">Rotate, flip, crop or resize the video first.</p>}
+              {unchanged && info && (
+                <p className="text-[11px] text-muted-foreground">Rotate, flip, crop or resize the video first.</p>
+              )}
               {!job.running && (
                 <Button className="h-10 w-full gap-2" onClick={run} disabled={!info || unchanged}>
                   <Wand2 className="h-4 w-4" />
@@ -422,7 +500,17 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
 }
 
 /** A small labelled number box that commits on Enter or blur. */
-function NumberBox({ label, value, onCommit, disabled }: { label: string; value: number; onCommit: (v: number) => void; disabled?: boolean }): React.ReactElement {
+function NumberBox({
+  label,
+  value,
+  onCommit,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  onCommit: (v: number) => void;
+  disabled?: boolean;
+}): React.ReactElement {
   const id = React.useId();
   const [text, setText] = React.useState(String(value));
   const commit = (): void => {

@@ -83,7 +83,7 @@ export class TimeStretcher {
   constructor(
     readonly channels: number,
     readonly sampleRate: number,
-    readonly speed: number
+    readonly speed: number,
   ) {
     checkSpeed(speed);
     this.passthrough = Math.abs(speed - 1) < 1e-6;
@@ -123,7 +123,10 @@ export class TimeStretcher {
   flush(): Float32Array[] {
     if (this.passthrough) return Array.from({ length: this.channels }, () => new Float32Array(0));
     // Pad with silence so the last real samples make it through a full frame.
-    const pad = Array.from({ length: this.channels }, () => new Float32Array(Math.ceil((this.frame * 2 + this.tolerance * 2) * Math.max(1, this.speed))));
+    const pad = Array.from(
+      { length: this.channels },
+      () => new Float32Array(Math.ceil((this.frame * 2 + this.tolerance * 2) * Math.max(1, this.speed))),
+    );
     const before = this.emitted;
     const tail = this.drain(pad);
     const all = concatPlanar([tail, this.overlap.map((o) => o.slice())], this.channels);
@@ -204,7 +207,7 @@ export class Resampler {
 
   constructor(
     readonly channels: number,
-    readonly speed: number
+    readonly speed: number,
   ) {
     checkSpeed(speed);
     this.carry = Array.from({ length: channels }, () => new Float32Array(0));
@@ -245,7 +248,8 @@ export class Resampler {
     const count = Math.max(0, Math.ceil((available - this.position) / this.speed));
     const out = this.carry.map((ch) => {
       const target = new Float32Array(count);
-      for (let i = 0; i < count; i++) target[i] = ch[Math.min(available - 1, Math.floor(this.position + i * this.speed))] ?? 0;
+      for (let i = 0; i < count; i++)
+        target[i] = ch[Math.min(available - 1, Math.floor(this.position + i * this.speed))] ?? 0;
       return target;
     });
     this.carry = this.carry.map(() => new Float32Array(0));

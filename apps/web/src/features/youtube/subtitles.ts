@@ -106,7 +106,7 @@ const primary = (code: string): string => code.toLowerCase().split('-')[0] ?? ''
  */
 export function defaultTrackKey(
   options: readonly TrackOption[],
-  preferred: readonly string[] = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []
+  preferred: readonly string[] = typeof navigator !== 'undefined' ? (navigator.languages ?? [navigator.language]) : [],
 ): string | null {
   const uploaded = options.filter((o) => o.group === 'uploaded');
   const original = options.find((o) => o.group === 'original');

@@ -39,10 +39,22 @@ function planesSample(mb: typeof MB, planes: Float32Array[], sampleRate: number,
 function outputFor(mb: typeof MB, file: File, isVideo: boolean, suffix: string) {
   if (isVideo) {
     const container = videoContainerFor(file.name);
-    return { output: videoOutput(mb, container), mime: VIDEO_MIME[container], name: `${baseName(file.name)}-${suffix}.${container}`, container, audioFormat: null };
+    return {
+      output: videoOutput(mb, container),
+      mime: VIDEO_MIME[container],
+      name: `${baseName(file.name)}-${suffix}.${container}`,
+      container,
+      audioFormat: null,
+    };
   }
   const format = sameAudioFormat(file.name);
-  return { output: audioOutput(mb, format), mime: AUDIO_MIME[format], name: `${baseName(file.name)}-${suffix}.${format}`, container: null, audioFormat: format };
+  return {
+    output: audioOutput(mb, format),
+    mime: AUDIO_MIME[format],
+    name: `${baseName(file.name)}-${suffix}.${format}`,
+    container: null,
+    audioFormat: format,
+  };
 }
 
 /** Encoder settings for a re-encoded audio track that goes through `process`. */
@@ -52,9 +64,10 @@ async function processedAudio(
   container: 'mp4' | 'webm' | null,
   audioFormat: AudioOut | null,
   track: MB.InputAudioTrack,
-  process: NonNullable<MB.ConversionAudioOptions['process']>
+  process: NonNullable<MB.ConversionAudioOptions['process']>,
 ): Promise<MB.ConversionAudioOptions> {
-  if (container) return audioFor(mb, output.format, container, track, { forceTranscode: true, process, bitrate: 160_000 });
+  if (container)
+    return audioFor(mb, output.format, container, track, { forceTranscode: true, process, bitrate: 160_000 });
   const codec = AUDIO_CODEC[audioFormat ?? 'mp3'];
   await ensureEncoder(mb, codec);
   const lossy = !['pcm-s16', 'flac'].includes(codec);
@@ -79,16 +92,28 @@ export function removeAudio(file: File, ctx: ConvertContext): Promise<ConvertRes
       const input = openInput(mb, file);
       try {
         if (!(await input.canRead())) return null;
-        if (!(await input.getPrimaryVideoTrack())) throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no video track.`);
+        if (!(await input.getPrimaryVideoTrack()))
+          throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no video track.`);
         const output = videoOutput(mb, container);
         // No video options: the video packets are copied as they are.
-        const buffer = await runConversion(mb, { input, output, tracks: 'primary', audio: { discard: true } }, output, ['video'], ctx);
+        const buffer = await runConversion(
+          mb,
+          { input, output, tracks: 'primary', audio: { discard: true } },
+          output,
+          ['video'],
+          ctx,
+        );
         return buffer ? toResult(buffer, name, VIDEO_MIME[container]) : null;
       } finally {
         input.dispose();
       }
     },
-    async () => toResult(await ffmpeg(file, container, (inp, out) => ['-i', inp, '-map', '0:v:0', '-c', 'copy', '-an', out], ctx), name, VIDEO_MIME[container])
+    async () =>
+      toResult(
+        await ffmpeg(file, container, (inp, out) => ['-i', inp, '-map', '0:v:0', '-c', 'copy', '-an', out], ctx),
+        name,
+        VIDEO_MIME[container],
+      ),
   );
 }
 
@@ -118,7 +143,9 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
       const audioEnd = await audio.computeDuration();
       // The decoded end can fall short of the packet end (AAC priming and padding,
       // Opus pre-skip), so the last packet's start marks the final sample too.
-      const lastPacket = await new mb.EncodedPacketSink(audio).getPacket(Infinity, { metadataOnly: true }).catch(() => null);
+      const lastPacket = await new mb.EncodedPacketSink(audio)
+        .getPacket(Infinity, { metadataOnly: true })
+        .catch(() => null);
       const lastStart = lastPacket?.timestamp ?? Infinity;
       let flushed = false;
       let stretcher: TimeStretcher | Resampler | null = null;
@@ -128,7 +155,8 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
       let origin = 0;
       const process = (sample: MB.AudioSample): MB.AudioSample | null => {
         const planes = samplePlanes(sample);
-        const last = !flushed && (sample.timestamp + sample.duration >= audioEnd - 1e-3 || sample.timestamp >= lastStart - 1e-3);
+        const last =
+          !flushed && (sample.timestamp + sample.duration >= audioEnd - 1e-3 || sample.timestamp >= lastStart - 1e-3);
         if (!stretcher) {
           rate = sample.sampleRate;
           channels = sample.numberOfChannels;
@@ -176,7 +204,7 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
       { input, output, tracks: 'primary', video: videoOptions, audio: audioOptions },
       output,
       [...(video ? (['video'] as const) : []), ...(audio ? (['audio'] as const) : [])],
-      ctx
+      ctx,
     );
     return buffer ? toResult(buffer, name, mime) : null;
   } finally {
@@ -200,19 +228,29 @@ function speedWithFfmpeg(file: File, opts: SpeedOptions, ctx: ConvertContext): P
       file,
       container,
       (inp, out) => [
-        '-i', inp,
-        '-filter:v', `setpts=PTS/${opts.speed}`,
-        '-filter:a', audioFilter,
-        ...(container === 'mp4' ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'aac'] : ['-c:v', 'libvpx', '-crf', '12', '-b:v', '2M', '-c:a', 'libvorbis']),
+        '-i',
+        inp,
+        '-filter:v',
+        `setpts=PTS/${opts.speed}`,
+        '-filter:a',
+        audioFilter,
+        ...(container === 'mp4'
+          ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'aac']
+          : ['-c:v', 'libvpx', '-crf', '12', '-b:v', '2M', '-c:a', 'libvorbis']),
         out,
       ],
-      ctx
-    ).then((data) => toResult(data, `${baseName(file.name)}-${speedLabel(opts.speed)}.${container}`, VIDEO_MIME[container]));
+      ctx,
+    ).then((data) =>
+      toResult(data, `${baseName(file.name)}-${speedLabel(opts.speed)}.${container}`, VIDEO_MIME[container]),
+    );
   }
   const format = sameAudioFormat(file.name);
-  return ffmpeg(file, format, (inp, out) => ['-i', inp, '-vn', '-filter:a', audioFilter, ...FFMPEG_AUDIO_ARGS[format], out], ctx).then((data) =>
-    toResult(data, `${baseName(file.name)}-${speedLabel(opts.speed)}.${format}`, AUDIO_MIME[format])
-  );
+  return ffmpeg(
+    file,
+    format,
+    (inp, out) => ['-i', inp, '-vn', '-filter:a', audioFilter, ...FFMPEG_AUDIO_ARGS[format], out],
+    ctx,
+  ).then((data) => toResult(data, `${baseName(file.name)}-${speedLabel(opts.speed)}.${format}`, AUDIO_MIME[format]));
 }
 
 export function changeSpeed(file: File, opts: SpeedOptions, ctx: ConvertContext): Promise<ConvertResult> {
@@ -224,7 +262,7 @@ export function changeSpeed(file: File, opts: SpeedOptions, ctx: ConvertContext)
   return withFallback(
     ctx,
     () => speedWithMediabunny(file, opts, ctx),
-    () => speedWithFfmpeg(file, opts, ctx)
+    () => speedWithFfmpeg(file, opts, ctx),
   );
 }
 
@@ -239,7 +277,11 @@ export interface VolumeOptions {
 }
 
 /** Measure integrated loudness and peak of the primary audio track. */
-export async function measureLoudness(file: File, ctx?: ConvertContext, progressSpan = 100): Promise<{ lufs: number; peak: number } | null> {
+export async function measureLoudness(
+  file: File,
+  ctx?: ConvertContext,
+  progressSpan = 100,
+): Promise<{ lufs: number; peak: number } | null> {
   const mb = await loadMediabunny();
   const input = openInput(mb, file);
   try {
@@ -256,7 +298,9 @@ export async function measureLoudness(file: File, ctx?: ConvertContext, progress
       }
       meter ??= new LoudnessMeter(sample.numberOfChannels, sample.sampleRate);
       meter.push(samplePlanes(sample));
-      ctx?.onProgress(Math.min(progressSpan, Math.round(((sample.timestamp + sample.duration) / duration) * progressSpan)));
+      ctx?.onProgress(
+        Math.min(progressSpan, Math.round(((sample.timestamp + sample.duration) / duration) * progressSpan)),
+      );
       sample.close();
     }
     return meter ? { lufs: meter.integrated(), peak: meter.peak } : { lufs: -Infinity, peak: 0 };
@@ -265,13 +309,18 @@ export async function measureLoudness(file: File, ctx?: ConvertContext, progress
   }
 }
 
-async function volumeWithMediabunny(file: File, opts: VolumeOptions, ctx: ConvertContext): Promise<ConvertResult | null> {
+async function volumeWithMediabunny(
+  file: File,
+  opts: VolumeOptions,
+  ctx: ConvertContext,
+): Promise<ConvertResult | null> {
   let plan: NormalisePlan = { gainDb: opts.gainDb, peakLimited: false };
   let span = { from: 0, to: 100 };
   if (opts.mode === 'normalise') {
     const measured = await measureLoudness(file, ctx, 40);
     if (!measured) return null;
-    if (!Number.isFinite(measured.lufs)) throw new EngineError('CONVERSION_FAILED', `"${file.name}" is silent, so there is nothing to normalise.`);
+    if (!Number.isFinite(measured.lufs))
+      throw new EngineError('CONVERSION_FAILED', `"${file.name}" is silent, so there is nothing to normalise.`);
     plan = planNormalise(measured.lufs, measured.peak, opts.targetLufs);
     span = { from: 40, to: 100 };
   }
@@ -282,7 +331,12 @@ async function volumeWithMediabunny(file: File, opts: VolumeOptions, ctx: Conver
     const video = await input.getPrimaryVideoTrack();
     const audio = await input.getPrimaryAudioTrack();
     if (!audio) throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no sound.`);
-    const { output, mime, name, container, audioFormat } = outputFor(mb, file, Boolean(video), opts.mode === 'normalise' ? 'normalised' : 'volume');
+    const { output, mime, name, container, audioFormat } = outputFor(
+      mb,
+      file,
+      Boolean(video),
+      opts.mode === 'normalise' ? 'normalised' : 'volume',
+    );
     const gain = dbToGain(plan.gainDb);
     const process = (sample: MB.AudioSample): MB.AudioSample => {
       const planes = samplePlanes(sample);
@@ -298,7 +352,7 @@ async function volumeWithMediabunny(file: File, opts: VolumeOptions, ctx: Conver
       { input, output, tracks: 'primary', video: video ? {} : { discard: true }, audio: audioOptions },
       output,
       ['audio'],
-      { ...ctx, onProgress: (p) => ctx.onProgress(Math.round(span.from + (p / 100) * (span.to - span.from))) }
+      { ...ctx, onProgress: (p) => ctx.onProgress(Math.round(span.from + (p / 100) * (span.to - span.from))) },
     );
     return buffer ? toResult(buffer, name, mime) : null;
   } finally {
@@ -308,7 +362,9 @@ async function volumeWithMediabunny(file: File, opts: VolumeOptions, ctx: Conver
 
 /** ffmpeg filter for the same job: a fixed gain, or EBU R128 loudnorm with a -1 dBTP ceiling. */
 export function ffmpegVolumeFilter(opts: VolumeOptions): string {
-  return opts.mode === 'normalise' ? `loudnorm=I=${opts.targetLufs}:TP=-1:LRA=11` : `volume=${opts.gainDb}dB,alimiter=limit=1:level=false`;
+  return opts.mode === 'normalise'
+    ? `loudnorm=I=${opts.targetLufs}:TP=-1:LRA=11`
+    : `volume=${opts.gainDb}dB,alimiter=limit=1:level=false`;
 }
 
 function volumeWithFfmpeg(file: File, opts: VolumeOptions, ctx: ConvertContext): Promise<ConvertResult> {
@@ -319,25 +375,38 @@ function volumeWithFfmpeg(file: File, opts: VolumeOptions, ctx: ConvertContext):
     return ffmpeg(
       file,
       container,
-      (inp, out) => ['-i', inp, '-c:v', 'copy', '-af', filter, ...(container === 'mp4' ? ['-c:a', 'aac', '-b:a', '160k'] : ['-c:a', 'libvorbis', '-b:a', '160k']), out],
-      ctx
+      (inp, out) => [
+        '-i',
+        inp,
+        '-c:v',
+        'copy',
+        '-af',
+        filter,
+        ...(container === 'mp4' ? ['-c:a', 'aac', '-b:a', '160k'] : ['-c:a', 'libvorbis', '-b:a', '160k']),
+        out,
+      ],
+      ctx,
     ).then((data) => toResult(data, `${baseName(file.name)}-${suffix}.${container}`, VIDEO_MIME[container]));
   }
   const format = sameAudioFormat(file.name);
-  return ffmpeg(file, format, (inp, out) => ['-i', inp, '-vn', '-af', filter, ...FFMPEG_AUDIO_ARGS[format], out], ctx).then((data) =>
-    toResult(data, `${baseName(file.name)}-${suffix}.${format}`, AUDIO_MIME[format])
-  );
+  return ffmpeg(
+    file,
+    format,
+    (inp, out) => ['-i', inp, '-vn', '-af', filter, ...FFMPEG_AUDIO_ARGS[format], out],
+    ctx,
+  ).then((data) => toResult(data, `${baseName(file.name)}-${suffix}.${format}`, AUDIO_MIME[format]));
 }
 
 export function adjustVolume(file: File, opts: VolumeOptions, ctx: ConvertContext): Promise<ConvertResult> {
-  if (opts.mode === 'gain' && !(Math.abs(opts.gainDb) <= 40)) throw new EngineError('INVALID_OPTIONS', 'Choose a gain between -40 and +40 dB.');
+  if (opts.mode === 'gain' && !(Math.abs(opts.gainDb) <= 40))
+    throw new EngineError('INVALID_OPTIONS', 'Choose a gain between -40 and +40 dB.');
   if (opts.mode === 'normalise' && !(opts.targetLufs >= -40 && opts.targetLufs <= -5)) {
     throw new EngineError('INVALID_OPTIONS', 'Choose a loudness target between -40 and -5 LUFS.');
   }
   return withFallback(
     ctx,
     () => volumeWithMediabunny(file, opts, ctx),
-    () => volumeWithFfmpeg(file, opts, ctx)
+    () => volumeWithFfmpeg(file, opts, ctx),
   );
 }
 
@@ -347,7 +416,12 @@ export function adjustVolume(file: File, opts: VolumeOptions, ctx: ConvertContex
  * `frameW`/`frameH` are the display size of the source (before our rotation),
  * as probeMedia reports it.
  */
-export function transformVideo(file: File, opts: TransformOptions, frame: { width: number; height: number }, ctx: ConvertContext): Promise<ConvertResult> {
+export function transformVideo(
+  file: File,
+  opts: TransformOptions,
+  frame: { width: number; height: number },
+  ctx: ConvertContext,
+): Promise<ConvertResult> {
   const container = videoContainerFor(file.name);
   const name = `${baseName(file.name)}-edited.${container}`;
   const rotated = rotatedSize(frame.width, frame.height, opts.rotate);
@@ -359,7 +433,8 @@ export function transformVideo(file: File, opts: TransformOptions, frame: { widt
       const input = openInput(mb, file);
       try {
         if (!(await input.canRead())) return null;
-        if (!(await input.getPrimaryVideoTrack())) throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no video track.`);
+        if (!(await input.getPrimaryVideoTrack()))
+          throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no video track.`);
         const output = videoOutput(mb, container);
         const { rotate, flip } = composeTransform(opts.rotate, opts.flipH, opts.flipV);
         const buffer = await runConversion(
@@ -385,7 +460,7 @@ export function transformVideo(file: File, opts: TransformOptions, frame: { widt
           },
           output,
           ['video'],
-          ctx
+          ctx,
         );
         return buffer ? toResult(buffer, name, VIDEO_MIME[container]) : null;
       } finally {
@@ -398,15 +473,19 @@ export function transformVideo(file: File, opts: TransformOptions, frame: { widt
           file,
           container,
           (inp, out) => [
-            '-i', inp,
-            '-vf', ffmpegTransformFilter(rotated.width, rotated.height, opts),
-            ...(container === 'mp4' ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'copy'] : ['-c:v', 'libvpx', '-crf', '12', '-b:v', '2M', '-c:a', 'copy']),
+            '-i',
+            inp,
+            '-vf',
+            ffmpegTransformFilter(rotated.width, rotated.height, opts),
+            ...(container === 'mp4'
+              ? ['-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-c:a', 'copy']
+              : ['-c:v', 'libvpx', '-crf', '12', '-b:v', '2M', '-c:a', 'copy']),
             out,
           ],
-          ctx
+          ctx,
         ),
         name,
-        VIDEO_MIME[container]
-      )
+        VIDEO_MIME[container],
+      ),
   );
 }

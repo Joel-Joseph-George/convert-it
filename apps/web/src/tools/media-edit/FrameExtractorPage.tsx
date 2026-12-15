@@ -33,7 +33,12 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
   const colsId = React.useId();
   const rowsId = React.useId();
   const isImage = job.result?.mime.startsWith('image/') ?? false;
-  const previewUrl = useObjectUrl(React.useMemo(() => (job.result && isImage ? new File([job.result.blob], job.result.filename) : null), [job.result, isImage]));
+  const previewUrl = useObjectUrl(
+    React.useMemo(
+      () => (job.result && isImage ? new File([job.result.blob], job.result.filename) : null),
+      [job.result, isImage],
+    ),
+  );
 
   const open = (f: File): void => {
     job.reset();
@@ -60,27 +65,47 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
   const videoH = info?.height || videoRef.current?.videoHeight || 0;
   const ready = Boolean(file && duration > 0 && (mode !== 'interval' || (validEvery && !tooMany)));
 
-  const change = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
-    job.reset();
-  };
+  const change =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v);
+      job.reset();
+    };
 
   const run = (): void => {
     if (!file) return;
     const at = videoRef.current?.currentTime ?? current;
     void job.start(async (ctx) => {
       const frames = await import('@/features/engines/media/frames');
-      if (mode === 'sheet') return frames.contactSheet(file, { cols, rows, duration, videoW: videoW || 16, videoH: videoH || 9, format }, ctx);
+      if (mode === 'sheet')
+        return frames.contactSheet(
+          file,
+          { cols, rows, duration, videoW: videoW || 16, videoH: videoH || 9, format },
+          ctx,
+        );
       const times = mode === 'current' ? [at] : frames.intervalTimes(duration, every);
       return frames.extractFrames(file, times, format, ctx);
     });
   };
 
-  const label = mode === 'current' ? 'Save this frame' : mode === 'interval' ? (intervalCount ? `Save ${intervalCount} frames` : 'Save frames') : 'Make contact sheet';
+  const label =
+    mode === 'current'
+      ? 'Save this frame'
+      : mode === 'interval'
+        ? intervalCount
+          ? `Save ${intervalCount} frames`
+          : 'Save frames'
+        : 'Make contact sheet';
 
   return (
     <div className="space-y-6">
-      <ToolPageHeader toolId={tool.id} title={tool.name} description={tool.description} category="media" categoryLabel="Video & Audio" />
+      <ToolPageHeader
+        toolId={tool.id}
+        title={tool.name}
+        description={tool.description}
+        category="media"
+        categoryLabel="Video & Audio"
+      />
 
       {(loadError || job.error) && <ErrorBanner message={(loadError ?? job.error) as string} />}
 
@@ -94,7 +119,10 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
         />
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
-          <section aria-label="Video" className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
+          <section
+            aria-label="Video"
+            className="min-w-0 space-y-3 rounded-card border border-border bg-card p-3 sm:p-4"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-medium text-foreground" title={file.name}>
                 {file.name}
@@ -135,7 +163,14 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
               {videoW ? `${videoW} × ${videoH} · ` : ''}
               {formatTime(duration)} · current frame <span data-testid="current-time">{formatTime(current)}</span>
             </p>
-            {previewUrl && <img src={previewUrl} alt="The saved image" className="mx-auto max-h-[50vh] rounded-btn border border-border" data-testid="result-preview" />}
+            {previewUrl && (
+              <img
+                src={previewUrl}
+                alt="The saved image"
+                className="mx-auto max-h-[50vh] rounded-btn border border-border"
+                data-testid="result-preview"
+              />
+            )}
           </section>
 
           <aside className="space-y-4">
@@ -152,16 +187,29 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
                 </Chip>
               </div>
               {mode === 'current' && (
-                <p className="text-[11px] leading-relaxed text-muted-foreground">Pause the video on the frame you want, or step with the arrow keys in the player.</p>
+                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                  Pause the video on the frame you want, or step with the arrow keys in the player.
+                </p>
               )}
               {mode === 'interval' && (
                 <div className="space-y-1.5">
                   <label htmlFor={everyId} className="block text-xs text-muted-foreground">
                     One frame every (seconds)
                   </label>
-                  <input id={everyId} type="number" min={0.1} step="any" value={everyText} disabled={job.running} onChange={(e) => change(setEveryText)(e.target.value)} className={inputClass} />
+                  <input
+                    id={everyId}
+                    type="number"
+                    min={0.1}
+                    step="any"
+                    value={everyText}
+                    disabled={job.running}
+                    onChange={(e) => change(setEveryText)(e.target.value)}
+                    className={inputClass}
+                  />
                   {tooMany ? (
-                    <p className="text-[11px] text-destructive">That is more than {MAX_FRAMES} frames. Choose a longer interval.</p>
+                    <p className="text-[11px] text-destructive">
+                      That is more than {MAX_FRAMES} frames. Choose a longer interval.
+                    </p>
                   ) : (
                     <p className="text-[11px] text-muted-foreground">{intervalCount} images in a ZIP.</p>
                   )}
@@ -173,15 +221,35 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
                     <label htmlFor={colsId} className="block text-xs text-muted-foreground">
                       Columns
                     </label>
-                    <input id={colsId} type="number" min={1} max={10} value={cols} disabled={job.running} onChange={(e) => change(setCols)(clampInt(e.target.value, 1, 10))} className={inputClass} />
+                    <input
+                      id={colsId}
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={cols}
+                      disabled={job.running}
+                      onChange={(e) => change(setCols)(clampInt(e.target.value, 1, 10))}
+                      className={inputClass}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor={rowsId} className="block text-xs text-muted-foreground">
                       Rows
                     </label>
-                    <input id={rowsId} type="number" min={1} max={10} value={rows} disabled={job.running} onChange={(e) => change(setRows)(clampInt(e.target.value, 1, 10))} className={inputClass} />
+                    <input
+                      id={rowsId}
+                      type="number"
+                      min={1}
+                      max={10}
+                      value={rows}
+                      disabled={job.running}
+                      onChange={(e) => change(setRows)(clampInt(e.target.value, 1, 10))}
+                      className={inputClass}
+                    />
                   </div>
-                  <p className="col-span-2 text-[11px] text-muted-foreground">{cols * rows} frames spread over the video, with their times, in one image.</p>
+                  <p className="col-span-2 text-[11px] text-muted-foreground">
+                    {cols * rows} frames spread over the video, with their times, in one image.
+                  </p>
                 </div>
               )}
             </Panel>
@@ -197,7 +265,13 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
               </div>
               {!job.running && (
                 <Button className="h-10 w-full gap-2" onClick={run} disabled={!ready}>
-                  {mode === 'current' ? <Camera className="h-4 w-4" /> : mode === 'interval' ? <Images className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+                  {mode === 'current' ? (
+                    <Camera className="h-4 w-4" />
+                  ) : mode === 'interval' ? (
+                    <Images className="h-4 w-4" />
+                  ) : (
+                    <LayoutGrid className="h-4 w-4" />
+                  )}
                   {label}
                 </Button>
               )}

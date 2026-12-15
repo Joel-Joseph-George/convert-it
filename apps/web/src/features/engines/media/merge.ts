@@ -31,10 +31,15 @@ async function decode(file: File, ctx: ConvertContext): Promise<AudioBuffer> {
   } catch {
     if (ctx.signal?.aborted) throw cancelled();
     // Formats the browser can't decode (e.g. some AAC or WMA files) go through ffmpeg.wasm.
-    const wav = await ffmpeg(file, 'wav', (inp, out) => ['-i', inp, '-vn', '-c:a', 'pcm_s16le', '-ar', String(MERGE_SAMPLE_RATE), out], {
-      onProgress: () => {},
-      signal: ctx.signal,
-    }).catch(() => {
+    const wav = await ffmpeg(
+      file,
+      'wav',
+      (inp, out) => ['-i', inp, '-vn', '-c:a', 'pcm_s16le', '-ar', String(MERGE_SAMPLE_RATE), out],
+      {
+        onProgress: () => {},
+        signal: ctx.signal,
+      },
+    ).catch(() => {
       throw new EngineError('CONVERSION_FAILED', `This browser could not read the sound in "${file.name}".`);
     });
     const copy = wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength) as ArrayBuffer;
@@ -42,11 +47,13 @@ async function decode(file: File, ctx: ConvertContext): Promise<AudioBuffer> {
   }
 }
 
-const bufferPlanes = (buffer: AudioBuffer): Float32Array[] => Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+const bufferPlanes = (buffer: AudioBuffer): Float32Array[] =>
+  Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
 
 export async function mergeAudio(files: File[], opts: MergeOptions, ctx: ConvertContext): Promise<ConvertResult> {
   if (files.length < 2) throw new EngineError('INVALID_OPTIONS', 'Add at least two audio files to merge.');
-  if (!(opts.crossfade >= 0 && opts.crossfade <= 30)) throw new EngineError('INVALID_OPTIONS', 'Choose a crossfade between 0 and 30 seconds.');
+  if (!(opts.crossfade >= 0 && opts.crossfade <= 30))
+    throw new EngineError('INVALID_OPTIONS', 'Choose a crossfade between 0 and 30 seconds.');
   const mb = await loadMediabunny();
   const codec = AUDIO_CODEC[opts.format];
   await ensureEncoder(mb, codec);
@@ -65,8 +72,15 @@ export async function mergeAudio(files: File[], opts: MergeOptions, ctx: Convert
       if (ctx.signal?.aborted) throw cancelled();
       const len = Math.min(CHUNK, n - at);
       const data = new Float32Array(len * channels);
-      for (let c = 0; c < channels; c++) data.set((planes[c] ?? planes[0] ?? new Float32Array(n)).subarray(at, at + len), c * len);
-      const sample = new mb.AudioSample({ data, format: 'f32-planar', numberOfChannels: channels, sampleRate: MERGE_SAMPLE_RATE, timestamp: written / MERGE_SAMPLE_RATE });
+      for (let c = 0; c < channels; c++)
+        data.set((planes[c] ?? planes[0] ?? new Float32Array(n)).subarray(at, at + len), c * len);
+      const sample = new mb.AudioSample({
+        data,
+        format: 'f32-planar',
+        numberOfChannels: channels,
+        sampleRate: MERGE_SAMPLE_RATE,
+        timestamp: written / MERGE_SAMPLE_RATE,
+      });
       await source.add(sample);
       sample.close();
       written += len;

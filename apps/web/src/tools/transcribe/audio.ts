@@ -16,7 +16,7 @@ export class MonoDownsampler {
 
   constructor(
     readonly inRate: number,
-    readonly outRate = WHISPER_RATE
+    readonly outRate = WHISPER_RATE,
   ) {
     this.ratio = inRate / outRate;
   }
@@ -106,7 +106,7 @@ export async function decodeForWhisper(
   file: File,
   onWindow: (audio: Float32Array, startSeconds: number) => Promise<void>,
   onProgress: (fraction: number) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<number> {
   const { loadMediabunny } = await import('@/features/engines/mediaEngine');
   const { openInput } = await import('@/features/engines/media/common');
@@ -145,7 +145,8 @@ export async function decodeForWhisper(
       if (rest) await emit(rest);
       return sent / WHISPER_RATE;
     }
-    if ((await input.canRead()) && !(await input.getPrimaryAudioTrack())) throw new Error(`"${file.name}" has no sound to transcribe.`);
+    if ((await input.canRead()) && !(await input.getPrimaryAudioTrack()))
+      throw new Error(`"${file.name}" has no sound to transcribe.`);
   } finally {
     input.dispose();
   }

@@ -50,7 +50,15 @@ export function sheetLayout(videoW: number, videoH: number, cols: number, rows: 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) cells.push({ x: gap + c * (cellW + gap), y: gap + r * (cellH + label + gap) });
   }
-  return { width: gap + cols * (cellW + gap), height: gap + rows * (cellH + label + gap), cellW, cellH, gap, label, cells };
+  return {
+    width: gap + cols * (cellW + gap),
+    height: gap + rows * (cellH + label + gap),
+    cellW,
+    cellH,
+    gap,
+    label,
+    cells,
+  };
 }
 
 /** File name for a frame at `time`: "clip-0m05.250s.png". */
@@ -63,7 +71,12 @@ export function frameName(source: string, time: number, format: FrameFormat): st
 type Drawable = HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement;
 
 /** Yields a drawable picture for each time, in order. */
-async function* framesAt(file: File, times: number[], width: number | undefined, ctx: ConvertContext): AsyncGenerator<{ time: number; image: Drawable; w: number; h: number }> {
+async function* framesAt(
+  file: File,
+  times: number[],
+  width: number | undefined,
+  ctx: ConvertContext,
+): AsyncGenerator<{ time: number; image: Drawable; w: number; h: number }> {
   const mb = await loadMediabunny();
   const input = openInput(mb, file);
   let yielded = 0;
@@ -94,7 +107,11 @@ async function* framesAt(file: File, times: number[], width: number | undefined,
 }
 
 /** Fallback: seek a hidden <video> to each time. */
-async function* framesFromElement(file: File, times: number[], ctx: ConvertContext): AsyncGenerator<{ time: number; image: Drawable; w: number; h: number }> {
+async function* framesFromElement(
+  file: File,
+  times: number[],
+  ctx: ConvertContext,
+): AsyncGenerator<{ time: number; image: Drawable; w: number; h: number }> {
   const video = document.createElement('video');
   video.muted = true;
   video.preload = 'auto';
@@ -103,7 +120,10 @@ async function* framesFromElement(file: File, times: number[], ctx: ConvertConte
   try {
     await new Promise<void>((resolve, reject) => {
       video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new EngineError('CONVERSION_FAILED', `This browser cannot play "${file.name}". Convert it to MP4 first.`));
+      video.onerror = () =>
+        reject(
+          new EngineError('CONVERSION_FAILED', `This browser cannot play "${file.name}". Convert it to MP4 first.`),
+        );
     });
     for (const time of times) {
       if (ctx.signal?.aborted) throw cancelled();
@@ -121,7 +141,13 @@ async function* framesFromElement(file: File, times: number[], ctx: ConvertConte
 }
 
 function canvasToBlob(canvas: HTMLCanvasElement, format: FrameFormat, quality = 0.92): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new EngineError('CONVERSION_FAILED', 'Could not encode the image.'))), FRAME_MIME[format], quality));
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new EngineError('CONVERSION_FAILED', 'Could not encode the image.'))),
+      FRAME_MIME[format],
+      quality,
+    ),
+  );
 }
 
 function snapshot(image: Drawable, w: number, h: number): HTMLCanvasElement {
@@ -133,9 +159,15 @@ function snapshot(image: Drawable, w: number, h: number): HTMLCanvasElement {
 }
 
 /** One image per time: a single file for one time, a ZIP for several. */
-export async function extractFrames(file: File, times: number[], format: FrameFormat, ctx: ConvertContext): Promise<ConvertResult> {
+export async function extractFrames(
+  file: File,
+  times: number[],
+  format: FrameFormat,
+  ctx: ConvertContext,
+): Promise<ConvertResult> {
   if (!times.length) throw new EngineError('INVALID_OPTIONS', 'Choose at least one frame.');
-  if (times.length > MAX_FRAMES) throw new EngineError('INVALID_OPTIONS', `That would be more than ${MAX_FRAMES} frames. Choose a longer interval.`);
+  if (times.length > MAX_FRAMES)
+    throw new EngineError('INVALID_OPTIONS', `That would be more than ${MAX_FRAMES} frames. Choose a longer interval.`);
   const entries: { name: string; data: Uint8Array }[] = [];
   let done = 0;
   for await (const frame of framesAt(file, times, undefined, ctx)) {
@@ -161,11 +193,20 @@ export async function extractFrames(file: File, times: number[], format: FrameFo
 /** A grid of `cols` × `rows` evenly spaced frames with their times, as one image. */
 export async function contactSheet(
   file: File,
-  opts: { cols: number; rows: number; duration: number; videoW: number; videoH: number; format: FrameFormat; dark?: boolean },
-  ctx: ConvertContext
+  opts: {
+    cols: number;
+    rows: number;
+    duration: number;
+    videoW: number;
+    videoH: number;
+    format: FrameFormat;
+    dark?: boolean;
+  },
+  ctx: ConvertContext,
 ): Promise<ConvertResult> {
   const { cols, rows } = opts;
-  if (cols < 1 || rows < 1 || cols * rows > 100) throw new EngineError('INVALID_OPTIONS', 'Choose between 1 and 100 frames.');
+  if (cols < 1 || rows < 1 || cols * rows > 100)
+    throw new EngineError('INVALID_OPTIONS', 'Choose between 1 and 100 frames.');
   const layout = sheetLayout(opts.videoW, opts.videoH, cols, rows);
   const canvas = document.createElement('canvas');
   canvas.width = layout.width;
@@ -185,12 +226,23 @@ export async function contactSheet(
     const scale = Math.min(layout.cellW / frame.w, layout.cellH / frame.h);
     const w = frame.w * scale;
     const h = frame.h * scale;
-    g.drawImage(frame.image as CanvasImageSource, cell.x + (layout.cellW - w) / 2, cell.y + (layout.cellH - h) / 2, w, h);
+    g.drawImage(
+      frame.image as CanvasImageSource,
+      cell.x + (layout.cellW - w) / 2,
+      cell.y + (layout.cellH - h) / 2,
+      w,
+      h,
+    );
     g.fillStyle = opts.dark ? '#d4d4d4' : '#404040';
     g.fillText(formatTime(frame.time, 1), cell.x, cell.y + layout.cellH + layout.label / 2);
     ctx.onProgress(Math.round((i / times.length) * 95));
   }
   const blob = await canvasToBlob(canvas, opts.format);
   ctx.onProgress(100);
-  return { filename: `${baseName(file.name)}-contact-sheet.${opts.format}`, blob, mime: blob.type, sizeBytes: blob.size };
+  return {
+    filename: `${baseName(file.name)}-contact-sheet.${opts.format}`,
+    blob,
+    mime: blob.type,
+    sizeBytes: blob.size,
+  };
 }

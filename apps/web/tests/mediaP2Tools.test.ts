@@ -13,7 +13,15 @@ import {
   outputSize,
   rotatedSize,
 } from '@/features/engines/media/transform';
-import { captionFilename, clockTime, formatChapters, timestamp, toSrt, toText, toVtt } from '@/features/captions/format';
+import {
+  captionFilename,
+  clockTime,
+  formatChapters,
+  timestamp,
+  toSrt,
+  toText,
+  toVtt,
+} from '@/features/captions/format';
 import { evenTimes, frameName, intervalTimes, MAX_FRAMES, sheetLayout } from '@/features/engines/media/frames';
 import { pickRecorderMime, recordingName } from '@/tools/media-edit/recorder';
 import { MonoDownsampler, WindowCollector } from '@/tools/transcribe/audio';
@@ -113,8 +121,12 @@ describe('ffmpeg fallbacks', () => {
 
   it('speed and volume filters', () => {
     expect(ffmpegSpeedAudioFilter({ speed: 2, keepPitch: true })).toBe('atempo=2');
-    expect(ffmpegSpeedAudioFilter({ speed: 2, keepPitch: false })).toBe('aresample=48000,asetrate=96000,aresample=48000');
-    expect(ffmpegVolumeFilter({ mode: 'gain', gainDb: -6, targetLufs: -16 })).toBe('volume=-6dB,alimiter=limit=1:level=false');
+    expect(ffmpegSpeedAudioFilter({ speed: 2, keepPitch: false })).toBe(
+      'aresample=48000,asetrate=96000,aresample=48000',
+    );
+    expect(ffmpegVolumeFilter({ mode: 'gain', gainDb: -6, targetLufs: -16 })).toBe(
+      'volume=-6dB,alimiter=limit=1:level=false',
+    );
     expect(ffmpegVolumeFilter({ mode: 'normalise', gainDb: 0, targetLufs: -23 })).toBe('loudnorm=I=-23:TP=-1:LRA=11');
   });
 
@@ -272,10 +284,30 @@ describe('crop and rotate geometry', () => {
   });
 
   it('keeps crops inside the frame on even pixels', () => {
-    expect(clampCrop({ left: -5, top: 3, width: 101, height: 51 }, 640, 360)).toEqual({ left: 0, top: 2, width: 100, height: 50 });
-    expect(clampCrop({ left: 600, top: 340, width: 100, height: 100 }, 640, 360)).toEqual({ left: 540, top: 260, width: 100, height: 100 });
-    expect(clampCrop({ left: 0, top: 0, width: 2, height: 2 }, 640, 360)).toEqual({ left: 0, top: 0, width: 16, height: 16 });
-    expect(clampCrop({ left: 0, top: 0, width: 9999, height: 9999 }, 641, 361)).toEqual({ left: 0, top: 0, width: 640, height: 360 });
+    expect(clampCrop({ left: -5, top: 3, width: 101, height: 51 }, 640, 360)).toEqual({
+      left: 0,
+      top: 2,
+      width: 100,
+      height: 50,
+    });
+    expect(clampCrop({ left: 600, top: 340, width: 100, height: 100 }, 640, 360)).toEqual({
+      left: 540,
+      top: 260,
+      width: 100,
+      height: 100,
+    });
+    expect(clampCrop({ left: 0, top: 0, width: 2, height: 2 }, 640, 360)).toEqual({
+      left: 0,
+      top: 0,
+      width: 16,
+      height: 16,
+    });
+    expect(clampCrop({ left: 0, top: 0, width: 9999, height: 9999 }, 641, 361)).toEqual({
+      left: 0,
+      top: 0,
+      width: 640,
+      height: 360,
+    });
   });
 
   it('aspect presets give the biggest centred crop', () => {
@@ -290,15 +322,38 @@ describe('crop and rotate geometry', () => {
   it('keeps a ratio while resizing', () => {
     const c = fitRatio({ left: 0, top: 0, width: 500, height: 100 }, 1, 640, 360);
     expect(c.width).toBe(c.height);
-    expect(fitRatio({ left: 0, top: 0, width: 300, height: 100 }, null, 640, 360)).toEqual({ left: 0, top: 0, width: 300, height: 100 });
+    expect(fitRatio({ left: 0, top: 0, width: 300, height: 100 }, null, 640, 360)).toEqual({
+      left: 0,
+      top: 0,
+      width: 300,
+      height: 100,
+    });
   });
 
   it('works out the output size and the ffmpeg chain', () => {
-    const opts = { rotate: 90 as const, flipH: false, flipV: true, crop: { left: 0, top: 420, width: 1080, height: 1080 }, maxShortSide: 720 };
+    const opts = {
+      rotate: 90 as const,
+      flipH: false,
+      flipV: true,
+      crop: { left: 0, top: 420, width: 1080, height: 1080 },
+      maxShortSide: 720,
+    };
     expect(outputSize(1080, 1920, opts)).toEqual({ width: 720, height: 720 });
     expect(ffmpegTransformFilter(1080, 1920, opts)).toBe('transpose=2,hflip,crop=1080:1080:0:420,scale=720:720');
     expect(isIdentity({ rotate: 0, flipH: false, flipV: false, crop: null, maxShortSide: null }, 640, 360)).toBe(true);
-    expect(isIdentity({ rotate: 0, flipH: false, flipV: false, crop: { left: 0, top: 0, width: 640, height: 360 }, maxShortSide: null }, 640, 360)).toBe(true);
+    expect(
+      isIdentity(
+        {
+          rotate: 0,
+          flipH: false,
+          flipV: false,
+          crop: { left: 0, top: 0, width: 640, height: 360 },
+          maxShortSide: null,
+        },
+        640,
+        360,
+      ),
+    ).toBe(true);
     expect(isIdentity({ rotate: 0, flipH: true, flipV: false, crop: null, maxShortSide: null }, 640, 360)).toBe(false);
   });
 });
@@ -318,16 +373,25 @@ describe('caption formats', () => {
   });
 
   it('SRT numbers cues and drops empty ones', () => {
-    expect(toSrt(cues)).toBe('1\n00:00:00,000 --> 00:00:01,500\nHello there\n\n2\n00:01:01,250 --> 00:01:03,000\nGeneral Kenobi → yes\n');
+    expect(toSrt(cues)).toBe(
+      '1\n00:00:00,000 --> 00:00:01,500\nHello there\n\n2\n00:01:01,250 --> 00:01:03,000\nGeneral Kenobi → yes\n',
+    );
   });
 
   it('VTT has the header and dot milliseconds', () => {
-    expect(toVtt(cues)).toBe('WEBVTT\n\n00:00:00.000 --> 00:00:01.500\nHello there\n\n00:01:01.250 --> 00:01:03.000\nGeneral Kenobi → yes\n');
+    expect(toVtt(cues)).toBe(
+      'WEBVTT\n\n00:00:00.000 --> 00:00:01.500\nHello there\n\n00:01:01.250 --> 00:01:03.000\nGeneral Kenobi → yes\n',
+    );
   });
 
   it('TXT starts a paragraph after a pause', () => {
     expect(toText(cues)).toBe('Hello there\n\nGeneral Kenobi --> yes\n');
-    expect(toText([{ start: 0, end: 1, text: 'a' }, { start: 1.5, end: 2, text: 'b' }])).toBe('a b\n');
+    expect(
+      toText([
+        { start: 0, end: 1, text: 'a' },
+        { start: 1.5, end: 2, text: 'b' },
+      ]),
+    ).toBe('a b\n');
     expect(toText([])).toBe('');
   });
 
@@ -396,8 +460,13 @@ describe('Whisper audio prep', () => {
     const left = sine(440, 48000, 2);
     const right = new Float32Array(left.length);
     const out: Float32Array[] = [];
-    for (let at = 0; at < left.length; at += 1000) out.push(d.push([left.subarray(at, at + 1000), right.subarray(at, at + 1000)]));
-    const mono = concatPlanar(out.map((o) => [o]), 1)[0] ?? new Float32Array(0);
+    for (let at = 0; at < left.length; at += 1000)
+      out.push(d.push([left.subarray(at, at + 1000), right.subarray(at, at + 1000)]));
+    const mono =
+      concatPlanar(
+        out.map((o) => [o]),
+        1,
+      )[0] ?? new Float32Array(0);
     expect(Math.abs(mono.length - 32000)).toBeLessThan(4);
     expect(frequency(mono, 16000)).toBeGreaterThan(430);
     expect(frequency(mono, 16000)).toBeLessThan(450);
