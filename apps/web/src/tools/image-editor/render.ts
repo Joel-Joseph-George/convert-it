@@ -256,7 +256,8 @@ export function downloadBlob(blob: Blob, filename: string): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // iOS Safari can read the file seconds after the click; revoking too early saves an empty file.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Largest crop of the given ratio, centred in a w×h image. */

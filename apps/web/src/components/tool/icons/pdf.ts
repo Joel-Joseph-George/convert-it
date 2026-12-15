@@ -1,5 +1,23 @@
 import type { LucideIcon } from 'lucide-react';
-import { FileCog, FileType, Images, Layers, ListOrdered, Stamp } from 'lucide-react';
+import {
+  Combine,
+  CodeXml,
+  Eraser,
+  Frame,
+  LetterText,
+  FileCog,
+  FileDiff,
+  FileType,
+  Images,
+  KeyRound,
+  LayoutGrid,
+  Layers,
+  ListOrdered,
+  PanelsTopLeft,
+  Scaling,
+  Stamp,
+  TextCursorInput,
+} from 'lucide-react';
 
 /** Icons for this group's tools, keyed by registry id. */
 export const ICONS: Record<string, LucideIcon> = {
@@ -9,4 +27,15 @@ export const ICONS: Record<string, LucideIcon> = {
   'pdf-metadata': FileCog,
   'extract-pdf-images': Images,
   'markdown-to-pdf': FileType,
+  'pdf-header-footer': PanelsTopLeft,
+  'fill-pdf-form': TextCursorInput,
+  'text-to-pdf': LetterText,
+  'html-to-pdf': CodeXml,
+  'crop-pdf': Frame,
+  'resize-pdf': Scaling,
+  'interleave-scans': Combine,
+  'pdf-n-up': LayoutGrid,
+  'redact-pdf': Eraser,
+  'compare-pdf': FileDiff,
+  'change-pdf-password': KeyRound,
 };

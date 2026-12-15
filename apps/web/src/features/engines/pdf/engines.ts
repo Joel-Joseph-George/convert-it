@@ -4,8 +4,16 @@ import { createZipArchive } from '../zipUtil';
 import { baseNameOf, eachFile, pdfResult, type Options } from './common';
 import { COLORS, type WatermarkPosition } from './watermark';
 import type { NumberFormat, NumberPosition } from './pageNumbers';
+import type { DateStyle, Slot } from './headerFooter';
+import type { NupOrder, Orientation, PaperName, PerSheet } from './layout';
+import type { PaperSize, TypeFace } from './markdownPdf';
+import type { ModifyPermission, PrintPermission } from '../pdfSecurity';
 
-/** Browser engines for Add Watermark, Add Page Numbers, Flatten PDF Form, Extract PDF Images and Markdown to PDF. */
+/**
+ * Browser engines for Add Watermark, Add Page Numbers, Header & Footer, Flatten
+ * PDF Form, Extract PDF Images, Markdown/Text/HTML to PDF, Resize Pages, N-up
+ * and Change PDF Password.
+ */
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -127,6 +135,149 @@ export const markdownPdfEngine: BrowserEngine = {
       const { markdownToPdf } = await import('./markdownPdf');
       const bytes = await markdownToPdf(await file.text(), { paper, face }, (f) => progress(f * 100), ctx.signal);
       return pdfResult(bytes, `${baseNameOf(file)}.pdf`);
+    });
+  },
+};
+
+const SLOT_OPTIONS: Record<Slot, string> = {
+  'top-left': 'headerLeft',
+  'top-center': 'headerCenter',
+  'top-right': 'headerRight',
+  'bottom-left': 'footerLeft',
+  'bottom-center': 'footerCenter',
+  'bottom-right': 'footerRight',
+};
+
+export const pdfHeaderFooterEngine: BrowserEngine = {
+  id: 'pdf-header-footer',
+  run(files, options: Options, _format, ctx) {
+    const slots = Object.fromEntries(
+      Object.entries(SLOT_OPTIONS).map(([slot, id]) => [slot, String(options[id] ?? '')]),
+    ) as Record<Slot, string>;
+    if (Object.values(slots).every((t) => !t.trim())) {
+      return Promise.reject(new EngineError('INVALID_OPTIONS', 'Type something in at least one header or footer box.'));
+    }
+    const dateStyle = pick<DateStyle>(options.dateFormat, ['iso', 'long', 'us'], 'iso');
+    return eachFile(files, ctx, async (file) => {
+      const { addHeaderFooter, formatDate } = await import('./headerFooter');
+      const bytes = await addHeaderFooter(
+        await file.arrayBuffer(),
+        {
+          slots,
+          fontSize: num(options.fontSize, 10),
+          margin: num(options.margin, 28),
+          start: num(options.start, 1),
+          skipFirst: options.skipFirst === true,
+          fileName: file.name,
+          date: formatDate(new Date(), dateStyle),
+        },
+        `"${file.name}"`,
+      );
+      return pdfResult(bytes, `${baseNameOf(file)}_header-footer.pdf`);
+    });
+  },
+};
+
+function paperOf(options: Options): PaperSize {
+  return pick<PaperSize>(options.paper, ['a4', 'letter', 'a5', 'legal'], 'a4');
+}
+
+/** Margin choices for typeset documents, in CSS pixels (96 per inch). */
+const TYPESET_MARGINS: Record<string, number> = { narrow: 36, normal: 72, wide: 108 };
+
+export const textPdfEngine: BrowserEngine = {
+  id: 'text-pdf',
+  run(files, options: Options, _format, ctx) {
+    const face = pick<TypeFace>(options.font, ['sans', 'serif', 'mono'], 'mono');
+    const margin = TYPESET_MARGINS[String(options.margins)] ?? 72;
+    return eachFile(files, ctx, async (file, progress) => {
+      const text = await file.text();
+      if (!text.trim()) throw new EngineError('CONVERSION_FAILED', `"${file.name}" is empty.`);
+      const [{ htmlToPdf }, { textToHtml, plainTextCss }] = await Promise.all([import('./markdownPdf'), import('./textPdf')]);
+      const bytes = await htmlToPdf(
+        textToHtml(text),
+        { paper: paperOf(options), face, margin, title: baseNameOf(file), extraCss: plainTextCss(num(options.fontSize, 11)) },
+        (f) => progress(f * 100),
+        ctx.signal,
+      );
+      return pdfResult(bytes, `${baseNameOf(file)}.pdf`);
+    });
+  },
+};
+
+export const htmlPdfEngine: BrowserEngine = {
+  id: 'html-pdf',
+  run(files, options: Options, _format, ctx) {
+    const face = pick<TypeFace>(options.font, ['sans', 'serif', 'mono'], 'sans');
+    const margin = TYPESET_MARGINS[String(options.margins)] ?? 72;
+    return eachFile(files, ctx, async (file, progress) => {
+      const [{ htmlToPdf, sanitizeHtml }, { htmlBody }] = await Promise.all([import('./markdownPdf'), import('./textPdf')]);
+      const { body, title } = htmlBody(await file.text());
+      const safe = sanitizeHtml(body);
+      if (!new DOMParser().parseFromString(safe, 'text/html').body.textContent?.trim() && !/<img/i.test(safe)) {
+        throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no text to put in a PDF.`);
+      }
+      const bytes = await htmlToPdf(safe, { paper: paperOf(options), face, margin, title }, (f) => progress(f * 100), ctx.signal);
+      return pdfResult(bytes, `${baseNameOf(file)}.pdf`);
+    });
+  },
+};
+
+const PAPERS: PaperName[] = ['a4', 'letter', 'a5', 'a3', 'legal', 'tabloid'];
+
+export const pdfResizeEngine: BrowserEngine = {
+  id: 'pdf-resize',
+  run(files, options: Options, _format, ctx) {
+    const settings = {
+      mode: options.mode === 'margin' ? ('margin' as const) : ('paper' as const),
+      paper: pick<PaperName>(options.paper, PAPERS, 'a4'),
+      orientation: pick<Orientation>(options.orientation, ['auto', 'portrait', 'landscape'], 'auto'),
+      // The option is in millimetres; PDF units are points.
+      margin: (num(options.margin, options.mode === 'margin' ? 10 : 0) * 72) / 25.4,
+    };
+    return eachFile(files, ctx, async (file) => {
+      const { resizePages } = await import('./layout');
+      const bytes = await resizePages(await file.arrayBuffer(), settings, `"${file.name}"`);
+      return pdfResult(bytes, `${baseNameOf(file)}_${settings.mode === 'margin' ? 'margins' : settings.paper}.pdf`);
+    });
+  },
+};
+
+export const pdfNupEngine: BrowserEngine = {
+  id: 'pdf-nup',
+  run(files, options: Options, _format, ctx) {
+    const perSheet = Number(options.perSheet) as PerSheet;
+    const settings = {
+      perSheet: ([2, 4, 6, 9] as const).includes(perSheet) ? perSheet : (4 as PerSheet),
+      order: pick<NupOrder>(options.order, ['across', 'down'], 'across'),
+      paper: pick<PaperName | 'auto'>(options.paper, ['auto', ...PAPERS], 'auto'),
+      gap: (num(options.gap, 4) * 72) / 25.4,
+      margin: (num(options.margin, 5) * 72) / 25.4,
+      border: options.border === true,
+    };
+    return eachFile(files, ctx, async (file) => {
+      const { nUp } = await import('./layout');
+      const bytes = await nUp(await file.arrayBuffer(), settings, `"${file.name}"`);
+      return pdfResult(bytes, `${baseNameOf(file)}_${settings.perSheet}-up.pdf`);
+    });
+  },
+};
+
+export const pdfPermissionsEngine: BrowserEngine = {
+  id: 'pdf-permissions',
+  run(files, options: Options, _format, ctx) {
+    const settings = {
+      currentPassword: String(options.currentPassword ?? ''),
+      newPassword: String(options.newPassword ?? ''),
+      ownerPassword: String(options.ownerPassword ?? ''),
+      print: pick<PrintPermission>(options.print, ['full', 'low', 'none'], 'full'),
+      copy: options.copy !== false,
+      modify: pick<ModifyPermission>(options.modify, ['all', 'annotate', 'form', 'none'], 'all'),
+    };
+    return eachFile(files, ctx, async (file) => {
+      const { changePdfSecurity, isUnrestricted } = await import('../pdfSecurity');
+      const bytes = await changePdfSecurity(new Uint8Array(await file.arrayBuffer()), settings);
+      return pdfResult(bytes, `${baseNameOf(file)}_${isUnrestricted(settings) ? 'unlocked' : 'secured'}.pdf`);
     });
   },
 };
