@@ -2,7 +2,7 @@
 
 > **Current Version:** `v0.4.0` (browser-first: 64 tools, 62 of them in the browser)  
 > **Repository:** [ConvertIt](https://github.com/Joel-Joseph-George/convert-it.git)  
-> **Status:** Deployed (web on Vercel, API on Render). 85 tools in 8 categories. Only the YouTube downloader and Chat with PDF use the server (plus old `.doc`/`.ppt` files in Word and PowerPoint to PDF). The YouTube downloader is kept but is not the home page focus, because YouTube blocks hosted servers (#1).
+> **Status:** Deployed (web on Vercel, API on Render). 123 tools in 8 categories (121 run in the browser). Only the YouTube downloader and Chat with PDF use the server (plus old `.doc`/`.ppt` files in Word and PowerPoint to PDF). The YouTube downloader is kept but is not the home page focus, because YouTube blocks hosted servers (#1).
 
 ---
 
