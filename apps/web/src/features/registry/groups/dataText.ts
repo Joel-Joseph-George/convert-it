@@ -245,6 +245,29 @@ export const TOOLS: ToolDefinition[] = [
     limits: { maxFileSizeMB: 20, maxFiles: 10 },
   },
   {
+    id: 'word-to-text',
+    name: 'Word to Text & HTML',
+    description: 'Turn Word documents (.docx) into plain text, clean HTML or Markdown, keeping headings, lists, links and tables.',
+    category: 'documents',
+    alsoIn: ['text'],
+    keywords: ['word', 'docx', 'txt', 'text', 'html', 'markdown', 'md', 'word to text', 'docx to html', 'docx to markdown', 'extract text'],
+    inputs: {
+      extensions: ['docx'],
+      mimeTypes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      multiple: true,
+      maxFiles: 20,
+    },
+    outputs: [
+      { value: 'txt', label: 'TXT' },
+      { value: 'html', label: 'HTML' },
+      { value: 'md', label: 'Markdown' },
+    ],
+    options: [],
+    engine: { kind: 'browser', id: 'docx-text' },
+    limits: { maxFileSizeMB: 50, maxFiles: 20 },
+    notes: 'Pictures, text boxes and page layout are left out. Old .doc files need saving as .docx first.',
+  },
+  {
     id: 'xml-json',
     name: 'XML ⇄ JSON',
     description: 'Convert XML to JSON or JSON to XML, with attributes and arrays handled your way. Shows where invalid XML breaks.',
@@ -552,4 +575,4 @@ export const TOOLS: ToolDefinition[] = [
 ];
 
 /** Browser engine ids these tools use (engines/groups/dataText.ts loads them). */
-export const ENGINE_IDS: string[] = ['epub', 'markdown-epub'];
+export const ENGINE_IDS: string[] = ['epub', 'markdown-epub', 'docx-text'];

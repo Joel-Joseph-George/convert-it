@@ -16,7 +16,7 @@
 
 [At a glance](#-at-a-glance) • [Features](#-key-features) • [Image Editor](#-image-editor) • [Chat with PDF](#-chat-with-pdf) • [Architecture](#-architecture) • [Tools Catalogue](#-supported-tools-catalogue) • [Quickstart](#-quickstart) • [Docker](#-docker-deployment) • [Roadmap](docs/ROADMAP.md)
 
-**[Open ConvertIt → convert-it.site](https://convert-it.site)** · 123 free tools · no uploads, no ads, no sign-up
+**[Open ConvertIt → convert-it.site](https://convert-it.site)** · free · runs in your browser, nothing uploaded · no ads, no sign-up
 
 <img src="docs/media/hero.gif" width="800" alt="Two PDFs dropped on the ConvertIt home page, merged in the PDF Editor, pages reversed and saved">
 
@@ -29,10 +29,10 @@
 Every clip below is a real run of the app, recorded by `npm run promo` (see [Demo clips and posters](#-demo-clips-and-posters)).
 
 <table>
-<tr><td width="50%" valign="top"><b>PDF</b> · 30 tools<br><sub>Edit, merge, compress, sign, OCR, protect</sub><br><img src="docs/media/hero.gif" width="400" alt="Two PDFs merged in the PDF Editor"></td><td width="50%" valign="top"><b>Images</b> · 28 tools<br><sub>Convert, resize, remove background, extend to 9:16</sub><br><img src="docs/media/images.gif" width="400" alt="A photo extended to a 9:16 story with a blurred or mirrored fill"></td></tr>
-<tr><td width="50%" valign="top"><b>Video & Audio</b> · 18 tools<br><sub>Convert, trim, merge, subtitles, transcribe</sub><br><img src="docs/media/media.gif" width="400" alt="An AVI video converted to MP4"></td><td width="50%" valign="top"><b>Documents</b> · 8 tools<br><sub>Word, Excel, PowerPoint and PDF</sub><br><img src="docs/media/documents.gif" width="400" alt="A Word document converted to PDF"></td></tr>
-<tr><td width="50%" valign="top"><b>Data</b> · 13 tools<br><sub>CSV, Excel, JSON, XML</sub><br><img src="docs/media/data.gif" width="400" alt="An Excel workbook opened in the CSV and Excel Viewer"></td><td width="50%" valign="top"><b>Text</b> · 11 tools<br><sub>Redact, extract, count, Markdown</sub><br><img src="docs/media/text.gif" width="400" alt="The Text Redactor hiding a phone number, email and card number as they are typed"></td></tr>
-<tr><td width="50%" valign="top"><b>Files & Security</b> · 6 tools<br><sub>ZIP, encrypt, rename, checksums</sub><br><img src="docs/media/files.gif" width="400" alt="Five photos renamed with a pattern in Batch Rename"></td><td width="50%" valign="top"><b>Utilities</b> · 9 tools<br><sub>QR codes, barcodes, colours, passwords</sub><br><img src="docs/media/utilities.gif" width="400" alt="A Code 128 barcode drawn as the text is typed"></td></tr>
+<tr><td width="50%" valign="top"><b>PDF</b><br><sub>Edit, merge, compress, sign, OCR, protect</sub><br><img src="docs/media/hero.gif" width="400" alt="Two PDFs merged in the PDF Editor"></td><td width="50%" valign="top"><b>Images</b><br><sub>Convert, resize, remove background, extend to 9:16</sub><br><img src="docs/media/images.gif" width="400" alt="A photo extended to a 9:16 story with a blurred or mirrored fill"></td></tr>
+<tr><td width="50%" valign="top"><b>Video & Audio</b><br><sub>Convert, trim, merge, record, transcribe</sub><br><img src="docs/media/media.gif" width="400" alt="An AVI video converted to MP4"></td><td width="50%" valign="top"><b>Documents</b><br><sub>Word, Excel, PowerPoint, PDF and plain text</sub><br><img src="docs/media/documents.gif" width="400" alt="A Word document converted to PDF"></td></tr>
+<tr><td width="50%" valign="top"><b>Data</b><br><sub>CSV, Excel, JSON, XML</sub><br><img src="docs/media/data.gif" width="400" alt="An Excel workbook opened in the CSV and Excel Viewer"></td><td width="50%" valign="top"><b>Text</b><br><sub>Redact, extract, count, Markdown</sub><br><img src="docs/media/text.gif" width="400" alt="The Text Redactor hiding a phone number, email and card number as they are typed"></td></tr>
+<tr><td width="50%" valign="top"><b>Files & Security</b><br><sub>ZIP, encrypt, rename, checksums</sub><br><img src="docs/media/files.gif" width="400" alt="Five photos renamed with a pattern in Batch Rename"></td><td width="50%" valign="top"><b>Utilities</b><br><sub>QR codes, barcodes, colours, passwords</sub><br><img src="docs/media/utilities.gif" width="400" alt="A Code 128 barcode drawn as the text is typed"></td></tr>
 <tr><td width="50%" valign="top"><b>Find any tool</b> · ⌘K / Ctrl+K<br><sub>The command palette, on every page</sub><br><img src="docs/media/palette.gif" width="400" alt="The command palette finding Remove background"></td><td width="50%" valign="top" align="center"><b>On your phone</b><br><sub>The same tools, laid out for touch</sub><br><img src="docs/media/phone.gif" width="200" alt="The home page and the PDF Editor on a phone"></td></tr>
 </table>
 
@@ -40,7 +40,7 @@ Every clip below is a real run of the app, recorded by `npm run promo` (see [Dem
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 121 of the 123 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** every tool runs entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript) except two: the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -114,7 +114,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (123 tools)"]
+        Registry["Tool registry"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -163,10 +163,10 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**. Open a category to see its tools.
+The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**. A unit test (`tests/readmeCatalogue.test.ts`) fails if a tool in the registry is missing here, so the list can't fall behind. Open a category to see its tools.
 
 <details>
-<summary><b>PDF (30)</b></summary>
+<summary><b>PDF</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -204,16 +204,16 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 </details>
 
 <details>
-<summary><b>Images (28)</b></summary>
+<summary><b>Images</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
 | Image Editor | JPG, PNG, WebP, AVIF, GIF, BMP, HEIC | JPG, PNG, WebP (crop, resize, rotate, passport, target KB) | Browser (Canvas) |
 | Image Converter | PNG, JPG, WebP, AVIF, GIF, BMP, TIFF, HEIC | PNG, JPG, WebP, AVIF, GIF, BMP (GIF opens at its first frame, TIFF at its first page) | Browser (Canvas, @jsquash/avif, utif2, heic2any) |
-| Compress Image | PNG, JPG, WebP | JPG, WebP, PNG at Low / Balanced / High, or under a target size in KB; never larger than the original | Browser (Canvas) |
+| Compress Image | PNG, JPG, WebP, HEIC, AVIF, BMP, TIFF | JPG, WebP, PNG at Low / Balanced / High, or under a target size in KB; never larger than the original | Browser (Canvas) |
 | HEIC to JPG | HEIC, HEIF | JPG, PNG | Browser (heic2any) |
-| SVG to PNG | SVG | PNG, WebP (1×, 2×, 4×) | Browser (Canvas) |
-| Resize Image | PNG, JPG, WebP | Resized by percentage, or to exact pixels with the aspect ratio locked or not (also as a chained step) | Browser (Canvas) |
+| SVG to PNG | SVG | PNG, JPG, WebP (1×, 2×, 4×) | Browser (Canvas) |
+| Resize Image | PNG, JPG, WebP, HEIC, AVIF, BMP, TIFF | Resized by percentage, or to exact pixels with the aspect ratio locked or not (also as a chained step) | Browser (Canvas) |
 | Remove Background | Photos of people (JPG, PNG, WebP) | PNG/WebP with transparency, or a white/black background | Browser (ORMBG via ONNX) |
 | Remove Photo Metadata | JPG, PNG, WebP | Same format without EXIF/GPS/XMP, pixels untouched | Browser |
 | Image Metadata Viewer | JPG, PNG, WebP, HEIC, TIFF, AVIF | Camera, exposure, date and GPS; full list as CSV; optional clean copy | Browser |
@@ -240,14 +240,14 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 </details>
 
 <details>
-<summary><b>Video & Audio (18)</b></summary>
+<summary><b>Video & Audio</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
 | Audio Converter | MP3, WAV, AAC, FLAC, OGG, Opus, WebM, M4A, WMA, AIFF | MP3, WAV, AAC, FLAC, OGG (Opus), Opus (.opus), WebM (audio only), M4A | Browser (Mediabunny; ffmpeg.wasm for WMA/AIFF) |
-| Video Converter | MP4, WebM, MOV, MKV, AVI, GIF | MP4, WebM, MOV, MKV; up to 10 files at once | Browser (Mediabunny; ffmpeg.wasm for AVI) |
-| Video to GIF | MP4, WebM, MOV | GIF | Browser (Mediabunny + gifenc) |
-| Extract Audio from Video | MP4, WebM, MOV, MKV | MP3, M4A, WAV | Browser (Mediabunny) |
+| Video Converter | MP4, WebM, MOV, MKV, M4V, AVI, WMV, FLV, 3GP, MPG, GIF | MP4, WebM, MOV, MKV, at the original size or 1080p, 720p or 480p (never enlarged); up to 10 files at once | Browser (Mediabunny; ffmpeg.wasm for AVI, WMV, FLV, 3GP and MPG) |
+| Video to GIF | MP4, WebM, MOV, MKV, M4V | GIF, from a chosen start time and length | Browser (Mediabunny + gifenc) |
+| Extract Audio from Video | MP4, WebM, MOV, MKV, M4V, AVI, WMV, FLV, 3GP, MPG | MP3, M4A, WAV | Browser (Mediabunny; ffmpeg.wasm for older formats) |
 | Trim Video | MP4, WebM, MOV, MKV, M4V | A clip, same format; fast cut without re-encoding, or exact cut | Browser (Mediabunny; ffmpeg.wasm fallback) |
 | Compress Video | MP4, WebM, MOV, MKV, M4V | Smaller video, by target size or quality, with optional resolution cap | Browser (Mediabunny; ffmpeg.wasm fallback) |
 | Trim Audio | MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM | Selected part with optional fades; same format, MP3, WAV or M4A | Browser (Mediabunny; ffmpeg.wasm fallback) |
@@ -258,7 +258,8 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Merge Audio | MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM | One file, in your order, with an optional crossfade; MP3, WAV, M4A or OGG | Browser (Web Audio + Mediabunny) |
 | Merge Videos | MP4, WebM, MOV, MKV, M4V | One video in your order; clips that match are joined without re-encoding, others are re-encoded to the first clip's size with silence added where a clip has no sound | Browser (Mediabunny; ffmpeg.wasm fallback) |
 | Add Subtitles to Video | A video and an SRT or VTT file | MP4 with the subtitles as a selectable track (mov_text), or MKV (SRT); the video is copied, not re-encoded | Browser (ffmpeg.wasm) |
-| Frame Extractor | MP4, WebM, MOV, MKV, M4V | One frame, a frame every N seconds (ZIP) or a contact sheet; PNG or JPG | Browser (Mediabunny + Canvas) |
+| Frame Extractor | MP4, WebM, MOV, MKV, M4V, GIF | One frame, a frame every N seconds (ZIP) or a contact sheet; PNG or JPG | Browser (Mediabunny + Canvas) |
+| Voice Recorder | Your microphone (or a recording made earlier) | Paused and resumed, trimmed, saved as MP3, M4A, WAV or OGG | Browser (MediaRecorder + Mediabunny) |
 | Screen Recorder | Your screen, window or tab, with optional microphone and tab/system sound | WebM or MP4, trimmed before saving | Browser (MediaRecorder; desktop browsers only) |
 | Transcribe Audio & Video | Video or audio | Text with timings as TXT, SRT or VTT; optional translation to English | Browser (Whisper tiny, 41 MB model downloaded once) |
 | YouTube Downloader (`/tools/youtube`) | Canonical YouTube URL | MP4 (up to 1080p), MP3, M4A, Opus, WAV; subtitles, auto-captions and chapters as SRT, VTT or TXT | **Server** (yt-dlp + ffmpeg), best effort |
@@ -266,7 +267,7 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 </details>
 
 <details>
-<summary><b>Documents (8)</b></summary>
+<summary><b>Documents</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -277,12 +278,13 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | PDF to Excel | PDF tables | Excel (.xlsx) or CSV; lattice (ruled) or stream (lined-up) tables. Best effort | Browser (pdf.js + SheetJS) |
 | Chat with PDF | PDF with selectable text | Streamed answer with clickable citations | Browser search, **Server** generation (Gemini) |
 | EPUB Converter | EPUB | Markdown, HTML or PDF, chapters in reading order, pictures included. Markdown with pictures comes as a ZIP with an `images` folder. DRM-protected books get a clear error | Browser (fflate + turndown) |
+| Word to Text & HTML | DOCX | Plain text, clean HTML or Markdown, keeping headings, lists, links (web and email only) and tables | Browser (fflate + DOMParser) |
 | Markdown to EPUB | Markdown (.md, .txt) | EPUB 3 e-book, one chapter per top-level heading; title, author and language options | Browser (marked + fflate) |
 
 </details>
 
 <details>
-<summary><b>Data (13)</b></summary>
+<summary><b>Data</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -303,7 +305,7 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 </details>
 
 <details>
-<summary><b>Text (11)</b></summary>
+<summary><b>Text</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -322,7 +324,7 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 </details>
 
 <details>
-<summary><b>Files & Security (6)</b></summary>
+<summary><b>Files & Security</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -336,7 +338,7 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 </details>
 
 <details>
-<summary><b>Utilities (9)</b></summary>
+<summary><b>Utilities</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -526,7 +528,7 @@ npm run share-images               # the 1200 × 630 link preview (public/og-ima
 
 The tool counts on the posters come from the registry at the time of the run.
 
-<p align="center"><img src="docs/media/poster-16x9.png" width="640" alt="ConvertIt poster: 123 free file tools, nothing leaves your device"></p>
+<p align="center"><img src="docs/media/poster-16x9.png" width="640" alt="ConvertIt poster: every file tool you need, right in your browser; nothing leaves your device"></p>
 
 ---
 

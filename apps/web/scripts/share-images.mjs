@@ -49,7 +49,7 @@ const og = `<div class="frame"><div class="grid"></div>
   ${brand(30)}
   <div>
     <h1 style="font-size:76px;max-width:960px">Convert and edit files<br><em>right in your browser.</em></h1>
-    <p class="sub" style="font-size:28px;margin-top:22px;max-width:900px">120+ free tools for PDF, images, video, audio, documents and data. Your files never leave your device.</p>
+    <p class="sub" style="font-size:28px;margin-top:22px;max-width:900px">Free tools for PDF, photos, video, audio and documents. Nothing is uploaded: your files never leave your device.</p>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between">
     <div class="chips" style="font-size:19px">${['No uploads', 'No ads', 'No sign-up', 'Installs as an app'].map((c) => `<span class="chip">${c}</span>`).join('')}</div>

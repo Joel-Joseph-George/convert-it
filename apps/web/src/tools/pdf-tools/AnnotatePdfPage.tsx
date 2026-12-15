@@ -13,6 +13,8 @@ import {
   type Point,
 } from '@/features/engines/pdf/annotate';
 import { downloadBlob } from '@/tools/image-editor/render';
+import { ContinueWith } from '@/tools/pdf-pages/ContinueWith';
+import { pdfFile } from '@/tools/pdf-pages/openPdfIn';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { takePdfToolHandoff } from '@/tools/pdf-pages/handoff';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
@@ -111,6 +113,7 @@ export default function AnnotatePdfPage({ tool }: { tool: ToolDefinition }): Rea
   const [draft, setDraft] = React.useState<Item | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [saved, setSaved] = React.useState<string | null>(null);
+  const [output, setOutput] = React.useState<File | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
   const stage = React.useRef<HTMLDivElement | null>(null);
   const drag = React.useRef<{ pointerId: number; start: Point } | null>(null);
@@ -321,6 +324,7 @@ export default function AnnotatePdfPage({ tool }: { tool: ToolDefinition }): Rea
       const bytes = await addAnnotations(doc.bytes, items, doc.file.name);
       const name = `${baseName(doc.file.name)}_annotated.pdf`;
       downloadBlob(pdfBlob(bytes), name);
+      setOutput(pdfFile(pdfBlob(bytes), name));
       setSaved(name);
     } catch (err) {
       setError(err instanceof EngineError ? err.message : 'Could not save the annotations.');
@@ -630,6 +634,7 @@ export default function AnnotatePdfPage({ tool }: { tool: ToolDefinition }): Rea
                 Save annotated PDF
               </Button>
               {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
+              {saved && output && <ContinueWith file={output} from="annotate-pdf" />}
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 Annotations stay separate from the page content, so they can be edited or removed in Acrobat, Preview and
                 other PDF readers. Comments show when you open or hover over the mark.

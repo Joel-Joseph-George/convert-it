@@ -5,6 +5,7 @@ import { frameTimes, gifSize } from '@/features/engines/gifEncoder';
 const fake = {
   canRead: true,
   hasAudio: true,
+  hasVideo: true,
   canEncode: true,
   isValid: true,
   discarded: [] as { reason: string; track: { type: string } }[],
@@ -18,6 +19,7 @@ vi.mock('mediabunny', () => {
   class Input {
     canRead = async () => fake.canRead;
     getPrimaryAudioTrack = async () => (fake.hasAudio ? {} : null);
+    getPrimaryVideoTrack = async () => (fake.hasVideo ? {} : null);
     dispose() {}
   }
   class Output {
@@ -85,7 +87,7 @@ const song = new File(['x'], 'song.wav', { type: 'audio/wav' });
 const ctx = (signal?: AbortSignal) => ({ onProgress: vi.fn(), signal });
 
 beforeEach(() => {
-  Object.assign(fake, { canRead: true, hasAudio: true, canEncode: true, isValid: true, discarded: [], cancelled: false, execute: async () => {} });
+  Object.assign(fake, { canRead: true, hasAudio: true, hasVideo: true, canEncode: true, isValid: true, discarded: [], cancelled: false, execute: async () => {} });
   registered.length = 0;
   ffmpegRuns.length = 0;
   localStorage.clear();
@@ -167,13 +169,34 @@ describe('mediaAudioEngine', () => {
   });
 });
 
+/** The per-track video options the last conversion was set up with, for a track of this size. */
+async function videoOptions(width: number, height: number): Promise<unknown> {
+  const video = fake.initOptions.video as (track: unknown) => Promise<unknown>;
+  return video({ getDisplayWidth: async () => width, getDisplayHeight: async () => height });
+}
+
 describe('mediaVideoEngine', () => {
   it('encodes MP4 as H.264 and AAC at the chosen quality', async () => {
     const { mediaVideoEngine } = await engines();
     const [result] = await mediaVideoEngine.run([new File(['x'], 'clip.mov')], { crf: '18' }, 'mp4', ctx());
     expect(result).toMatchObject({ filename: 'clip.mp4', mime: 'video/mp4' });
-    expect(fake.initOptions.video).toMatchObject({ codec: 'avc', bitrate: 'very-high' });
+    expect(await videoOptions(1920, 1080)).toEqual({ codec: 'avc', bitrate: 'very-high', forceTranscode: true });
     expect(fake.initOptions.audio).toMatchObject({ codec: 'aac' });
+  });
+
+  it('caps the resolution on the shorter side, and never enlarges', async () => {
+    const { mediaVideoEngine } = await engines();
+    await mediaVideoEngine.run([new File(['x'], 'clip.mov')], { resolution: '720' }, 'mp4', ctx());
+    expect(await videoOptions(1920, 1080)).toMatchObject({ width: 1280, height: 720, fit: 'fill' });
+    expect(await videoOptions(1080, 1920)).toMatchObject({ width: 720, height: 1280 });
+    expect(await videoOptions(640, 360)).not.toHaveProperty('width');
+  });
+
+  it('hands a file with no picture track (MPEG-PS read as MP3) to ffmpeg.wasm', async () => {
+    fake.hasVideo = false;
+    const { mediaVideoEngine } = await engines();
+    await mediaVideoEngine.run([new File(['x'], 'old.mpg')], {}, 'mp4', ctx());
+    expect(ffmpegRuns).toEqual(['ffmpeg-video:old.mpg:mp4']);
   });
 
   it('falls back to ffmpeg.wasm for AVI', async () => {

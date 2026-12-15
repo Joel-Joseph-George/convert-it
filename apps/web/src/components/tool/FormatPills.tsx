@@ -34,6 +34,7 @@ export const FormatPills: React.FC<FormatPillsProps> = ({
             <button
               key={out.value}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => onSelectFormat(out.value)}
               className={cn(
                 'inline-flex h-8 items-center justify-center rounded-chip px-3 text-xs font-mono font-medium uppercase transition-colors',

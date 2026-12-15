@@ -11,5 +11,6 @@ export const PAGES: CustomPages = {
   'merge-videos': React.lazy(() => import('../media-edit/MergeVideoPage')),
   'video-frames': React.lazy(() => import('../media-edit/FrameExtractorPage')),
   'screen-recorder': React.lazy(() => import('../media-edit/ScreenRecorderPage')),
+  'voice-recorder': React.lazy(() => import('../media-edit/VoiceRecorderPage')),
   transcribe: React.lazy(() => import('../transcribe/TranscribePage')),
 };

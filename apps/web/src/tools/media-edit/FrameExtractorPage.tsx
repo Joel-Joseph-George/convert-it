@@ -20,6 +20,7 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
   const [info, setInfo] = React.useState<MediaInfo | null>(null);
   const [duration, setDuration] = React.useState(0);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [preparing, setPreparing] = React.useState(false);
   const [mode, setMode] = React.useState<Mode>('current');
   const [format, setFormat] = React.useState<Format>('png');
   const [everyText, setEveryText] = React.useState('5');
@@ -40,7 +41,38 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
     ),
   );
 
-  const open = (f: File): void => {
+  // Each open() gets a number; a GIF or probe that finishes after a newer file was opened is ignored.
+  const opening = React.useRef(0);
+  const gifAbort = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => gifAbort.current?.abort(), []);
+
+  const open = (f: File, fromGif = false): void => {
+    const id = fromGif ? opening.current : ++opening.current;
+    if (!fromGif) {
+      gifAbort.current?.abort();
+      gifAbort.current = null;
+    }
+    if (/\.gif$/i.test(f.name) || f.type === 'image/gif') {
+      // No browser video decoder reads GIFs: make a short video of it first.
+      job.reset();
+      setFile(null);
+      setLoadError(null);
+      setPreparing(true);
+      const abort = new AbortController();
+      gifAbort.current = abort;
+      void import('@/features/engines/media/gifToVideo')
+        .then(({ gifToVideo }) => gifToVideo(f, abort.signal))
+        .then((video) => {
+          if (opening.current === id) open(video, true);
+        })
+        .catch((err: unknown) => {
+          if (opening.current === id) setLoadError(err instanceof Error ? err.message : `Could not open "${f.name}".`);
+        })
+        .finally(() => {
+          if (opening.current === id) setPreparing(false);
+        });
+      return;
+    }
     job.reset();
     setFile(f);
     setInfo(null);
@@ -50,11 +82,14 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
     void import('@/features/engines/media/common')
       .then(({ probeMedia }) => probeMedia(f))
       .then((probed) => {
+        if (opening.current !== id) return;
         if (probed && !probed.hasVideo) setLoadError(`"${f.name}" has no video track.`);
         setInfo(probed);
         if (probed?.duration) setDuration(probed.duration);
       })
-      .catch(() => setInfo(null));
+      .catch(() => {
+        if (opening.current === id) setInfo(null);
+      });
   };
 
   const every = Number(everyText.replace(',', '.'));
@@ -108,6 +143,12 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
       />
 
       {(loadError || job.error) && <ErrorBanner message={(loadError ?? job.error) as string} />}
+
+      {preparing && (
+        <p role="status" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> Opening the GIF…
+        </p>
+      )}
 
       {!file || !url ? (
         <DropZone

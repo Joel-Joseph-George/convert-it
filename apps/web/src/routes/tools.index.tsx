@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { PopularConversions } from '@/components/tool/PopularConversions';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { ShieldCheck } from 'lucide-react';
 import { TOOLS } from '@/features/registry/tools';
@@ -152,6 +153,8 @@ function ToolsPage(): React.ReactElement {
 
         <ToolGrid tools={filteredTools} onClearFilters={handleClearFilters} />
       </div>
+
+      <PopularConversions />
 
       {/* Privacy First Guarantee Note */}
       <div className="flex items-center gap-3 rounded-card border border-border bg-card p-4 text-xs">

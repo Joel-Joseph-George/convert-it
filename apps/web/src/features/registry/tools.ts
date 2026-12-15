@@ -104,13 +104,14 @@ const CORE_TOOLS: ToolDefinition[] = [
   {
     id: 'image-compress',
     name: 'Compress image',
-    description: 'Reduce file size of JPG, PNG, and WebP images without visible quality loss.',
+    description: 'Reduce the file size of photos (JPG, PNG, WebP, HEIC, AVIF and more) without visible quality loss.',
     category: 'image',
-    keywords: ['compress', 'optimize', 'shrink', 'tinypng', 'size', 'lossless', 'image'],
+    keywords: ['compress', 'optimize', 'shrink', 'tinypng', 'size', 'lossless', 'image', 'heic', 'iphone'],
     popular: true,
     inputs: {
-      extensions: ['jpg', 'jpeg', 'png', 'webp'],
-      mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+      // No GIFs: the canvas keeps only the first frame, and an animation would silently become a still.
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff'],
+      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/bmp', 'image/tiff'],
       multiple: true,
       maxFiles: 20,
     },
@@ -143,7 +144,7 @@ const CORE_TOOLS: ToolDefinition[] = [
       },
     ],
     notes:
-      'PNG is lossless, so PNG files only shrink a little. Pick WebP or JPG for the smallest files. If a result would be bigger than the original, you get the original back.',
+      'PNG is lossless, so PNG files only shrink a little. Pick WebP or JPG for the smallest files. If a result would be bigger than the original (same format, or an AVIF), you get the original back. To shrink an animated GIF, use Video to GIF or GIF Maker.',
     engine: { kind: 'browser', id: 'image-engine' },
     limits: { maxFileSizeMB: 50, maxFiles: 20 },
   },
@@ -192,6 +193,7 @@ const CORE_TOOLS: ToolDefinition[] = [
     },
     outputs: [
       { value: 'png', label: 'PNG' },
+      { value: 'jpg', label: 'JPG' },
       { value: 'webp', label: 'WEBP' },
     ],
     options: [
@@ -215,10 +217,11 @@ const CORE_TOOLS: ToolDefinition[] = [
     name: 'Resize Image',
     description: 'Change image dimensions by exact pixel measurements or percentage.',
     category: 'image',
-    keywords: ['resize', 'scale', 'dimensions', 'width', 'height', 'pixels'],
+    keywords: ['resize', 'scale', 'dimensions', 'width', 'height', 'pixels', 'heic'],
     inputs: {
-      extensions: ['png', 'jpg', 'jpeg', 'webp'],
-      mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+      // No GIFs: the canvas keeps only the first frame, and an animation would silently become a still.
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff'],
+      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/bmp', 'image/tiff'],
       multiple: true,
       maxFiles: 20,
     },
@@ -387,12 +390,12 @@ const CORE_TOOLS: ToolDefinition[] = [
   {
     id: 'video-convert',
     name: 'Video Converter',
-    description: 'Convert videos to MP4, WebM, MOV or MKV in your browser, several at once. Turns GIFs into videos too.',
+    description: 'Convert videos (MP4, MOV, AVI, WMV, FLV, 3GP and more) to MP4, WebM, MOV or MKV in your browser, several at once. Turns GIFs into videos too.',
     category: 'media',
-    keywords: ['video', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'gif to mp4', 'gif to video', 'quicktime', 'matroska', 'transcode', 'remux', 'clip', 'movie'],
+    keywords: ['video', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'wmv', 'flv', '3gp', 'mpg', '720p', 'resolution', 'gif to mp4', 'gif to video', 'quicktime', 'matroska', 'transcode', 'remux', 'clip', 'movie'],
     inputs: {
-      extensions: ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', 'gif'],
-      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/x-m4v', 'video/x-msvideo', 'image/gif'],
+      extensions: ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', 'wmv', 'flv', '3gp', 'mpg', 'mpeg', 'gif'],
+      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/x-m4v', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/3gpp', 'video/mpeg', 'image/gif'],
       multiple: true,
       maxFiles: 10,
     },
@@ -412,6 +415,18 @@ const CORE_TOOLS: ToolDefinition[] = [
           { value: '18', label: 'Near Lossless (CRF 18)' },
           { value: '23', label: 'Balanced (CRF 23)' },
           { value: '28', label: 'Compact (CRF 28)' },
+        ],
+      },
+      {
+        id: 'resolution',
+        label: 'Resolution',
+        type: 'select',
+        default: 'original',
+        choices: [
+          { value: 'original', label: 'Keep original' },
+          { value: '1080', label: '1080p' },
+          { value: '720', label: '720p' },
+          { value: '480', label: '480p' },
         ],
       },
     ],
@@ -448,13 +463,15 @@ const CORE_TOOLS: ToolDefinition[] = [
     keywords: ['gif', 'video', 'animation', 'loop', 'clip', 'meme', 'mp4'],
     popular: true,
     inputs: {
-      extensions: ['mp4', 'webm', 'mov'],
-      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime'],
+      extensions: ['mp4', 'webm', 'mov', 'mkv', 'm4v'],
+      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/x-m4v'],
       multiple: false,
       maxFiles: 1,
     },
     outputs: [{ value: 'gif', label: 'GIF' }],
     options: [
+      { id: 'start', label: 'Start at (seconds)', type: 'number', default: 0, min: 0, max: 36000 },
+      { id: 'length', label: 'Length (seconds, 0 for the rest)', type: 'number', default: 0, min: 0, max: 600 },
       {
         id: 'fps',
         label: 'Frame Rate',
@@ -489,8 +506,8 @@ const CORE_TOOLS: ToolDefinition[] = [
     category: 'media',
     keywords: ['video', 'audio', 'extract', 'soundtrack', 'mp3', 'aac', 'rip'],
     inputs: {
-      extensions: ['mp4', 'webm', 'mov', 'mkv'],
-      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime'],
+      extensions: ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', 'wmv', 'flv', '3gp', 'mpg', 'mpeg'],
+      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/x-m4v', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/3gpp', 'video/mpeg'],
       multiple: true,
       maxFiles: 10,
     },

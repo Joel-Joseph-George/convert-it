@@ -779,6 +779,26 @@ Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Pla
 
 **Screen sizes:** `e2e/screens.spec.ts` opens the home page, All tools and five tool pages on 10 screens (320×568, 375×667, 393×852, 412×892, phone landscape 852×393, iPad 768×1024, iPad Pro landscape 1366×1024, laptop 1280×800, 1080p and 4K) and checks that nothing is wider than the screen, the header and heading are visible, nothing logs an error, and a real image conversion downloads a valid JPEG. Above 2,400 px wide the text scales to 125%, and above 3,200 px to 160%, so a TV shows a readable page instead of a narrow strip.
 
+## Gap Sweep for 1.0 (#131)
+
+**Formats:** Video Converter and Extract Audio from Video open WMV, FLV, 3GP and MPG through ffmpeg.wasm. An MPEG-PS file can look like an MP3 to Mediabunny, so a video job with no picture track now goes to ffmpeg.wasm. Compress Image and Resize Image open HEIC, AVIF, BMP and TIFF ("Keep original format" saves HEIC as JPG and TIFF as PNG). They don't take GIFs, which would lose their animation. An AVIF that would grow when compressed comes back unchanged. SVG to PNG also saves JPG.
+
+**Options:** Video Converter has a Resolution choice (original, 1080p, 720p, 480p) that caps the shorter side and never enlarges (Mediabunny per-track size, or an ffmpeg scale filter). Video to GIF takes a start time and length and opens MKV and M4V. A start past the end gives a clear message on both engines.
+
+**Frame Extractor opens GIFs:** our own GIF decoder (`media/gifDecode.ts`, which handles transparency, disposal and interlacing, with a 3,000-frame and 100-megapixel cap) turns the GIF into a short near-lossless video (`media/gifToVideo.ts`) that the extractor can seek through.
+
+**New tools (125 in all):**
+- **Word to Text & HTML:** `.docx` to plain text, clean HTML or Markdown, keeping headings, bold/italic, lists, links (only `http`, `https` and `mailto`) and tables (fflate + DOMParser). HTML is escaped, and Markdown escapes `<` so text can't become live HTML.
+- **Voice Recorder:** records from the microphone with pause and resume, then trims and saves as MP3, M4A, WAV or OGG. It can also open an earlier recording. The microphone is released if the page closes while the permission prompt is open.
+
+**Continue with:** after saving, Crop, Redact, Annotate, Fill Form, Scan to PDF, PDF Editor and Sign PDF offer the next tools (edit pages, annotate, sign, compress, images, Word, PowerPoint, OCR, password) with the saved PDF already loaded. The PDF Viewer uses the same list (`tools/pdf-pages/openPdfIn.ts`).
+
+**Format pages:** 58 pages such as `/convert/png-to-webp` and `/convert/docx-to-markdown` open the right tool with the output already chosen, each with its own title, description, static page and sitemap entry. They are listed under Popular conversions on All tools. The tool page body moved to `components/tool/ToolScreen.tsx`. Format chips now report `aria-pressed`.
+
+**README without counts:** the README no longer states how many tools there are (per category or in all), since that goes stale with every new tool. `tests/readmeCatalogue.test.ts` fails CI if a registry tool is missing from the catalogue, if the catalogue lists a tool that no longer exists, or if a tool count creeps back in.
+
+Verification: Vitest covers the GIF decoder, GIF window, resolution cap, MPG fallback, docx reader, format pairs and registry (795 tests in 60 files pass). 18 new Playwright tests in `e2e/gap-sweep.spec.ts` run on desktop Chrome and an emulated Pixel 7 (36 runs). They check the real downloaded files: WMV/FLV/3GP/MPG to MP4, WMV to MP3, HEIC compress, 480p on 720p WebM and WMV, GIF trim, a GIF in Frame Extractor, Word to TXT/HTML/Markdown, the Voice Recorder with a fake microphone, Crop PDF → Compress, and `/convert/png-to-webp`.
+
 ## README Refresh, Demo Clips, Posters and Promo Videos (#117)
 
 **README:** the top now shows what ConvertIt does before any table: a link to the site, a hero clip (two PDFs dropped on the home page, merged, reordered and saved) and an "At a glance" grid with a clip for each of the 8 categories, the command palette and the phone layout. The full tool list is still there, collapsed per category. A new section explains how the clips are made.
@@ -786,4 +806,3 @@ Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Pla
 **`npm run promo`** (`apps/web/scripts/promo.mjs`) drives the real app with Playwright against a dev server or a preview. It records 10 flows (hero, images, media, documents, data, text, files, utilities, palette, phone) with a drawn pointer and click ripples, then uses ffmpeg to write each one as an MP4 (`docs/media/clips/`, 30 fps, H.264) and a GIF for the README (`docs/media/`, 10 fps, a few hundred KB). It also draws two posters from live screenshots: `poster-16x9.png` (1920 × 1080) and `poster-9x16.png` (1080 × 1920). The tool counts come from the registry. Finally it builds two promo videos: `promo-16x9.mp4` (about 30 s: title card, merge PDFs, extend a photo, the command palette, end card) and `promo-9x16.mp4` (about 17 s: the phone clip in a story frame). `--only <names>` re-records some clips, and `posters` redraws the posters. The posters reuse the templates from `scripts/share-images.mjs`, which draws the link preview.
 
 The demo files are made up: a drawn sunset for the image clip, the e2e fixtures for documents, and example.com addresses and a test card number in the redactor clip.
-

@@ -18,7 +18,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brand, render } from './share-images.mjs';
+import { brand, CATEGORIES, render } from './share-images.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const web = path.join(here, '..');
@@ -327,32 +327,19 @@ async function screenshots(browser) {
   };
 }
 
-async function categoryCounts(browser) {
-  const page = await browser.newPage();
-  await page.goto(`${BASE}/`);
-  // The dev server serves the registry source; count tools per main category.
-  const counts = await page.evaluate(async () => {
-    const { TOOLS } = await import('/src/features/registry/tools.ts');
-    const { CATEGORIES } = await import('/src/features/registry/categories.ts');
-    return { total: TOOLS.length, rows: CATEGORIES.map((c) => [c.label, TOOLS.filter((t) => t.category === c.id).length]) };
-  });
-  await page.close();
-  return counts;
-}
-
 async function posters(browser) {
   const { desktop, phone } = await screenshots(browser);
-  const { total, rows } = await categoryCounts(browser);
+  // No tool counts: they change with every new tool, and the point is what people can do.
   const chips = (size) =>
-    `<div class="chips" style="font-size:${size}px">${rows.map(([label, n]) => `<span class="chip">${label} <span style="color:#78716c">${n}</span></span>`).join('')}</div>`;
+    `<div class="chips" style="font-size:${size}px">${CATEGORIES.map((label) => `<span class="chip">${label}</span>`).join('')}</div>`;
   const promise = ['No uploads', 'No ads', 'No sign-up', 'Installs as an app'].map((c) => `<span class="chip">${c}</span>`).join('');
 
   const wide = `<div class="frame"><div class="grid"></div>
     <div style="position:absolute;left:96px;top:96px;bottom:96px;width:760px;display:flex;flex-direction:column;justify-content:space-between">
       ${brand(34)}
       <div>
-        <h1 style="font-size:80px">${total} free file tools.<br><em>Nothing leaves<br>your device.</em></h1>
-        <p class="sub" style="font-size:28px;margin-top:26px">Convert and edit PDFs, photos, video, audio, documents and data right in your browser.</p>
+        <h1 style="font-size:80px">Every file tool<br>you need.<br><em>Right in your browser.</em></h1>
+        <p class="sub" style="font-size:28px;margin-top:26px">Merge and sign PDFs, shrink photos, convert video and audio. Nothing is uploaded: your files never leave your device.</p>
         <div style="margin-top:34px">${chips(20)}</div>
       </div>
       <div><div class="url" style="font-size:38px;white-space:nowrap"><span class="dot"></span>convert-it.site</div><p class="sub" style="font-size:22px;margin-top:10px">Free · No uploads · No ads · No sign-up · Installs as an app</p></div>
@@ -364,8 +351,8 @@ async function posters(browser) {
   const tall = `<div class="frame"><div class="grid"></div>
     <div style="position:absolute;inset:110px 80px 120px;display:flex;flex-direction:column;align-items:center;text-align:center">
       ${brand(40)}
-      <h1 style="font-size:92px;margin-top:70px">${total} free<br>file tools.</h1>
-      <p class="sub" style="font-size:36px;margin-top:28px;max-width:860px">PDF, photos, video, audio, documents and data. <em style="color:#e7e5e4;font-style:normal">Your files never leave your phone.</em></p>
+      <h1 style="font-size:92px;margin-top:70px">All your file tools.<br><em>In your browser.</em></h1>
+      <p class="sub" style="font-size:36px;margin-top:28px;max-width:860px">Edit PDFs, shrink photos, convert video. <em style="color:#e7e5e4;font-style:normal">Nothing is uploaded. Your files stay on your phone.</em></p>
       <div style="margin-top:60px">${phoneFrame(phone, 470)}</div>
       <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:26px">
         <div class="chips" style="font-size:24px;justify-content:center">${promise}</div>
@@ -376,15 +363,14 @@ async function posters(browser) {
 
   await render(browser, wide, 1920, 1080, path.join(OUT, 'poster-16x9.png'));
   await render(browser, tall, 1080, 1920, path.join(OUT, 'poster-9x16.png'));
-  return { total };
 }
 
 /** Title and end cards for the promo videos. */
-async function cards(browser, total) {
+async function cards(browser) {
   const title = (w, h, s) => `<div class="frame" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:${36 * s}px"><div class="grid"></div>
     ${brand(44 * s)}<h1 style="font-size:${80 * s}px;position:relative">Convert and edit files<br><em>right in your browser.</em></h1></div>`;
   const end = (w, h, s) => `<div class="frame" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:${30 * s}px"><div class="grid"></div>
-    <h1 style="font-size:${70 * s}px;position:relative">${total} tools.${s > 1 ? '<br>' : ' '}Free. No uploads.</h1>
+    <h1 style="font-size:${70 * s}px;position:relative">Try it free.${s > 1 ? '<br>' : ' '}<em>Nothing to upload.</em></h1>
     <div class="url" style="font-size:${48 * s}px;position:relative"><span class="dot"></span>convert-it.site</div>
     <p class="sub" style="font-size:${26 * s}px;position:relative">No ads · No sign-up · Installs as an app</p></div>`;
   const out = {};
@@ -445,8 +431,8 @@ try {
     clips[name] = await record(browser, name, flow, { photo });
   }
   if (!ONLY || ONLY.includes('posters')) {
-    const { total } = await posters(browser);
-    if (!ONLY) promo(await cards(browser, total), clips);
+    await posters(browser);
+    if (!ONLY) promo(await cards(browser), clips);
   }
 } finally {
   await browser.close();
