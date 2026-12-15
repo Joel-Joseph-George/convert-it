@@ -18,6 +18,7 @@ import {
   type FileAction,
 } from '@/features/home/fileActions';
 import { clearRecentTools, useRecentTools } from '@/features/home/recentTools';
+import { InstallHint } from '@/features/pwa/InstallHint';
 import { useFavoriteTools } from '@/features/home/favoriteTools';
 import { TypeCheckNote } from '@/features/home/TypeCheckNote';
 import { CATEGORY_ICONS, EDITOR_INTENT_ICONS, toolIcon } from '@/components/tool/toolIcons';
@@ -120,6 +121,7 @@ function HomePage(): React.ReactElement {
             {browserCount} of {TOOLS.length} tools never upload your file
           </p>
         )}
+        <InstallHint />
       </div>
 
       <YourTools />

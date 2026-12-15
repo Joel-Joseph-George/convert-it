@@ -25,7 +25,7 @@ export default defineConfig({
     {
       // The P2 and P3 PDF tools and the P3 image, media, data and utility tools on a phone: touch input, a narrow screen and less memory.
       name: 'mobile',
-      testMatch: /(pdf-p[23]-tools|image-p3-tools|p3-media-data-utils)\.spec\.ts/,
+      testMatch: /(pdf-p[23]-tools|image-p3-tools|p3-media-data-utils|open-with)\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     {

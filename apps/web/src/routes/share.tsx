@@ -10,14 +10,17 @@ import {
   pickToolForFiles,
   takeSharedContent,
 } from "@/features/share/shareInbox";
+import { takeLaunchedFiles } from "@/features/share/launchInbox";
 
 export const Route = createFileRoute("/share")({
   component: SharePage,
 });
 
 /**
- * Landing page for the Web Share Target ("Share → ConvertIt"). The service worker
- * stores the shared files/text and redirects here; we hand them to the right tool.
+ * Landing page for "Share → ConvertIt" (the service worker stores the shared
+ * files/text and redirects here) and "Open with → ConvertIt" (the browser opens
+ * /share?opened=1 and passes the files through the Launch Queue). Either way we
+ * hand them to the right tool.
  */
 function SharePage(): React.ReactElement {
   const navigate = useNavigate();
@@ -29,10 +32,17 @@ function SharePage(): React.ReactElement {
     started.current = true;
 
     void (async () => {
-      const { text, files } = await takeSharedContent().catch(() => ({
-        text: "",
-        files: [],
-      }));
+      // "Open with → ConvertIt" brings files through the Launch Queue;
+      // "Share → ConvertIt" through the service worker's inbox.
+      const opened = new URLSearchParams(window.location.search).has("opened");
+      const launched = await takeLaunchedFiles(opened);
+      const { text, files } =
+        launched.length > 0
+          ? { text: "", files: launched }
+          : await takeSharedContent().catch(() => ({
+              text: "",
+              files: [] as File[],
+            }));
 
       const tool = pickToolForFiles(files);
       if (tool) {

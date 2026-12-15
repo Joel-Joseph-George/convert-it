@@ -55,11 +55,16 @@ function extensionOf(name: string): string {
 
 const HANDOFF_TOOLS = new Set(['image-editor', 'pdf-editor']);
 
+/** Where registry order would pick a surprising tool (a .txt is not a CSV; a .webm is usually a video). */
+const PREFERRED_TOOL: Readonly<Record<string, string>> = { txt: 'text-to-pdf', webm: 'video-convert' };
+
 /** The first tool (registry order) that accepts the first shared file. */
 export function pickToolForFiles(files: File[]): ToolDefinition | null {
   const first = files[0];
   if (!first) return null;
   const ext = extensionOf(first.name);
+  const preferred = TOOLS.find((tool) => tool.id === PREFERRED_TOOL[ext]);
+  if (preferred) return preferred;
   // Tools with their own page can't take a queued file (the two editors have a handoff).
   return (
     TOOLS.find(

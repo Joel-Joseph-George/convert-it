@@ -39,7 +39,7 @@ describe("InstallButton", () => {
     useInstallStore.setState({ mode: "prompt", promptEvent: event });
     render(<InstallButton />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Install ConvertIt as an app" }),
+      screen.getByRole("button", { name: "Install app" }),
     );
     await vi.waitFor(() => expect(prompt).toHaveBeenCalledOnce());
     await vi.waitFor(() => expect(screen.queryByRole("button")).toBeNull());
@@ -49,7 +49,7 @@ describe("InstallButton", () => {
     useInstallStore.setState({ mode: "ios" });
     render(<InstallButton />);
     fireEvent.click(
-      screen.getByRole("button", { name: "Install ConvertIt as an app" }),
+      screen.getByRole("button", { name: "Install app" }),
     );
     expect(screen.getByText("Add to Home Screen")).toBeInTheDocument();
   });

@@ -19,7 +19,8 @@ export function InstallButton(): React.ReactElement | null {
         size="sm"
         onClick={() => (mode === "ios" ? setShowIosHelp(true) : void install())}
         className="gap-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-        aria-label="Install ConvertIt as an app"
+        aria-label="Install app"
+        title="Install ConvertIt as an app"
       >
         <Download className="h-3.5 w-3.5 stroke-[1.75]" />
         <span className="hidden sm:inline">Install app</span>

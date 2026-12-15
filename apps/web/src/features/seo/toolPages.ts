@@ -46,6 +46,11 @@ export const HOME_META: Omit<PageMeta, 'path' | 'canonicalPath'> = {
     'Free, ad-free file converter and photo editor that runs in your browser. Convert PDF, Word, Excel, images, audio and video without uploading your files.',
 };
 
+export const OPEN_FILES_META: Omit<PageMeta, 'path' | 'canonicalPath'> = {
+  title: `Open files from other apps | ${SITE_NAME}`,
+  description: `Open a PDF, photo or document from WhatsApp, Files or your desktop straight in ${SITE_NAME}: how it works on Android, computers, iPhone and iPad.`,
+};
+
 export function pageMetas(tools: ToolDefinition[], redirects: Readonly<Record<string, string>>): PageMeta[] {
   const byId = new Map(tools.map((t) => [t.id, t]));
   const pages: PageMeta[] = [
@@ -56,6 +61,7 @@ export function pageMetas(tools: ToolDefinition[], redirects: Readonly<Record<st
       title: allToolsTitle(tools.length),
       description: `Every ${SITE_NAME} tool: PDF, images, documents, data, text, audio and video. Most run entirely in your browser, so your files never leave your device.`,
     },
+    { path: '/help/open-files', canonicalPath: '/help/open-files', ...OPEN_FILES_META },
   ];
   for (const tool of tools) {
     pages.push({

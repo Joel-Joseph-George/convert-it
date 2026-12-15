@@ -22,7 +22,7 @@ const SCREENS = [
   { name: 'TV (4K)', width: 3840, height: 2160, touch: false },
 ] as const;
 
-const PAGES = ['/', '/tools', '/tools/image-convert', '/tools/json-formatter', '/tools/merge-audio', '/tools/pdf-editor'];
+const PAGES = ['/', '/tools', '/tools/image-convert', '/tools/color-converter', '/tools/json-formatter', '/tools/merge-videos', '/tools/pdf-editor'];
 
 test.beforeEach(async ({ context }) => {
   await context.route(/^https?:\/\/(?!127\.0\.0\.1[:/]|localhost[:/])/, (route) => route.abort());
