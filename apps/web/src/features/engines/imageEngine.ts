@@ -1,17 +1,6 @@
 import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './types';
 import { readResizeSettings, resizeProblem, resizeTarget } from './image/resize';
 import { checkInputSize, checkOutputSize } from './image/limits';
-import {
-  decodeAvif,
-  decodeTiff,
-  encodeAvif,
-  encodeBmp,
-  encodeGif,
-  isAvif,
-  isHeic,
-  isTiff,
-  type Pixels,
-} from './image/formats';
 
 function getMimeFromFormat(format: string): string {
   switch (format.toLowerCase()) {
@@ -24,16 +13,6 @@ function getMimeFromFormat(format: string): string {
       return 'image/webp';
     case 'avif':
       return 'image/avif';
-    case 'gif':
-      return 'image/gif';
-    case 'bmp':
-      return 'image/bmp';
-    case 'tif':
-    case 'tiff':
-      return 'image/tiff';
-    case 'heic':
-    case 'heif':
-      return 'image/heic';
     default:
       return 'image/png';
   }
@@ -132,62 +111,15 @@ async function decodeSvg(file: File): Promise<Decoded> {
   }
 }
 
-async function fromPixels(pixels: Pixels): Promise<Decoded> {
-  const bitmap = await createImageBitmap(new ImageData(pixels.data, pixels.width, pixels.height));
-  return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
-}
-
-/** HEIC to PNG with heic2any, for browsers that can't open HEIC themselves. */
-async function heicToPng(file: File): Promise<Blob> {
-  const mod = await import('heic2any');
-  const heic2any = mod.default || mod;
-  const out = await heic2any({ blob: file, toType: 'image/png' });
-  const first = Array.isArray(out) ? out[0] : out;
-  if (!first) throw new Error('empty');
-  return first;
-}
-
-async function decode(file: File, signal?: AbortSignal): Promise<Decoded> {
+async function decode(file: File): Promise<Decoded> {
   if (isSvg(file)) return decodeSvg(file);
-  // The size check reads PNG, JPEG, GIF, WebP, BMP, TIFF, HEIC and AVIF headers.
   await checkInputSize(file);
-  if (isTiff(file)) return fromPixels(await decodeTiff(await file.arrayBuffer(), file.name));
   try {
-    // Safari opens HEIC itself, and most browsers AVIF.
     const bitmap = await createImageBitmap(file);
     return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
   } catch {
-    // Fall through to a decoder of our own.
+    throw new EngineError('FILE_CORRUPT', `Could not decode image ${file.name}.`);
   }
-  try {
-    if (isHeic(file)) {
-      const bitmap = await createImageBitmap(await heicToPng(file));
-      return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
-    }
-    if (isAvif(file)) return await fromPixels(await decodeAvif(await file.arrayBuffer(), signal));
-  } catch (err) {
-    if (err instanceof EngineError && err.code === 'CONVERSION_CANCELLED') throw err;
-  }
-  throw new EngineError('FILE_CORRUPT', `Could not decode image ${file.name}.`);
-}
-
-/** Formats encoded here rather than by the browser's canvas. */
-async function encodeOwn(
-  c2d: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  format: string,
-  quality: number,
-  signal?: AbortSignal,
-): Promise<Blob | null> {
-  if (format !== 'avif' && format !== 'gif' && format !== 'bmp') return null;
-  const pixels: Pixels = { width, height, data: c2d.getImageData(0, 0, width, height).data };
-  const mime = getMimeFromFormat(format);
-  let bytes: Uint8Array;
-  if (format === 'bmp') bytes = encodeBmp(pixels);
-  else if (format === 'gif') bytes = await encodeGif(pixels);
-  else bytes = await encodeAvif(pixels, quality * 100, signal);
-  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime });
 }
 
 /** Refuse an output too large to make, freeing the decoded picture first. */
@@ -247,7 +179,7 @@ export const imageEngine: BrowserEngine = {
       const targetMime = getMimeFromFormat(effectiveFormat);
 
       try {
-        const bitmap = await decode(file, ctx.signal);
+        const bitmap = await decode(file);
 
         let targetWidth = bitmap.width;
         let targetHeight = bitmap.height;
@@ -294,12 +226,10 @@ export const imageEngine: BrowserEngine = {
           }
 
           offCtx.drawImage(bitmap.source, 0, 0, targetWidth, targetHeight);
-          blob =
-            (await encodeOwn(offCtx, targetWidth, targetHeight, effectiveFormat, qualityNum, ctx.signal)) ??
-            (await offscreen.convertToBlob({
-              type: targetMime,
-              quality: qualityNum,
-            }));
+          blob = await offscreen.convertToBlob({
+            type: targetMime,
+            quality: qualityNum,
+          });
         } else if (typeof document !== 'undefined') {
           const canvas = document.createElement('canvas');
           canvas.width = targetWidth;
@@ -314,11 +244,9 @@ export const imageEngine: BrowserEngine = {
 
           canvasCtx.drawImage(bitmap.source, 0, 0, targetWidth, targetHeight);
 
-          blob =
-            (await encodeOwn(canvasCtx, targetWidth, targetHeight, effectiveFormat, qualityNum, ctx.signal)) ??
-            (await new Promise<Blob | null>((resolve) => {
-              canvas.toBlob((b) => resolve(b), targetMime, qualityNum);
-            }));
+          blob = await new Promise<Blob | null>((resolve) => {
+            canvas.toBlob((b) => resolve(b), targetMime, qualityNum);
+          });
         }
 
         bitmap.close();

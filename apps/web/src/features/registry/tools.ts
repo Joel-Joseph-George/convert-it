@@ -34,25 +34,12 @@ const CORE_TOOLS: ToolDefinition[] = [
   {
     id: 'image-convert',
     name: 'Image Converter',
-    description: 'Convert between PNG, JPG, WebP, AVIF, GIF and BMP in your browser. HEIC and TIFF photos open too.',
+    description: 'Convert between PNG, JPG and WebP in your browser. AVIF files can be opened too.',
     category: 'image',
-    keywords: [
-      'image', 'convert', 'png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'tiff', 'tif', 'heic', 'heif',
-      'photos', 'picture', 'png to avif', 'tiff to jpg', 'bmp to png',
-    ],
+    keywords: ['image', 'convert', 'png', 'jpg', 'jpeg', 'webp', 'avif', 'photos', 'picture'],
     inputs: {
-      extensions: ['png', 'jpg', 'jpeg', 'webp', 'avif', 'gif', 'bmp', 'tif', 'tiff', 'heic', 'heif'],
-      mimeTypes: [
-        'image/png',
-        'image/jpeg',
-        'image/webp',
-        'image/avif',
-        'image/gif',
-        'image/bmp',
-        'image/tiff',
-        'image/heic',
-        'image/heif',
-      ],
+      extensions: ['png', 'jpg', 'jpeg', 'webp', 'avif'],
+      mimeTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/avif'],
       multiple: true,
       maxFiles: 20,
     },
@@ -60,9 +47,6 @@ const CORE_TOOLS: ToolDefinition[] = [
       { value: 'webp', label: 'WEBP' },
       { value: 'png', label: 'PNG' },
       { value: 'jpg', label: 'JPG' },
-      { value: 'avif', label: 'AVIF' },
-      { value: 'gif', label: 'GIF' },
-      { value: 'bmp', label: 'BMP' },
     ],
     options: [
       {
@@ -96,8 +80,6 @@ const CORE_TOOLS: ToolDefinition[] = [
         advanced: true,
       },
     ],
-    notes:
-      'GIF files open at their first frame and TIFF files at their first page. AVIF takes a few seconds per photo to make. GIF keeps 256 colours; BMP has no transparency, so it gets a white background.',
     engine: { kind: 'browser', id: 'image-engine' },
     limits: { maxFileSizeMB: 50, maxFiles: 20 },
   },

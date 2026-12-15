@@ -51,10 +51,6 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `@mediabunny/aac-encoder` | `1.66.5` | MPL-2.0 (package), LGPL-2.1-or-later (FFmpeg AAC) | AAC encoding where the browser has none (Firefox) |
 | `gifenc` | `1.0.3` | MIT | GIF palettes and encoding for Video to GIF and GIF Maker |
 | `svgo` | `4.1.0` | MIT | SVG Optimizer (its self-contained browser build, `svgo/browser`) |
-| `@jsquash/avif` | `2.1.1` | Apache-2.0 (package), BSD-2-Clause (libavif 1.0.1, libaom, dav1d; AOM patent licence) | AVIF output in the Image Converter, and AVIF input where the browser can't open it; runs in a Web Worker |
-| `wasm-feature-detect` | `1.10.1` | Apache-2.0 | Used by `@jsquash/avif` to pick its single- or multi-threaded build |
-| `utif2` | `4.1.0` | MIT | TIFF input in the Image Converter (Photopea's UTIF.js) |
-| `pako` | `1.0.11` | MIT AND Zlib | Deflate for `utif2` (compressed TIFFs) |
 | `@ffmpeg/ffmpeg` | `^0.12.15` | MIT | WebAssembly FFmpeg runner, now only a fallback for what WebCodecs can't do |
 | `@ffmpeg/util` | `^0.12.2` | MIT | FFmpeg utilities for file fetching and memory management |
 | `@ffmpeg/core` | `^0.12.10` | GPL-2.0-or-later | Single-threaded FFmpeg WebAssembly core binary |

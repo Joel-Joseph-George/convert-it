@@ -18,8 +18,6 @@ import { ServerFallbackNotice } from '@/components/tool/ServerFallbackNotice';
 import { FileQueue } from '@/components/tool/FileQueue';
 import { DataPreviewTable } from '@/components/tool/DataPreviewTable';
 import { MetadataPreview } from '@/components/tool/MetadataPreview';
-import { LivePreview } from '@/components/tool/LivePreview';
-import { PREVIEWS } from '@/features/engines/groups/image';
 import { Button } from '@/components/ui/button';
 import { useServerHealth } from '@/features/server/useServerHealth';
 import { ServerWakeBanner } from '@/features/server/ServerWakeBanner';
@@ -195,10 +193,6 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
     }
   };
 
-  // Photo tools with a live preview draw the first queued photo.
-  const loadPreview = PREVIEWS[tool.id];
-  const previewFile = toolItems[0]?.file;
-
   const optionProblem = [first, ...tail].map(stepProblem).find((p) => p !== null) ?? null;
   const hasPendingItems = toolItems.some(
     (i) => i.status === 'ready' || i.status === 'failed'
@@ -296,10 +290,6 @@ function ConverterPage({ toolId }: { toolId: string }): React.ReactElement {
           {/* Data Preview Table for Tabular Data Tools */}
           {tool.id === 'remove-metadata' && toolItems.length > 0 && (
             <MetadataPreview files={toolItems.map((item) => item.file)} />
-          )}
-
-          {previewFile && loadPreview && (
-            <LivePreview file={previewFile} options={first.options} loadRender={loadPreview} count={toolItems.length} />
           )}
 
           {tool.category === 'data' && toolItems.length > 0 && (

@@ -30,89 +30,11 @@ function ascii(b: Uint8Array, at: number, text: string): boolean {
   return true;
 }
 
-const u16 = (b: Uint8Array, i: number, le: boolean): number => (le ? u16le(b, i) : u16be(b, i));
-const u32 = (b: Uint8Array, i: number, le: boolean): number => (le ? u16le(b, i) + u16le(b, i + 2) * 65536 : u32be(b, i));
-
 /**
- * The size in a TIFF's first image directory (tags 256 and 257). Null if the
- * directory is past `b` or has no size.
- */
-function tiffSize(b: Uint8Array): PixelSize | null {
-  const le = b[0] === 0x49;
-  const ifd = u32(b, 4, le);
-  if (ifd + 2 > b.length) return null;
-  const count = u16(b, ifd, le);
-  let width = 0;
-  let height = 0;
-  for (let n = 0; n < count; n++) {
-    const at = ifd + 2 + n * 12;
-    if (at + 12 > b.length) return null;
-    const tag = u16(b, at, le);
-    if (tag !== 256 && tag !== 257) continue;
-    // Type 3 is SHORT (in the first two bytes of the value), 4 is LONG.
-    const value = u16(b, at + 2, le) === 3 ? u16(b, at + 8, le) : u32(b, at + 8, le);
-    if (tag === 256) width = value;
-    else height = value;
-  }
-  return width > 0 && height > 0 ? { width, height } : null;
-}
-
-/** ISO boxes (HEIC, AVIF) inside `b[start, end)`: [type, payload start, box end]. */
-function* boxes(b: Uint8Array, start: number, end: number): Generator<[string, number, number]> {
-  let i = start;
-  while (i + 8 <= end) {
-    let size = u32be(b, i);
-    let header = 8;
-    if (size === 1) {
-      // A 64-bit size: anything past 4 GB is past the header we read anyway.
-      size = u32be(b, i + 8) * 2 ** 32 + u32be(b, i + 12);
-      header = 16;
-    } else if (size === 0) {
-      size = end - i;
-    }
-    if (size < header) return;
-    const type = String.fromCharCode(b[i + 4] ?? 0, b[i + 5] ?? 0, b[i + 6] ?? 0, b[i + 7] ?? 0);
-    yield [type, i + header, Math.min(end, i + size)];
-    i += size;
-  }
-}
-
-/**
- * The largest picture a HEIC or AVIF says it holds: the biggest `ispe`
- * (image size) property in meta > iprp > ipco. A HEIC photo is stored as
- * tiles, each with its own ispe, plus one for the whole grid.
- */
-function heifSize(b: Uint8Array): PixelSize | null {
-  let best: PixelSize | null = null;
-  for (const [type, start, end] of boxes(b, 0, b.length)) {
-    if (type !== 'meta') continue;
-    // meta is a "full box": 4 bytes of version and flags come first.
-    for (const [t1, s1, e1] of boxes(b, start + 4, end)) {
-      if (t1 !== 'iprp') continue;
-      for (const [t2, s2, e2] of boxes(b, s1, e1)) {
-        if (t2 !== 'ipco') continue;
-        for (const [t3, s3, e3] of boxes(b, s2, e2)) {
-          if (t3 !== 'ispe' || s3 + 12 > e3) continue;
-          const width = u32be(b, s3 + 4);
-          const height = u32be(b, s3 + 8);
-          if (!best || width * height > best.width * best.height) best = { width, height };
-        }
-      }
-    }
-  }
-  return best;
-}
-
-/**
- * The picture size a PNG, JPEG, GIF, WebP, BMP, TIFF, HEIC or AVIF header
- * claims, without decoding it. Null when the format isn't one of those or the
- * header is cut off.
+ * The picture size a PNG, JPEG, GIF, WebP or BMP header claims, without
+ * decoding it. Null when the format isn't one of those or the header is cut off.
  */
 export function imageHeaderSize(b: Uint8Array): PixelSize | null {
-  if (b.length >= 8 && ((ascii(b, 0, 'II') && b[2] === 42 && b[3] === 0) || (ascii(b, 0, 'MM') && b[2] === 0 && b[3] === 42))) {
-    return tiffSize(b);
-  }
-  if (b.length >= 12 && ascii(b, 4, 'ftyp')) return heifSize(b);
   if (b.length >= 24 && b[0] === 0x89 && ascii(b, 1, 'PNG') && ascii(b, 12, 'IHDR')) {
     return { width: u32be(b, 16), height: u32be(b, 20) };
   }
