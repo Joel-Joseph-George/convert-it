@@ -466,6 +466,60 @@ test('Scan to PDF: several photos, turned and reordered', async ({ page }) => {
   await expect(page.getByText('1. a.png')).toBeVisible();
 });
 
+test('Scan to PDF: phones get a Scan button in the top bar; pages save as JPG pictures', async ({ page }, info) => {
+  await page.goto('/');
+  const scan = page.getByRole('banner').getByRole('link', { name: 'Scan a document' });
+  if (!isPhone(info.project.name)) {
+    // Desktops keep the clean top bar; the scanner is under PDF tools and search.
+    await expect(scan).toHaveCount(0);
+    await page.goto('/tools/scan-to-pdf');
+  } else {
+    await expect(scan).toBeVisible();
+    await expect(scan).toContainText('Scan');
+    await scan.click();
+    await expect(page).toHaveURL(/\/tools\/scan-to-pdf$/);
+    await expect(scan).toHaveClass(/bg-muted/);
+  }
+  const pages = await page.evaluate(async () => {
+    const make = async (color: string) => {
+      const c = document.createElement('canvas');
+      c.width = 600;
+      c.height = 800;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('no canvas');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 600, 800);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+      const bytes = new Uint8Array(await (blob as Blob).arrayBuffer());
+      let s = '';
+      for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s);
+    };
+    return [await make('#ffffff'), await make('#dddddd')];
+  });
+  await page.getByLabel('Choose photos of pages').setInputFiles([
+    { name: 'one.png', mimeType: 'image/png', buffer: Buffer.from(pages[0] as string, 'base64') },
+    { name: 'two.png', mimeType: 'image/png', buffer: Buffer.from(pages[1] as string, 'base64') },
+  ]);
+  await expect(page.getByRole('img', { name: 'Page 2' })).toBeVisible();
+  await expectNoSeriousA11yIssues(page);
+  const zip = await downloaded(page, () => page.getByRole('button', { name: 'Save as JPG pictures (ZIP)' }).click());
+  expect(zip.name).toMatch(/^scan_\d{4}-\d{2}-\d{2}\.zip$/);
+  const files = unzipSync(new Uint8Array(zip.bytes));
+  const names = Object.keys(files).sort();
+  expect(names).toHaveLength(2);
+  expect(names[0]).toMatch(/_01\.jpg$/);
+  expect(names[1]).toMatch(/_02\.jpg$/);
+  for (const n of names) expect([...(files[n] ?? new Uint8Array()).subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  await expect(page.getByText(/2 pictures/)).toBeVisible();
+
+  // One page left: a single JPG, no ZIP.
+  await page.getByRole('button', { name: 'Remove page 2' }).click();
+  const single = await downloaded(page, () => page.getByRole('button', { name: 'Save as JPG picture', exact: true }).click());
+  expect(single.name).toMatch(/^scan_\d{4}-\d{2}-\d{2}\.jpg$/);
+  expect([...single.bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+});
+
 test('Scan to PDF: captures pages from a webcam', async ({ page }, info) => {
   test.skip(isPhone(info.project.name), 'phones use their own camera app');
   // A fake camera: a canvas stream showing a white page on a dark desk.

@@ -799,6 +799,14 @@ Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Pla
 
 Verification: Vitest covers the GIF decoder, GIF window, resolution cap, MPG fallback, docx reader, format pairs and registry (795 tests in 60 files pass). 18 new Playwright tests in `e2e/gap-sweep.spec.ts` run on desktop Chrome and an emulated Pixel 7 (36 runs). They check the real downloaded files: WMV/FLV/3GP/MPG to MP4, WMV to MP3, HEIC compress, 480p on 720p WebM and WMV, GIF trim, a GIF in Frame Extractor, Word to TXT/HTML/Markdown, the Voice Recorder with a fake microphone, Crop PDF → Compress, and `/convert/png-to-webp`.
 
+## Scan on Phones
+
+**Top bar:** on touch-only devices (phones and tablets without a mouse, through `useFinePointer` in `lib/device.ts`), the top bar has a **Scan** button that opens Scan to PDF, so people see they can scan documents, receipts and notes. Under 360 px, Scan and All tools show only their icons, with their names kept for screen readers. Desktops keep the bar as it was. The home page is unchanged.
+
+**Save as pictures:** Scan to PDF also saves the straightened, filtered pages as JPG pictures: one page as `scan_<date>.jpg`, several as a ZIP of `scan_<date>_01.jpg`, `_02.jpg`… (`scanImageNames` in `engines/pdf/scan.ts`).
+
+Verification: a unit test for the picture names, and a Playwright test on desktop Chrome and Pixel 7. It checks that the Scan button shows on the phone only and opens the scanner, and that two pages save as a ZIP of two JPEGs and one page as a single JPEG. pdf-p3-tools, screens (10 sizes), accessibility, keyboard and open-with pass on both projects.
+
 ## README Refresh, Demo Clips, Posters and Promo Videos (#117)
 
 **README:** the top now shows what ConvertIt does before any table: a link to the site, a hero clip (two PDFs dropped on the home page, merged, reordered and saved) and an "At a glance" grid with a clip for each of the 8 categories, the command palette and the phone layout. The full tool list is still there, collapsed per category. A new section explains how the clips are made.

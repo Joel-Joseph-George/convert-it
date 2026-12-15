@@ -688,10 +688,10 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'scan-to-pdf',
     name: 'Scan to PDF',
-    description: 'Photograph paper pages with your camera, straighten each one by its corners, and save them as one clean PDF.',
+    description: 'Scan documents, receipts and notes with your phone camera: straighten each page by its corners and save one clean PDF or JPG pictures.',
     category: 'pdf',
     alsoIn: ['image'],
-    keywords: ['scan', 'scanner', 'camera', 'photo', 'document', 'receipt', 'straighten', 'perspective', 'crop', 'paper', 'phone', 'pdf'],
+    keywords: ['scan', 'scanner', 'camera', 'photo', 'document', 'receipt', 'straighten', 'perspective', 'crop', 'paper', 'phone', 'pdf', 'scan to jpg', 'scan image', 'cam scanner', 'notes', 'whiteboard'],
     inputs: {
       extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
       mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'],

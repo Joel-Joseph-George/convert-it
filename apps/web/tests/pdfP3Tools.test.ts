@@ -30,6 +30,7 @@ import {
   scanPageSize,
   warpQuad,
   type Quad,
+  scanImageNames,
 } from '@/features/engines/pdf/scan';
 import { buildPptx, bytesToBase64, fitOnSlide, slideInches } from '@/features/engines/pdf/toPptx';
 import { findMatches, indexPageText, matchBoxes, matchSnippet, normaliseQuery } from '@/features/engines/pdf/search';
@@ -481,5 +482,15 @@ describe('PDF to Images and the registry', () => {
     for (const id of ['pdf-viewer', 'annotate-pdf', 'pdf-to-powerpoint', 'repair-pdf', 'scan-to-pdf']) {
       expect(getToolById(id), id).toBeDefined();
     }
+  });
+});
+
+describe('Scan to PDF: pages saved as pictures', () => {
+  it('names one page plainly and numbers several so they sort', () => {
+    expect(scanImageNames('scan_2026-12-15', 1)).toEqual(['scan_2026-12-15.jpg']);
+    expect(scanImageNames('scan_2026-12-15', 3)).toEqual(['scan_2026-12-15_01.jpg', 'scan_2026-12-15_02.jpg', 'scan_2026-12-15_03.jpg']);
+    const many = scanImageNames('s', 120);
+    expect(many[0]).toBe('s_001.jpg');
+    expect(many[119]).toBe('s_120.jpg');
   });
 });

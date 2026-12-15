@@ -174,7 +174,7 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | PDF to Images | Up to 20 PDFs | PNG, JPG or WebP at 72/150/300 DPI, all pages or a range (ZIP for several pages) | Browser (pdfjs-dist) |
 | PDF Viewer | PDF | Read with thumbnails, zoom and text search, then open the PDF in another PDF tool | Browser (pdf.js) |
 | Annotate PDF | PDF | Highlights, freehand drawing and comments saved as real PDF annotations (editable in Acrobat or Preview) | Browser (pdf.js + pdf-lib) |
-| Scan to PDF | Photos of pages, or the camera | One PDF: each photo straightened by its 4 corners, in colour, greyscale or black and white, on A4, Letter or the photo's size | Browser (pdf-lib) |
+| Scan to PDF | Photos of pages, or the camera (a Scan button in the top bar on phones and tablets) | One PDF, or JPG pictures (a ZIP for several pages): each photo straightened by its 4 corners, in colour, greyscale or black and white; the PDF on A4, Letter or the photo's size | Browser (pdf-lib) |
 | PDF to PowerPoint | PDF | PPTX with one page picture per slide, a range of pages, page-sized or 16:9/4:3 slides | Browser (pdf.js + pptxgenjs) |
 | Repair PDF | Damaged PDF | PDF rebuilt by qpdf, or by pdf-lib from the pages it can still read | Browser (qpdf WASM + pdf-lib) |
 | PDF to Text | PDF with selectable text | TXT | Browser (pdfjs-dist) |
