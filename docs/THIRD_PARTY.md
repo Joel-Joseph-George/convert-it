@@ -34,6 +34,7 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `pdfjs-dist` | `^6.5.438` | Apache-2.0 | PDF rendering to images and raw text extraction |
 | `@huggingface/transformers` | `^4.3.2` | Apache-2.0 | Local tokenizer and embedding pipeline |
 | Xenova/all-MiniLM-L6-v2 | `751bff3` | Apache-2.0 | Self-hosted quantized ONNX weights for document retrieval. [Model card](https://huggingface.co/Xenova/all-MiniLM-L6-v2) |
+| Xenova/whisper-tiny | `5332fcc` | Apache-2.0 | Self-hosted quantized ONNX speech-recognition model (about 41 MB) for Transcribe Audio & Video, run with `@huggingface/transformers`. [Model card](https://huggingface.co/Xenova/whisper-tiny) |
 | `xlsx` (SheetJS CDN build) | `0.20.3` | Apache-2.0 | Tabular data conversions (Excel, CSV, JSON) |
 | `fflate` | `^0.8.3` | MIT | ZIP reading and writing (Download all, Create/Extract ZIP, EPUB files) |
 | `yaml` | `^2.9.1` | ISC | YAML ⇄ JSON tool |
