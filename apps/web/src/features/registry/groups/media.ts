@@ -186,11 +186,15 @@ export const TOOLS: ToolDefinition[] = [
   {
     id: 'video-frames',
     name: 'Frame Extractor',
-    description: 'Save a frame from a video as an image, one every few seconds as a ZIP, or a contact sheet of thumbnails.',
+    description: 'Save a frame from a video or GIF as an image, one every few seconds as a ZIP, or a contact sheet of thumbnails.',
     category: 'media',
     alsoIn: ['image'],
-    keywords: ['frame', 'screenshot', 'still', 'thumbnail', 'contact sheet', 'grid', 'extract frames', 'video to images', 'png', 'jpg', 'snapshot', 'storyboard'],
-    inputs: VIDEO_INPUT,
+    keywords: ['frame', 'screenshot', 'still', 'thumbnail', 'contact sheet', 'grid', 'extract frames', 'video to images', 'png', 'jpg', 'snapshot', 'storyboard', 'gif frames', 'split gif'],
+    inputs: {
+      ...VIDEO_INPUT,
+      extensions: [...VIDEO_INPUT.extensions, 'gif'],
+      mimeTypes: [...VIDEO_INPUT.mimeTypes, 'image/gif'],
+    },
     outputs: [
       { value: 'png', label: 'PNG' },
       { value: 'jpg', label: 'JPG' },
@@ -215,6 +219,30 @@ export const TOOLS: ToolDefinition[] = [
     options: [],
     engine: { kind: 'browser', id: 'screen-recorder' },
     limits: { maxFileSizeMB: 2000, maxFiles: 1 },
+    customPage: true,
+  },
+  {
+    id: 'voice-recorder',
+    name: 'Voice Recorder',
+    description: 'Record your voice with the microphone, on a phone or a computer. Pause, trim and save as MP3, M4A, WAV or OGG.',
+    category: 'media',
+    keywords: ['voice recorder', 'record audio', 'microphone', 'mic', 'dictaphone', 'voice memo', 'voice note', 'record voice', 'mp3', 'podcast'],
+    // A recording made earlier can be opened here to trim and convert it.
+    inputs: {
+      extensions: ['webm', 'ogg', 'opus', 'm4a', 'mp3', 'wav'],
+      mimeTypes: ['audio/webm', 'audio/ogg', 'audio/opus', 'audio/mp4', 'audio/mpeg', 'audio/wav'],
+      multiple: false,
+      maxFiles: 1,
+    },
+    outputs: [
+      { value: 'mp3', label: 'MP3' },
+      { value: 'm4a', label: 'M4A' },
+      { value: 'wav', label: 'WAV' },
+      { value: 'ogg', label: 'OGG' },
+    ],
+    options: [],
+    engine: { kind: 'browser', id: 'voice-recorder' },
+    limits: { maxFileSizeMB: 500, maxFiles: 1 },
     customPage: true,
   },
   {
@@ -298,4 +326,4 @@ export const TOOLS: ToolDefinition[] = [
 ];
 
 /** Browser engine ids these tools use (engines/groups/media.ts loads them). */
-export const ENGINE_IDS: string[] = ['media-trim', 'media-compress', 'media-edit', 'media-merge', 'media-merge-video', 'media-subtitles', 'media-frames', 'screen-recorder', 'whisper-transcribe'];
+export const ENGINE_IDS: string[] = ['media-trim', 'media-compress', 'media-edit', 'media-merge', 'media-merge-video', 'media-subtitles', 'media-frames', 'screen-recorder', 'voice-recorder', 'whisper-transcribe'];

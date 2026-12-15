@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { AtSign, BookOpen, Captions, BookPlus, Braces, Diff, Eraser, FileCode, FileDiff, FileJson, Layers, NotebookPen, Sheet, TableProperties, TextSearch, UserX } from 'lucide-react';
+import { AtSign, BookOpen, Captions, BookPlus, Braces, Diff, Eraser, FileCode, FileDiff, FileType, FileJson, Layers, NotebookPen, Sheet, TableProperties, TextSearch, UserX } from 'lucide-react';
 
 /** Icons for this group's tools, keyed by registry id. */
 export const ICONS: Record<string, LucideIcon> = {
@@ -11,6 +11,7 @@ export const ICONS: Record<string, LucideIcon> = {
   'epub-converter': BookOpen,
   'markdown-to-epub': BookPlus,
   'xml-json': FileCode,
+  'word-to-text': FileType,
   'csv-cleaner': TableProperties,
   'merge-split-sheets': Layers,
   'json-diff': FileDiff,

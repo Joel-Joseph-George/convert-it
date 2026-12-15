@@ -9,6 +9,8 @@ import { parsePageRange } from '@/features/engines/pdf/common';
 import { clampFraction, contentBounds, cropPages, padRect, unionRects } from '@/features/engines/pdf/crop';
 import { CropStage } from '@/tools/image-editor/CropStage';
 import { downloadBlob } from '@/tools/image-editor/render';
+import { ContinueWith } from '@/tools/pdf-pages/ContinueWith';
+import { pdfFile } from '@/tools/pdf-pages/openPdfIn';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { useFinePointer } from '@/lib/device';
@@ -48,6 +50,7 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
   const [range, setRange] = React.useState('');
   const [busy, setBusy] = React.useState<null | 'detect' | 'save'>(null);
   const [saved, setSaved] = React.useState<string | null>(null);
+  const [output, setOutput] = React.useState<File | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
 
   React.useEffect(() => {
@@ -129,6 +132,7 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
       );
       const name = `${baseName(doc.file.name)}_cropped.pdf`;
       downloadBlob(pdfBlob(bytes), name);
+      setOutput(pdfFile(pdfBlob(bytes), name));
       setSaved(name);
     } catch (err) {
       setError(err instanceof EngineError ? err.message : 'Could not crop this PDF.');
@@ -319,6 +323,7 @@ export default function CropPdfPage({ tool }: { tool: ToolDefinition }): React.R
                 Save cropped PDF
               </Button>
               {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
+              {saved && output && <ContinueWith file={output} from="crop-pdf" />}
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 Cropping hides what is outside the area; it stays in the file. To remove content for good, use Redact
                 PDF.

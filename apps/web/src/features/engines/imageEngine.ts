@@ -190,6 +190,17 @@ async function encodeOwn(
   return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mime });
 }
 
+/**
+ * The format "Keep original format" saves in. Browsers can't write HEIC or
+ * TIFF, so HEIC photos become JPG and TIFF images PNG (both keep the look).
+ */
+export function sameFormat(name: string): string {
+  const ext = name.includes('.') ? (name.split('.').pop() ?? '').toLowerCase() : '';
+  if (ext === 'heic' || ext === 'heif') return 'jpg';
+  if (ext === 'tif' || ext === 'tiff' || ext === '') return 'png';
+  return ext;
+}
+
 /** Refuse an output too large to make, freeing the decoded picture first. */
 function checkSize(width: number, height: number, decoded: Decoded): void {
   try {
@@ -240,10 +251,7 @@ export const imageEngine: BrowserEngine = {
       if (!file) continue;
 
       const baseName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
-      const effectiveFormat =
-        targetFormat === 'same'
-          ? file.name.split('.').pop()?.toLowerCase() || 'png'
-          : targetFormat;
+      const effectiveFormat = targetFormat === 'same' ? sameFormat(file.name) : targetFormat;
       const targetMime = getMimeFromFormat(effectiveFormat);
 
       try {
@@ -339,8 +347,8 @@ export const imageEngine: BrowserEngine = {
         }
 
         // Compressing must never make a file bigger: hand back the original instead.
-        const sameFormat = getMimeFromFormat(file.name.split('.').pop() || '') === targetMime;
-        if (compressionLevel && sameFormat && blob.size >= file.size) {
+        const sameType = getMimeFromFormat(file.name.split('.').pop() || '') === targetMime;
+        if (compressionLevel && sameType && blob.size >= file.size) {
           blob = file;
         }
 

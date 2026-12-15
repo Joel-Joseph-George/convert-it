@@ -20,7 +20,27 @@ export function frameTimes(start: number, duration: number, fps: number): number
  * WebCodecs, gifenc picks a 256-colour palette for each second and writes the GIF.
  * Returns null when the browser can't decode the video, for ffmpeg.wasm to try.
  */
-export async function videoToGif(file: File, fps: number, maxWidth: number, ctx: ConvertContext): Promise<Blob | null> {
+/**
+ * The part of a clip to turn into a GIF: from `from` seconds, for `length`
+ * seconds (0 or less for the rest). Refuses a start past the end.
+ */
+export function gifWindow(first: number, total: number, from: number, length: number, name: string): { start: number; duration: number } {
+  const skip = Math.max(0, from || 0);
+  if (skip >= total) {
+    throw new EngineError('INVALID_OPTIONS', `"${name}" is only ${Math.floor(total * 10) / 10} seconds long, so it can't start at ${skip} seconds.`);
+  }
+  const rest = total - skip;
+  return { start: first + skip, duration: length > 0 ? Math.min(length, rest) : rest };
+}
+
+export async function videoToGif(
+  file: File,
+  fps: number,
+  maxWidth: number,
+  ctx: ConvertContext,
+  from = 0,
+  length = 0,
+): Promise<Blob | null> {
   const mb = await import('mediabunny');
   const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS });
   try {
@@ -30,8 +50,8 @@ export async function videoToGif(file: File, fps: number, maxWidth: number, ctx:
     if (!(await track.canDecode())) return null;
 
     const { width, height } = gifSize(await track.getDisplayWidth(), await track.getDisplayHeight(), maxWidth);
-    const start = await input.getFirstTimestamp([track]);
-    const duration = (await input.computeDuration([track])) - start;
+    const first = await input.getFirstTimestamp([track]);
+    const { start, duration } = gifWindow(first, (await input.computeDuration([track])) - first, from, length, file.name);
     const times = frameTimes(start, duration, fps);
     const sink = new mb.CanvasSink(track, { width, height, fit: 'fill', poolSize: 2 });
     const gif = GIFEncoder();

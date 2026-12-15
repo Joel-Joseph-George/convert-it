@@ -7,6 +7,8 @@ import { EngineError } from '@/features/engines/types';
 import type { FractionRect } from '@/features/engines/pdfGeometry';
 import { buildRedactedPdf, burnBoxes } from '@/features/engines/pdf/redact';
 import { downloadBlob, formatBytes } from '@/tools/image-editor/render';
+import { ContinueWith } from '@/tools/pdf-pages/ContinueWith';
+import { pdfFile } from '@/tools/pdf-pages/openPdfIn';
 import { baseName } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { useFinePointer } from '@/lib/device';
@@ -40,6 +42,7 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
   const [busy, setBusy] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
   const [saved, setSaved] = React.useState<string | null>(null);
+  const [output, setOutput] = React.useState<File | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
   const nextId = React.useRef(1);
   const areaRefs = React.useRef(new Map<number, HTMLDivElement>());
@@ -153,6 +156,7 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
       const name = `${baseName(doc.file.name)}_redacted.pdf`;
       const blob = pdfBlob(bytes);
       downloadBlob(blob, name);
+      setOutput(pdfFile(blob, name));
       setSaved(
         `${name} · ${formatBytes(blob.size)} · ${redactedPages} ${redactedPages === 1 ? 'page' : 'pages'} redacted`,
       );
@@ -313,6 +317,7 @@ export default function RedactPdfPage({ tool }: { tool: ToolDefinition }): React
                 {busy ? `Redacting… ${progress}%` : 'Save redacted PDF'}
               </Button>
               {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
+              {saved && output && <ContinueWith file={output} from="redact-pdf" />}
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 The saved PDF is a new file: the original’s metadata, bookmarks, attachments and form are not copied.
               </p>

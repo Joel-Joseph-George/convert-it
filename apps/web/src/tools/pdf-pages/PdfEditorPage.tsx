@@ -38,6 +38,8 @@ import {
   splitPages,
 } from "./pdfPages";
 import { takePdfEditorHandoff } from "./handoff";
+import { ContinueWith } from "./ContinueWith";
+import { pdfFile } from "./openPdfIn";
 import { EngineError } from "@/features/engines/types";
 import { checkInputSize } from "@/features/engines/image/limits";
 import {
@@ -139,6 +141,8 @@ export default function PdfEditorPage(): React.ReactElement {
   const [imageFit, setImageFit] = React.useState<ImageFit>("a4");
   const [loading, setLoading] = React.useState(0);
   const [saving, setSaving] = React.useState<null | "all" | "selected" | "split">(null);
+  // The PDF last saved, for "Continue with"; any edit makes it out of date.
+  const [output, setOutput] = React.useState<File | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [dragFrom, setDragFrom] = React.useState<number | null>(null);
   const [dragOver, setDragOver] = React.useState<number | null>(null);
@@ -361,6 +365,8 @@ export default function PdfEditorPage(): React.ReactElement {
     setAnnouncement(`Kept the ${kept.length} ${parity} ${kept.length === 1 ? "page" : "pages"}.`);
   };
 
+  React.useEffect(() => setOutput(null), [pages, sources, imageFit]);
+
   const outputBase = (): string => {
     const first = sources[0];
     const name = first ? baseName(first.file.name) : "document";
@@ -380,10 +386,9 @@ export default function PdfEditorPage(): React.ReactElement {
         downloadBlob(zip, `${outputBase()}_pages.zip`);
       } else {
         const out = await buildPdf(sources, chosen, imageFit);
-        downloadBlob(
-          new Blob([out.slice().buffer], { type: "application/pdf" }),
-          `${outputBase()}${mode === "selected" ? "_selected" : ""}.pdf`,
-        );
+        const name = `${outputBase()}${mode === "selected" ? "_selected" : ""}.pdf`;
+        downloadBlob(new Blob([out.slice().buffer], { type: "application/pdf" }), name);
+        setOutput(pdfFile(out.slice(), name));
       }
     } catch (err) {
       setError(err instanceof PdfPageError ? err.message : "Could not save the PDF.");
@@ -796,6 +801,11 @@ export default function PdfEditorPage(): React.ReactElement {
               </Button>
             </div>
           </section>
+          {output && (
+            <section aria-label="Next" className="rounded-card border border-border bg-card p-3 sm:p-4">
+              <ContinueWith file={output} from="pdf-editor" row />
+            </section>
+          )}
         </div>
       )}
     </div>

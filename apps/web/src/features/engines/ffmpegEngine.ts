@@ -184,6 +184,15 @@ function getAudioMime(format: string): string {
 /** Round the picture down to even width and height (H.264 and VP8 in 4:2:0 need it). */
 const EVEN_SIZE = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
 
+/**
+ * The scale filter for Video Converter: even sizes always, and with a
+ * resolution cap the shorter side shrinks to it (never enlarged).
+ */
+export function videoSizeFilter(cap: number | null): string {
+  if (!cap) return EVEN_SIZE;
+  return `scale='if(lte(iw,ih),min(iw,${cap}),-2)':'if(lte(iw,ih),-2,min(ih,${cap}))',${EVEN_SIZE}`;
+}
+
 function getVideoMime(format: string): string {
   switch (format.toLowerCase()) {
     case 'mp4':
@@ -296,6 +305,9 @@ export const ffmpegVideoEngine: BrowserEngine = {
       const crf = options.crf ? String(options.crf) : '23';
       const fps = options.fps ? String(options.fps) : '15';
       const scaleWidth = options.scaleWidth ? String(options.scaleWidth) : '480';
+      const size = videoSizeFilter(Number(options.resolution) || null);
+      const from = Math.max(0, Number(options.start) || 0);
+      const length = Math.max(0, Number(options.length) || 0);
 
       for (const file of files) {
         if (ctx.signal?.aborted) throw cancelledError();
@@ -309,17 +321,20 @@ export const ffmpegVideoEngine: BrowserEngine = {
           const fileData = await fetchFile(file);
           await ffmpeg.writeFile(inputName, fileData);
 
-          const args = ['-i', inputName];
+          const args: string[] = [];
+          if (targetFormat === 'gif' && from > 0) args.push('-ss', String(from));
+          args.push('-i', inputName);
+          if (targetFormat === 'gif' && length > 0) args.push('-t', String(length));
 
           if (targetFormat === 'gif') {
             // Never enlarge: cap at the source width. Height -2 keeps it even.
             args.push('-vf', `fps=${fps},scale='min(iw,${scaleWidth})':-2:flags=lanczos`);
           } else if (targetFormat === 'mp4' || targetFormat === 'mov' || targetFormat === 'mkv') {
             // yuv420p and even sizes so every player can show it (a GIF is RGB and can be odd-sized).
-            args.push('-vf', EVEN_SIZE, '-c:v', 'libx264', '-crf', crf, '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac');
+            args.push('-vf', size, '-c:v', 'libx264', '-crf', crf, '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac');
             if (targetFormat !== 'mkv') args.push('-movflags', '+faststart');
           } else if (targetFormat === 'webm') {
-            args.push('-vf', EVEN_SIZE, '-c:v', 'libvpx', '-crf', crf, '-b:v', '1M', '-pix_fmt', 'yuv420p', '-c:a', 'libvorbis');
+            args.push('-vf', size, '-c:v', 'libvpx', '-crf', crf, '-b:v', '1M', '-pix_fmt', 'yuv420p', '-c:a', 'libvorbis');
           }
 
           args.push(outputName);
