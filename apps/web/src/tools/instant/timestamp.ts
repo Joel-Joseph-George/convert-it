@@ -59,6 +59,31 @@ export function parseTime(text: string, unit: TimeUnit = 'auto'): ParsedTime {
   return { ms, readAs: hasZone ? 'Date with a time zone' : dateOnly ? 'Date (midnight UTC)' : 'Date in your local time zone' };
 }
 
+/**
+ * Browsers (Chrome's ICU data) still report some zones by their old names, e.g. "Asia/Calcutta", and a UTC
+ * device may say "Etc/UTC". The current names keep the table familiar and stop UTC from showing twice.
+ */
+const ZONE_ALIASES: Record<string, string> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Etc/UTC': 'UTC',
+  'Etc/GMT': 'UTC',
+  'Etc/Universal': 'UTC',
+  'Etc/Zulu': 'UTC',
+  GMT: 'UTC',
+  UCT: 'UTC',
+};
+
+/** The device's own time zone, under its current name. */
+export function localZone(): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  return ZONE_ALIASES[zone] ?? zone;
+}
+
 export function isValidZone(zone: string): boolean {
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone });
@@ -100,7 +125,7 @@ export const timestamp: InstantTool = {
       }
     }
     const { ms } = parsed;
-    const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const local = localZone();
     const extra = String(options.zone ?? '').trim();
     out.push({ kind: 'message', tone: 'info', text: `Read as: ${parsed.readAs}.` });
     out.push({

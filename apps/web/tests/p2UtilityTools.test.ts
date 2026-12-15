@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { InstantOutput } from '@/tools/instant/types';
 import {
   DecryptError,
@@ -28,7 +28,7 @@ import { checkFile, detectType, extensionOf, verdictFor } from '@/lib/fileSignat
 import { fileType } from '@/tools/instant/fileType';
 import { decodeText, encodeText, queryOf, urlTool } from '@/tools/instant/urlTool';
 import { base64UrlDecode, decodeJwt, jwtDecoder, relative } from '@/tools/instant/jwtDecoder';
-import { formatInZone, guessUnit, isValidZone, parseTime, timestamp } from '@/tools/instant/timestamp';
+import { formatInZone, guessUnit, isValidZone, localZone, parseTime, timestamp } from '@/tools/instant/timestamp';
 import { classify, parseWifi } from '@/tools/qr-scanner/scan';
 import { fileStem, standaloneHtml, titleOf } from '@/tools/markdown-editor/document';
 import { markdownToSafeHtml } from '@/features/engines/pdf/markdownPdf';
@@ -383,7 +383,51 @@ describe('Timestamp converter', () => {
     expect(isValidZone('Mars/Base')).toBe(false);
   });
 
+  /** Pretend the device is in `zone`: the tool reads it from Intl, and CI runners are UTC while laptops often aren't. */
+  function inZone(zone: string): () => void {
+    const original = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const spy = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...original.call(this), timeZone: zone };
+    });
+    return () => spy.mockRestore();
+  }
+
+  it('lists the device zone first, then UTC and the others', () => {
+    const restore = inZone('Asia/Kolkata');
+    try {
+      const rows = ofKind(timestamp.run({ text: '1700000000' }, {}) as InstantOutput[], 'table')[0]?.rows ?? [];
+      expect(rows[0]).toEqual(['Asia/Kolkata (yours)', '2023-11-15 03:43:20 GMT+5:30']);
+      expect(rows.find((r) => r[0] === 'UTC')?.[1]).toBe('2023-11-14 22:13:20 GMT+0');
+    } finally {
+      restore();
+    }
+  });
+
+  it('uses current zone names for old aliases (Chrome reports Asia/Calcutta) and Etc/UTC', () => {
+    for (const [reported, shown] of [['Asia/Calcutta', 'Asia/Kolkata'], ['Etc/UTC', 'UTC'], ['Europe/Kiev', 'Europe/Kyiv']]) {
+      const restore = inZone(reported as string);
+      try {
+        expect(localZone()).toBe(shown);
+      } finally {
+        restore();
+      }
+    }
+  });
+
+  it('gives a device in UTC one "UTC (yours)" row, not a second plain UTC row', () => {
+    const restore = inZone('UTC');
+    try {
+      const rows = ofKind(timestamp.run({ text: '1700000000' }, {}) as InstantOutput[], 'table')[0]?.rows ?? [];
+      expect(rows[0]).toEqual(['UTC (yours)', '2023-11-14 22:13:20 GMT+0']);
+      expect(rows.filter((r) => /^UTC/.test(r[0] ?? ''))).toHaveLength(1);
+    } finally {
+      restore();
+    }
+  });
+
   it('runs as an instant tool, with the current time when empty', () => {
+    const restore = inZone('Asia/Kolkata');
+    onTestFinished(restore);
     const out = timestamp.run({ text: '1700000000' }, { unit: 'auto', zone: 'Europe/Paris' }) as InstantOutput[];
     const stats = ofKind(out, 'stats')[0]?.items ?? [];
     expect(stats.find((s) => s.label === 'ISO 8601 (UTC)')?.value).toBe('2023-11-14T22:13:20.000Z');

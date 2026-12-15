@@ -390,21 +390,46 @@ test('JWT decoder: header, payload and expiry, with the not-verified warning', a
   await expectNoSeriousA11yIssues(page);
 });
 
-test('Timestamp converter: seconds, milliseconds and time zones', async ({ page }) => {
-  await page.goto('/tools/timestamp-converter');
-  await expect(page.getByText(/Read as: Now/)).toBeVisible();
-  const box = page.getByLabel('Text', { exact: true });
-  await box.fill('1700000000');
-  await expect(page.getByText('2023-11-14T22:13:20.000Z')).toBeVisible();
-  await page.getByLabel('Also show time zone (e.g. America/Chicago)').fill('America/Chicago');
-  const table = region(page, 'In other time zones');
-  await expect(table.locator('tr', { hasText: 'America/Chicago' }).locator('td').nth(1)).toHaveText('2023-11-14 16:13:20 GMT-6');
-  await expect(table.locator('tr', { hasText: 'Asia/Tokyo' }).locator('td').nth(1)).toHaveText('2023-11-15 07:13:20 GMT+9');
-  await box.fill('1700000000123');
-  await expect(page.getByText('Read as: Unix milliseconds (by its size).')).toBeVisible();
-  const csv = await download(page, () => page.getByRole('button', { name: 'Download In other time zones' }).click());
-  expect(csv.bytes.toString()).toContain('UTC,2023-11-14 22:13:20 GMT+0');
-  await expectNoSeriousA11yIssues(page);
+test.describe('Timestamp converter', () => {
+  // The table starts with the device's own zone, so pin it: CI runners are UTC, laptops often aren't.
+  test.describe('in Asia/Kolkata', () => {
+    test.use({ timezoneId: 'Asia/Kolkata' });
+
+    test('seconds, milliseconds and time zones', async ({ page }) => {
+      await page.goto('/tools/timestamp-converter');
+      await expect(page.getByText(/Read as: Now/)).toBeVisible();
+      const box = page.getByLabel('Text', { exact: true });
+      await box.fill('1700000000');
+      await expect(page.getByText('2023-11-14T22:13:20.000Z')).toBeVisible();
+      await page.getByLabel('Also show time zone (e.g. America/Chicago)').fill('America/Chicago');
+      const table = region(page, 'In other time zones');
+      await expect(table.locator('tr', { hasText: 'Asia/Kolkata (yours)' }).locator('td').nth(1)).toHaveText('2023-11-15 03:43:20 GMT+5:30');
+      await expect(table.locator('tr', { hasText: 'America/Chicago' }).locator('td').nth(1)).toHaveText('2023-11-14 16:13:20 GMT-6');
+      await expect(table.locator('tr', { hasText: 'Asia/Tokyo' }).locator('td').nth(1)).toHaveText('2023-11-15 07:13:20 GMT+9');
+      await box.fill('1700000000123');
+      await expect(page.getByText('Read as: Unix milliseconds (by its size).')).toBeVisible();
+      const csv = await download(page, () => page.getByRole('button', { name: 'Download In other time zones' }).click());
+      expect(csv.bytes.toString()).toContain('Asia/Kolkata (yours),2023-11-15 03:43:20 GMT+5:30');
+      expect(csv.bytes.toString()).toContain('UTC,2023-11-14 22:13:20 GMT+0');
+      await expectNoSeriousA11yIssues(page);
+    });
+  });
+
+  // A device set to UTC gets one "UTC (yours)" row, not a second plain UTC row.
+  test.describe('in UTC', () => {
+    test.use({ timezoneId: 'UTC' });
+
+    test('the UTC row is marked as yours and not repeated', async ({ page }) => {
+      await page.goto('/tools/timestamp-converter');
+      await page.getByLabel('Text', { exact: true }).fill('1700000000');
+      const table = region(page, 'In other time zones');
+      await expect(table.locator('tr', { hasText: 'UTC (yours)' }).locator('td').nth(1)).toHaveText('2023-11-14 22:13:20 GMT+0');
+      await expect(table.locator('td', { hasText: /^UTC/ })).toHaveCount(1);
+      const csv = await download(page, () => page.getByRole('button', { name: 'Download In other time zones' }).click());
+      expect(csv.bytes.toString()).toContain('UTC (yours),2023-11-14 22:13:20 GMT+0');
+      expect(csv.bytes.toString()).not.toMatch(/^UTC,/m);
+    });
+  });
 });
 
 // ---- Phones: every tool on a Pixel 7 (touch only, narrow screen) ----
