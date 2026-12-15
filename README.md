@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 123 of the 125 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** every tool runs entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript) except two: the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,7 +96,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (125 tools)"]
+        Registry["Tool registry"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,9 +145,9 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**. A unit test (`tests/readmeCatalogue.test.ts`) fails if a tool in the registry is missing here, so the list can't fall behind.
 
-### PDF (30)
+### PDF
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -182,7 +182,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Compare PDFs | Two PDFs | Changed pixels in red page by page, a word-level text comparison, and a PDF of the changed pages | Browser (pdf.js + pdf-lib) |
 | Change PDF Password | PDF | New or removed open password; print, copy and edit permissions (AES-256) | Browser (qpdf WASM) |
 
-### Images (28)
+### Images
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -215,7 +215,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Screenshot Beautifier | Screenshots | The screenshot on a gradient or solid background with padding, rounded corners, a shadow and an optional window frame | Browser (Canvas) |
 | Image Extender | Photos | The whole photo in a 9:16 Story, 4:5 post, square or custom ratio, the space filled with a blurred copy, mirrored edges, edge colours or one colour; live preview | Browser (Canvas) |
 
-### Video & Audio (19)
+### Video & Audio
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -239,7 +239,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Transcribe Audio & Video | Video or audio | Text with timings as TXT, SRT or VTT; optional translation to English | Browser (Whisper tiny, 41 MB model downloaded once) |
 | YouTube Downloader (`/tools/youtube`) | Canonical YouTube URL | MP4 (up to 1080p), MP3, M4A, Opus, WAV; subtitles, auto-captions and chapters as SRT, VTT or TXT | **Server** (yt-dlp + ffmpeg), best effort |
 
-### Documents (9)
+### Documents
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -253,7 +253,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Word to Text & HTML | DOCX | Plain text, clean HTML or Markdown, keeping headings, lists, links (web and email only) and tables | Browser (fflate + DOMParser) |
 | Markdown to EPUB | Markdown (.md, .txt) | EPUB 3 e-book, one chapter per top-level heading; title, author and language options | Browser (marked + fflate) |
 
-### Data (13)
+### Data
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -271,7 +271,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Merge or Split Spreadsheets | CSV, TSV, XLSX, XLS, ODS | One sheet (columns matched by header), one workbook, or each sheet as its own file in a ZIP | Browser (SheetJS, fflate) |
 | JSON Diff | Two JSON documents | Added, removed and changed keys with their paths, as a table, CSV or JSON report | Browser |
 
-### Text (11)
+### Text
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -287,7 +287,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Extract Emails, Links & Numbers | Typed or pasted text, or a text file | A de-duplicated list of emails, links or numbers; numbers also show their sum and average | Browser |
 | Markdown Editor | Typed Markdown, or a .md file | Live preview; save as .md, HTML or PDF | Browser (marked, pdf-lib) |
 
-### Files & Security (6)
+### Files & Security
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -298,7 +298,7 @@ The directory has **125 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Encrypt & Decrypt Files | Any file up to 250 MB and a password | An encrypted `.cvte` file (AES-256-GCM, PBKDF2-SHA-256 with 600,000 rounds), and back. A lost password can't be recovered | Browser (Web Crypto) |
 | File Type Detector | Any files | The real type from the first bytes (magic numbers) and whether the extension matches; the home page drop warns about mismatches too | Browser |
 
-### Utilities (9)
+### Utilities
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|

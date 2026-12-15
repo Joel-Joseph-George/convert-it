@@ -795,4 +795,6 @@ Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Pla
 
 **Format pages:** 58 pages such as `/convert/png-to-webp` and `/convert/docx-to-markdown` open the right tool with the output already chosen, each with its own title, description, static page and sitemap entry. They are listed under Popular conversions on All tools. The tool page body moved to `components/tool/ToolScreen.tsx`. Format chips now report `aria-pressed`.
 
+**README without counts:** the README no longer states how many tools there are (per category or in all), since that goes stale with every new tool. `tests/readmeCatalogue.test.ts` fails CI if a registry tool is missing from the catalogue, if the catalogue lists a tool that no longer exists, or if a tool count creeps back in.
+
 Verification: Vitest covers the GIF decoder, GIF window, resolution cap, MPG fallback, docx reader, format pairs and registry (795 tests in 60 files pass). 18 new Playwright tests in `e2e/gap-sweep.spec.ts` run on desktop Chrome and an emulated Pixel 7 (36 runs). They check the real downloaded files: WMV/FLV/3GP/MPG to MP4, WMV to MP3, HEIC compress, 480p on 720p WebM and WMV, GIF trim, a GIF in Frame Extractor, Word to TXT/HTML/Markdown, the Voice Recorder with a fake microphone, Crop PDF → Compress, and `/convert/png-to-webp`.
