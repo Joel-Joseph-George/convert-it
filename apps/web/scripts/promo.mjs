@@ -83,6 +83,12 @@ async function click(page, locator, { pause = 350 } = {}) {
   await locator.click();
 }
 
+/** Scroll smoothly so `locator` sits in view, as a viewer would. */
+async function reveal(page, locator) {
+  await locator.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  await page.waitForTimeout(900);
+}
+
 async function type(page, locator, text) {
   await click(page, locator);
   await locator.fill('');
@@ -152,8 +158,10 @@ const FLOWS = {
       await page.waitForTimeout(900);
       await click(page, page.getByRole('button', { name: 'MP4', exact: true }));
       await click(page, page.getByRole('button', { name: /^Convert/ }).first());
-      await page.getByRole('button', { name: /^Download/ }).first().waitFor({ timeout: 120_000 });
-      await page.waitForTimeout(1500);
+      const done = page.getByRole('button', { name: /^Download/ }).first();
+      await done.waitFor({ timeout: 120_000 });
+      await reveal(page, done);
+      await page.waitForTimeout(1200);
     },
   },
   documents: {
@@ -186,7 +194,9 @@ const FLOWS = {
         page.getByRole('textbox', { name: 'Text', exact: true }),
         'Hi team, call Priya on +44 7700 900123 or email priya.shah@example.com.\nCard 4111 1111 1111 1111 holds the deposit. Plan: https://example.com/plan',
       );
-      await page.waitForTimeout(2200);
+      await page.waitForTimeout(600);
+      await reveal(page, page.getByRole('complementary', { name: 'Results' }));
+      await page.waitForTimeout(2000);
     },
   },
   files: {
@@ -197,6 +207,8 @@ const FLOWS = {
       await page.locator('input[type=file]').first().setInputFiles(photos.map((name) => ({ name, mimeType: 'image/jpeg', buffer: Buffer.from(name) })));
       await page.waitForTimeout(1000);
       await type(page, page.getByRole('textbox', { name: /^New name/ }), 'lisbon-{n}');
+      await page.waitForTimeout(600);
+      await reveal(page, page.getByRole('region', { name: 'New names' }));
       await page.waitForTimeout(1800);
     },
   },
@@ -205,7 +217,9 @@ const FLOWS = {
     run: async (page) => {
       await page.waitForTimeout(700);
       await type(page, page.getByRole('textbox', { name: 'Text', exact: true }), 'CONVERT-IT-2026');
-      await page.waitForTimeout(2000);
+      await page.waitForTimeout(600);
+      await reveal(page, page.getByRole('complementary', { name: 'Results' }));
+      await page.waitForTimeout(1800);
     },
   },
   // The command palette: find any tool from the keyboard.
