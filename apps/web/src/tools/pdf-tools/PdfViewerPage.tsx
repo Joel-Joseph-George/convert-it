@@ -575,7 +575,7 @@ export default function PdfViewerPage({ tool }: { tool: ToolDefinition }): React
                 else void search(query);
               }}
             >
-              <label className="relative min-w-0 flex-1">
+              <label className="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
                 <span className="sr-only">Search the PDF</span>
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <input

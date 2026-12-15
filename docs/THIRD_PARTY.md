@@ -53,14 +53,15 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `svgo` | `4.1.0` | MIT | SVG Optimizer (its self-contained browser build, `svgo/browser`) |
 | `@jsquash/avif` | `2.1.1` | Apache-2.0 (package), BSD-2-Clause (libavif 1.0.1, libaom, dav1d; AOM patent licence) | AVIF output in the Image Converter, and AVIF input where the browser can't open it; runs in a Web Worker |
 | `wasm-feature-detect` | `1.10.1` | Apache-2.0 | Used by `@jsquash/avif` to pick its single- or multi-threaded build |
-| `utif2` | `4.1.0` | MIT | TIFF input in the Image Converter (Photopea's UTIF.js) |
+| `utif2` | `4.1.0` | MIT | TIFF input in the Image Converter, and multi-page TIFF in the PDF Editor (decoded in a Web Worker) (Photopea's UTIF.js) |
 | `pako` | `1.0.11` | MIT AND Zlib | Deflate for `utif2` (compressed TIFFs) |
 | `@ffmpeg/ffmpeg` | `^0.12.15` | MIT | WebAssembly FFmpeg runner, now only a fallback for what WebCodecs can't do |
 | `@ffmpeg/util` | `^0.12.2` | MIT | FFmpeg utilities for file fetching and memory management |
 | `@ffmpeg/core` | `^0.12.10` | GPL-2.0-or-later | Single-threaded FFmpeg WebAssembly core binary |
 | `tesseract.js` (+ `tesseract.js-core`) | `7.0.0` | Apache-2.0 | OCR PDF: text recognition in a Web Worker |
 | `@tesseract.js-data/eng` | `1.0.0` | MIT (package), Apache-2.0 (tessdata_best `eng.traineddata`) | English recognition data, self-hosted |
-| `@neslinesli93/qpdf-wasm` | `0.3.1` | ISC (package), Apache-2.0 (qpdf 12) | Protect / Unlock PDF (AES-256 encryption) |
+| `@neslinesli93/qpdf-wasm` | `0.3.1` | ISC (package), Apache-2.0 (qpdf 12) | Protect / Unlock PDF (AES-256 encryption), Repair PDF |
+| `pptxgenjs` | `4.0.1` | MIT (its `jszip` 3.10: MIT or GPL-3.0, used under MIT; `image-size` pinned to 2.x by an `overrides` entry for a security fix and not used by the browser build) | PDF to PowerPoint: writes the .pptx, loaded only on that tool |
 | `exifr` | `7.1.3` | MIT | Reads EXIF/GPS for the metadata preview |
 | `@fontsource/dancing-script` | `5.3.0` | OFL-1.1 | Handwriting font for typed signatures |
 | `@fontsource/carlito` | `5.3.0` | OFL-1.1 | Free font with Calibri's character widths, for Office to PDF |
