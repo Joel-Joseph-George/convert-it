@@ -11,7 +11,7 @@ interface QpdfInstance {
   };
 }
 
-async function runQpdf(
+export async function runQpdf(
   input: Uint8Array,
   args: string[],
 ): Promise<{ code: number; output?: Uint8Array }> {

@@ -38,6 +38,13 @@ import {
   splitPages,
 } from "./pdfPages";
 import { takePdfEditorHandoff } from "./handoff";
+import { EngineError } from "@/features/engines/types";
+import { checkInputSize } from "@/features/engines/image/limits";
+import {
+  HEIC_EXTENSIONS,
+  TIFF_EXTENSIONS,
+  toDrawableImages,
+} from "@/features/engines/pdf/imageInputs";
 import { ErrorBanner, ToolPageHeader } from "./ToolPageHeader";
 
 const MAX_FILE_MB = 100;
@@ -45,7 +52,9 @@ const MAX_FILES = 50;
 const THUMB_WIDTH = 160;
 const PDF_EXTENSIONS = ["pdf"];
 const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
-const ACCEPTED = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS];
+/** Pictures the browser can't draw: decoded to JPEG or PNG when added (a TIFF can hold several pages). */
+const DECODED_EXTENSIONS = [...HEIC_EXTENSIONS, ...TIFF_EXTENSIONS];
+const ACCEPTED = [...PDF_EXTENSIONS, ...IMAGE_EXTENSIONS, ...DECODED_EXTENSIONS];
 /** Colours that tell files apart on the page grid (same in light and dark themes). */
 const SOURCE_COLORS = [
   "bg-sky-500",
@@ -185,10 +194,31 @@ export default function PdfEditorPage(): React.ReactElement {
     setError(null);
     const problems: string[] = [];
     let room = MAX_FILES - sources.length;
+
+    const addImage = async (file: File): Promise<void> => {
+      // A small file can claim to be a huge picture; refuse those before decoding.
+      await checkInputSize(file);
+      const n = sourceCount.current++;
+      const thumb = await imageThumb(file).catch(() => {
+        throw new PdfPageError(`Could not read the image ${file.name}.`);
+      });
+      const source: Source = {
+        id: `s${nextId.current++}`,
+        file,
+        label: sourceLabel(n),
+        color: SOURCE_COLORS[n % SOURCE_COLORS.length] ?? "bg-sky-500",
+        kind: "image",
+        pageCount: 1,
+      };
+      setThumbs((prev) => ({ ...prev, [thumbKey(source.id, 0)]: thumb }));
+      setSources((prev) => [...prev, source]);
+      setPages((prev) => [...prev, ...pagesOf(source)]);
+    };
+
     for (const file of files) {
       const ext = extensionOf(file.name);
       if (!ACCEPTED.includes(ext)) {
-        problems.push(`${file.name} is not a PDF or a JPG, PNG or WebP image.`);
+        problems.push(`${file.name} is not a PDF or a JPG, PNG, WebP, HEIC or TIFF image.`);
         continue;
       }
       if (file.size > MAX_FILE_MB * 1024 * 1024) {
@@ -199,25 +229,23 @@ export default function PdfEditorPage(): React.ReactElement {
         problems.push(`You can add up to ${MAX_FILES} files.`);
         break;
       }
-      room--;
-      const n = sourceCount.current++;
-      const base = {
-        id: `s${nextId.current++}`,
-        file,
-        label: sourceLabel(n),
-        color: SOURCE_COLORS[n % SOURCE_COLORS.length] ?? "bg-sky-500",
-      };
       setLoading((v) => v + 1);
       try {
-        if (IMAGE_EXTENSIONS.includes(ext)) {
-          const thumb = await imageThumb(file).catch(() => {
-            throw new PdfPageError(`Could not read the image ${file.name}.`);
-          });
-          const source: Source = { ...base, kind: "image", pageCount: 1 };
-          setThumbs((prev) => ({ ...prev, [thumbKey(source.id, 0)]: thumb }));
-          setSources((prev) => [...prev, source]);
-          setPages((prev) => [...prev, ...pagesOf(source)]);
+        if (DECODED_EXTENSIONS.includes(ext)) {
+          const decoded = await toDrawableImages(file);
+          if (decoded.length > room) {
+            problems.push(`${file.name} has ${decoded.length} pages; only the first ${room} fit (up to ${MAX_FILES} files).`);
+          }
+          for (const image of decoded.slice(0, room)) {
+            room--;
+            await addImage(image);
+          }
+        } else if (IMAGE_EXTENSIONS.includes(ext)) {
+          room--;
+          await addImage(file);
         } else {
+          room--;
+          const n = sourceCount.current++;
           const task = await openPreview(await file.arrayBuffer());
           const pdf = await task.promise.catch((err: unknown) => {
             void task.destroy();
@@ -227,7 +255,14 @@ export default function PdfEditorPage(): React.ReactElement {
                 : `Could not read ${file.name}.`,
             );
           });
-          const source: Source = { ...base, kind: "pdf", pageCount: pdf.numPages };
+          const source: Source = {
+            id: `s${nextId.current++}`,
+            file,
+            label: sourceLabel(n),
+            color: SOURCE_COLORS[n % SOURCE_COLORS.length] ?? "bg-sky-500",
+            kind: "pdf",
+            pageCount: pdf.numPages,
+          };
           tasks.current.set(source.id, task);
           setSources((prev) => [...prev, source]);
           setPages((prev) => [...prev, ...pagesOf(source)]);
@@ -235,7 +270,9 @@ export default function PdfEditorPage(): React.ReactElement {
         }
       } catch (err) {
         problems.push(
-          err instanceof PdfPageError ? err.message : `Could not read ${file.name}.`,
+          err instanceof PdfPageError || err instanceof EngineError
+            ? err.message
+            : `Could not read ${file.name}.`,
         );
       } finally {
         setLoading((v) => v - 1);

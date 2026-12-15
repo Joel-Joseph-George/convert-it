@@ -13,4 +13,6 @@ export const LOADERS: Record<string, () => Promise<BrowserEngine>> = {
   'pdf-resize': async () => (await import('../pdf/engines')).pdfResizeEngine,
   'pdf-nup': async () => (await import('../pdf/engines')).pdfNupEngine,
   'pdf-permissions': async () => (await import('../pdf/engines')).pdfPermissionsEngine,
+  'pdf-repair': async () => (await import('../pdf/engines')).pdfRepairEngine,
+  'pdf-pptx': async () => (await import('../pdf/engines')).pdfPptxEngine,
 };
