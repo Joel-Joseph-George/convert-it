@@ -71,7 +71,7 @@ export function toText(cues: readonly Cue[], gap = 2): string {
   let lastEnd = -Infinity;
   for (const c of cleanCues(cues)) {
     if (!paragraphs.length || c.start - lastEnd >= gap) paragraphs.push([]);
-    paragraphs[paragraphs.length - 1]!.push(c.text);
+    paragraphs[paragraphs.length - 1]?.push(c.text);
     lastEnd = c.end;
   }
   return paragraphs.map((p) => p.join(' ')).join('\n\n') + (paragraphs.length ? '\n' : '');

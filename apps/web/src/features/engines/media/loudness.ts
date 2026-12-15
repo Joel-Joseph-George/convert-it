@@ -31,10 +31,12 @@ class Biquad {
   process(c: number, x: number): number {
     const [b0, b1, b2] = this.b;
     const [a1, a2] = this.a;
-    const y = b0 * x + b1 * this.x1[c]! + b2 * this.x2[c]! - a1 * this.y1[c]! - a2 * this.y2[c]!;
-    this.x2[c] = this.x1[c]!;
+    const x1 = this.x1[c] ?? 0;
+    const y1 = this.y1[c] ?? 0;
+    const y = b0 * x + b1 * x1 + b2 * (this.x2[c] ?? 0) - a1 * y1 - a2 * (this.y2[c] ?? 0);
+    this.x2[c] = x1;
     this.x1[c] = x;
-    this.y2[c] = this.y1[c]!;
+    this.y2[c] = y1;
     this.y1[c] = y;
     return y;
   }
@@ -86,7 +88,7 @@ export class LoudnessMeter {
     for (let i = 0; i < n; i++) {
       let energy = 0;
       for (let c = 0; c < this.channels; c++) {
-        const x = (planes[c] ?? planes[0]!)[i]!;
+        const x = (planes[c] ?? planes[0])?.[i] ?? 0;
         const ax = Math.abs(x);
         if (ax > this.peak) this.peak = ax;
         const y = hp.process(c, shelf.process(c, x));
@@ -106,7 +108,8 @@ export class LoudnessMeter {
   integrated(): number {
     const blocks: number[] = [];
     for (let i = 0; i + 4 <= this.steps.length; i++) {
-      blocks.push((this.steps[i]! + this.steps[i + 1]! + this.steps[i + 2]! + this.steps[i + 3]!) / 4);
+      const s = this.steps;
+      blocks.push(((s[i] ?? 0) + (s[i + 1] ?? 0) + (s[i + 2] ?? 0) + (s[i + 3] ?? 0)) / 4);
     }
     const lufs = (z: number): number => -0.691 + 10 * Math.log10(z);
     const absolute = blocks.filter((z) => z > 0 && lufs(z) > -70);
@@ -144,7 +147,7 @@ export function planNormalise(measuredLufs: number, peak: number, targetLufs: nu
 /** Multiply in place and keep every sample within [-1, 1]. */
 export function applyGain(plane: Float32Array, gain: number): void {
   for (let i = 0; i < plane.length; i++) {
-    const v = plane[i]! * gain;
+    const v = (plane[i] ?? 0) * gain;
     plane[i] = v > 1 ? 1 : v < -1 ? -1 : v;
   }
 }

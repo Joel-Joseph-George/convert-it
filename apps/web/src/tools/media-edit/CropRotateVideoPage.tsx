@@ -136,7 +136,7 @@ export default function CropRotateVideoPage({ tool }: { tool: ToolDefinition }):
 
   /** Pointer position in source-frame pixels. */
   const framePoint = (e: React.PointerEvent): { x: number; y: number } => {
-    const rect = stageRef.current!.getBoundingClientRect();
+    const rect = stageRef.current?.getBoundingClientRect() ?? new DOMRect(0, 0, 1, 1);
     return { x: ((e.clientX - rect.left) / rect.width) * frame.width, y: ((e.clientY - rect.top) / rect.height) * frame.height };
   };
 

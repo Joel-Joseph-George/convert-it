@@ -76,11 +76,9 @@ export function aspectCrop(frameW: number, frameH: number, ratio: number): Crop 
 /** Resize a crop while keeping its ratio (for dragging a corner with a preset on). */
 export function fitRatio(crop: Crop, ratio: number | null, frameW: number, frameH: number): Crop {
   if (!ratio) return clampCrop(crop, frameW, frameH);
-  let { width, height } = crop;
-  if (width / height > ratio) width = height * ratio;
-  else height = width / ratio;
-  width = Math.min(width, frameW, frameH * ratio);
-  height = width / ratio;
+  // Shrink the longer side to match the ratio, then keep it inside the frame.
+  const width = Math.min(crop.width / crop.height > ratio ? crop.height * ratio : crop.width, frameW, frameH * ratio);
+  const height = width / ratio;
   return clampCrop({ ...crop, width, height }, frameW, frameH);
 }
 

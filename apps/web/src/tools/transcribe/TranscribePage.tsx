@@ -34,7 +34,7 @@ const LANGUAGES: { value: string; label: string }[] = [
     ['korean', 'Korean'],
     ['indonesian', 'Indonesian'],
     ['vietnamese', 'Vietnamese'],
-  ].map(([value, label]) => ({ value: value!, label: label! })),
+  ].map(([value = '', label = '']) => ({ value, label })),
 ];
 
 const MODEL_MB = 41;

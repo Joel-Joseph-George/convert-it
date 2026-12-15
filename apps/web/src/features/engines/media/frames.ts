@@ -75,7 +75,7 @@ async function* framesAt(file: File, times: number[], width: number | undefined,
       let i = 0;
       for await (const wrapped of sink.canvasesAtTimestamps(times)) {
         if (ctx.signal?.aborted) throw cancelled();
-        const time = times[i++]!;
+        const time = times[i++] ?? 0;
         if (wrapped) yield { time, image: wrapped.canvas, w: wrapped.canvas.width, h: wrapped.canvas.height };
       }
       return;
@@ -123,7 +123,7 @@ function snapshot(image: Drawable, w: number, h: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  canvas.getContext('2d')!.drawImage(image as CanvasImageSource, 0, 0, w, h);
+  canvas.getContext('2d')?.drawImage(image as CanvasImageSource, 0, 0, w, h);
   return canvas;
 }
 
@@ -139,10 +139,11 @@ export async function extractFrames(file: File, times: number[], format: FrameFo
     ctx.onProgress(Math.round((++done / times.length) * 95));
   }
   if (!entries.length) throw new EngineError('CONVERSION_FAILED', 'No frames could be read at those times.');
-  if (entries.length === 1) {
-    const blob = new Blob([entries[0]!.data as BlobPart], { type: FRAME_MIME[format] });
+  const [only] = entries;
+  if (only && entries.length === 1) {
+    const blob = new Blob([only.data as BlobPart], { type: FRAME_MIME[format] });
     ctx.onProgress(100);
-    return { filename: entries[0]!.name, blob, mime: blob.type, sizeBytes: blob.size };
+    return { filename: only.name, blob, mime: blob.type, sizeBytes: blob.size };
   }
   const { zipSync } = await import('fflate');
   // Images are already compressed: store them.
@@ -164,7 +165,8 @@ export async function contactSheet(
   const canvas = document.createElement('canvas');
   canvas.width = layout.width;
   canvas.height = layout.height;
-  const g = canvas.getContext('2d')!;
+  const g = canvas.getContext('2d');
+  if (!g) throw new EngineError('CONVERSION_FAILED', 'This browser could not draw the contact sheet.');
   g.fillStyle = opts.dark ? '#111111' : '#ffffff';
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
@@ -172,7 +174,8 @@ export async function contactSheet(
   const times = evenTimes(opts.duration, cols * rows);
   let i = 0;
   for await (const frame of framesAt(file, times, layout.cellW, ctx)) {
-    const cell = layout.cells[i++]!;
+    const cell = layout.cells[i++];
+    if (!cell) break;
     // Letterbox frames whose shape differs from the first (rotation, odd sizes).
     const scale = Math.min(layout.cellW / frame.w, layout.cellH / frame.h);
     const w = frame.w * scale;

@@ -29,7 +29,7 @@ function samplePlanes(sample: MB.AudioSample): Float32Array[] {
 }
 
 function planesSample(mb: typeof MB, planes: Float32Array[], sampleRate: number, timestamp: number): MB.AudioSample {
-  const frames = planes[0]!.length;
+  const frames = planes[0]?.length ?? 0;
   const data = new Float32Array(frames * planes.length);
   planes.forEach((p, c) => data.set(p, c * frames));
   return new mb.AudioSample({ data, format: 'f32-planar', numberOfChannels: planes.length, sampleRate, timestamp });
@@ -55,7 +55,7 @@ async function processedAudio(
   process: NonNullable<MB.ConversionAudioOptions['process']>
 ): Promise<MB.ConversionAudioOptions> {
   if (container) return audioFor(mb, output.format, container, track, { forceTranscode: true, process, bitrate: 160_000 });
-  const codec = AUDIO_CODEC[audioFormat!];
+  const codec = AUDIO_CODEC[audioFormat ?? 'mp3'];
   await ensureEncoder(mb, codec);
   const lossy = !['pcm-s16', 'flac'].includes(codec);
   return {
@@ -133,9 +133,10 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
         sample.close();
         let out = stretcher.push(planes);
         if (last && stretcher instanceof TimeStretcher) out = concatPlanar([out, stretcher.flush()], channels);
-        if (!out[0]!.length) return null;
+        const frames = out[0]?.length ?? 0;
+        if (!frames) return null;
         const result = planesSample(mb, out, rate, origin + written / rate);
-        written += out[0]!.length;
+        written += frames;
         return result;
       };
       audioOptions = await processedAudio(mb, output, container, audioFormat, audio, process);

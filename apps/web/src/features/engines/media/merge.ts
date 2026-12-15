@@ -65,7 +65,7 @@ export async function mergeAudio(files: File[], opts: MergeOptions, ctx: Convert
       if (ctx.signal?.aborted) throw cancelled();
       const len = Math.min(CHUNK, n - at);
       const data = new Float32Array(len * channels);
-      for (let c = 0; c < channels; c++) data.set(planes[c]!.subarray(at, at + len), c * len);
+      for (let c = 0; c < channels; c++) data.set((planes[c] ?? planes[0] ?? new Float32Array(n)).subarray(at, at + len), c * len);
       const sample = new mb.AudioSample({ data, format: 'f32-planar', numberOfChannels: channels, sampleRate: MERGE_SAMPLE_RATE, timestamp: written / MERGE_SAMPLE_RATE });
       await source.add(sample);
       sample.close();
@@ -90,5 +90,5 @@ export async function mergeAudio(files: File[], opts: MergeOptions, ctx: Convert
   const buffer = (output.target as MB.BufferTarget).buffer;
   if (!buffer) throw new EngineError('CONVERSION_FAILED', 'Could not write the merged file.');
   ctx.onProgress(100);
-  return toResult(buffer, `${baseName(files[0]!.name)}-merged.${opts.format}`, AUDIO_MIME[opts.format]);
+  return toResult(buffer, `${baseName(files[0]?.name ?? 'audio')}-merged.${opts.format}`, AUDIO_MIME[opts.format]);
 }

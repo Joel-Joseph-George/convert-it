@@ -69,7 +69,7 @@ export default function MergeAudioPage({ tool }: { tool: ToolDefinition }): Reac
     setItems((prev) => {
       const next = [...prev];
       const [it] = next.splice(index, 1);
-      next.splice(index + by, 0, it!);
+      if (it) next.splice(index + by, 0, it);
       return next;
     });
   };

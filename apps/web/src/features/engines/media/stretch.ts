@@ -34,15 +34,17 @@ class PlanarQueue {
 
   push(planes: readonly Float32Array[]): void {
     const n = planes[0]?.length ?? 0;
-    if (this.length + n > this.data[0]!.length) {
-      const size = Math.max(this.length + n, this.data[0]!.length * 2);
+    const capacity = this.data[0]?.length ?? 0;
+    if (this.length + n > capacity) {
+      const size = Math.max(this.length + n, capacity * 2);
       this.data = this.data.map((old) => {
         const grown = new Float32Array(size);
         grown.set(old.subarray(0, this.length));
         return grown;
       });
     }
-    for (let c = 0; c < this.channels; c++) this.data[c]!.set(planes[c] ?? planes[0]!, this.length);
+    const fallback = planes[0] ?? new Float32Array(n);
+    this.data.forEach((ch, c) => ch.set(planes[c] ?? fallback, this.length));
     this.length += n;
   }
 
@@ -55,7 +57,7 @@ class PlanarQueue {
   }
 
   channel(c: number): Float32Array {
-    return this.data[c]!;
+    return this.data[c] ?? new Float32Array(0);
   }
 }
 
@@ -127,7 +129,7 @@ export class TimeStretcher {
     this.overlap.forEach((o) => o.fill(0));
     // Keep exactly as much as the input's length at this speed (the rest is padding).
     const wanted = Math.max(0, Math.round(this.received / this.speed) - before);
-    this.emitted = before + Math.min(wanted, all[0]!.length);
+    this.emitted = before + Math.min(wanted, all[0]?.length ?? 0);
     return all.map((ch) => ch.slice(0, wanted));
   }
 
@@ -146,12 +148,15 @@ export class TimeStretcher {
     const ready: Float32Array[] = [];
     for (let c = 0; c < this.channels; c++) {
       const src = this.input.channel(c);
-      const ov = this.overlap[c]!;
+      const ov = this.overlap[c] ?? new Float32Array(hop);
       const finished = new Float32Array(hop);
       // The very first frame is not faded in: nothing came before it.
       const first = this.previous < 0;
-      for (let i = 0; i < hop; i++) finished[i] = first ? src[start + i]! : ov[i]! + src[start + i]! * this.window[i]!;
-      for (let i = 0; i < hop; i++) ov[i] = src[start + hop + i]! * this.window[hop + i]!;
+      for (let i = 0; i < hop; i++) {
+        const x = src[start + i] ?? 0;
+        finished[i] = first ? x : (ov[i] ?? 0) + x * (this.window[i] ?? 0);
+      }
+      for (let i = 0; i < hop; i++) ov[i] = (src[start + hop + i] ?? 0) * (this.window[hop + i] ?? 0);
       ready.push(finished);
     }
     this.previous = start;
@@ -178,7 +183,7 @@ export class TimeStretcher {
       let score = 0;
       for (let c = 0; c < this.channels; c++) {
         const src = this.input.channel(c);
-        for (let i = 0; i < len; i += 4) score += src[s + i]! * src[natural + i]!;
+        for (let i = 0; i < len; i += 4) score += (src[s + i] ?? 0) * (src[natural + i] ?? 0);
       }
       if (score > bestScore) {
         bestScore = score;
@@ -205,13 +210,13 @@ export class Resampler {
 
   push(planes: readonly Float32Array[]): Float32Array[] {
     const joined = this.carry.map((old, c) => {
-      const next = planes[c] ?? planes[0]!;
+      const next = planes[c] ?? planes[0] ?? new Float32Array(0);
       const all = new Float32Array(old.length + next.length);
       all.set(old);
       all.set(next, old.length);
       return all;
     });
-    const available = joined[0]!.length;
+    const available = joined[0]?.length ?? 0;
     const count = Math.max(0, Math.ceil((available - 1 - this.position) / this.speed));
     const out = joined.map(() => new Float32Array(count));
     let pos = this.position;
@@ -219,8 +224,11 @@ export class Resampler {
       const k = Math.floor(pos);
       const frac = pos - k;
       for (let c = 0; c < this.channels; c++) {
-        const ch = joined[c]!;
-        out[c]![i] = ch[k]! + (ch[k + 1]! - ch[k]!) * frac;
+        const ch = joined[c];
+        const target = out[c];
+        if (!ch || !target) continue;
+        const a = ch[k] ?? 0;
+        target[i] = a + ((ch[k + 1] ?? 0) - a) * frac;
       }
     }
     const consumed = Math.floor(pos);
@@ -237,7 +245,10 @@ export function concatPlanar(chunks: readonly (readonly Float32Array[])[], chann
   let offset = 0;
   for (const chunk of chunks) {
     const n = chunk[0]?.length ?? 0;
-    for (let c = 0; c < channels; c++) out[c]!.set(chunk[c] ?? chunk[0]!, offset);
+    out.forEach((ch, c) => {
+      const src = chunk[c] ?? chunk[0];
+      if (src) ch.set(src, offset);
+    });
     offset += n;
   }
   return out;

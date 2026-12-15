@@ -27,7 +27,7 @@ export class MonoDownsampler {
     joined.set(this.carry);
     for (let i = 0; i < n; i++) {
       let sum = 0;
-      for (const p of planes) sum += p[i]!;
+      for (const p of planes) sum += p[i] ?? 0;
       joined[this.carry.length + i] = sum / planes.length;
     }
     const half = this.ratio / 2;
@@ -39,14 +39,15 @@ export class MonoDownsampler {
         const from = Math.max(0, Math.floor(pos - half));
         const to = Math.min(joined.length, Math.ceil(pos + half));
         let sum = 0;
-        for (let i = from; i < to; i++) sum += joined[i]!;
+        for (let i = from; i < to; i++) sum += joined[i] ?? 0;
         out.push(sum / Math.max(1, to - from));
         pos += this.ratio;
       }
     } else {
       while (pos + 1 < joined.length) {
         const k = Math.floor(pos);
-        out.push(joined[k]! + (joined[k + 1]! - joined[k]!) * (pos - k));
+        const a = joined[k] ?? 0;
+        out.push(a + ((joined[k + 1] ?? 0) - a) * (pos - k));
         pos += this.ratio;
       }
     }
@@ -83,7 +84,8 @@ export class WindowCollector {
     const out = new Float32Array(count);
     let filled = 0;
     while (filled < count) {
-      const part = this.parts[0]!;
+      const part = this.parts[0];
+      if (!part) break;
       const use = Math.min(part.length, count - filled);
       out.set(part.subarray(0, use), filled);
       filled += use;
