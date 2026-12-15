@@ -14,9 +14,27 @@
 [![Vitest](https://img.shields.io/badge/Vitest-Unit%20Tests-729B1B?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-[Features](#-key-features) • [Image Editor](#-image-editor) • [Chat with PDF](#-chat-with-pdf) • [Architecture](#-architecture) • [Tools Catalogue](#-supported-tools-catalogue) • [Quickstart](#-quickstart) • [Docker](#-docker-deployment) • [Roadmap](docs/ROADMAP.md)
+[At a glance](#-at-a-glance) • [Features](#-key-features) • [Image Editor](#-image-editor) • [Chat with PDF](#-chat-with-pdf) • [Architecture](#-architecture) • [Tools Catalogue](#-supported-tools-catalogue) • [Quickstart](#-quickstart) • [Docker](#-docker-deployment) • [Roadmap](docs/ROADMAP.md)
+
+**[Open ConvertIt → convert-it.site](https://convert-it.site)** · 123 free tools · no uploads, no ads, no sign-up
+
+<img src="docs/media/hero.gif" width="800" alt="Two PDFs dropped on the ConvertIt home page, merged in the PDF Editor, pages reversed and saved">
 
 </div>
+
+---
+
+## 👀 At a glance
+
+Every clip below is a real run of the app, recorded by `npm run promo` (see [Demo clips and posters](#-demo-clips-and-posters)).
+
+<table>
+<tr><td width="50%" valign="top"><b>PDF</b> · 30 tools<br><sub>Edit, merge, compress, sign, OCR, protect</sub><br><img src="docs/media/hero.gif" width="400" alt="Two PDFs merged in the PDF Editor"></td><td width="50%" valign="top"><b>Images</b> · 28 tools<br><sub>Convert, resize, remove background, extend to 9:16</sub><br><img src="docs/media/images.gif" width="400" alt="A photo extended to a 9:16 story with a blurred or mirrored fill"></td></tr>
+<tr><td width="50%" valign="top"><b>Video & Audio</b> · 18 tools<br><sub>Convert, trim, merge, subtitles, transcribe</sub><br><img src="docs/media/media.gif" width="400" alt="An AVI video converted to MP4"></td><td width="50%" valign="top"><b>Documents</b> · 8 tools<br><sub>Word, Excel, PowerPoint and PDF</sub><br><img src="docs/media/documents.gif" width="400" alt="A Word document converted to PDF"></td></tr>
+<tr><td width="50%" valign="top"><b>Data</b> · 13 tools<br><sub>CSV, Excel, JSON, XML</sub><br><img src="docs/media/data.gif" width="400" alt="An Excel workbook opened in the CSV and Excel Viewer"></td><td width="50%" valign="top"><b>Text</b> · 11 tools<br><sub>Redact, extract, count, Markdown</sub><br><img src="docs/media/text.gif" width="400" alt="The Text Redactor hiding a phone number, email and card number as they are typed"></td></tr>
+<tr><td width="50%" valign="top"><b>Files & Security</b> · 6 tools<br><sub>ZIP, encrypt, rename, checksums</sub><br><img src="docs/media/files.gif" width="400" alt="Five photos renamed with a pattern in Batch Rename"></td><td width="50%" valign="top"><b>Utilities</b> · 9 tools<br><sub>QR codes, barcodes, colours, passwords</sub><br><img src="docs/media/utilities.gif" width="400" alt="A Code 128 barcode drawn as the text is typed"></td></tr>
+<tr><td width="50%" valign="top"><b>Find any tool</b> · ⌘K / Ctrl+K<br><sub>The command palette, on every page</sub><br><img src="docs/media/palette.gif" width="400" alt="The command palette finding Remove background"></td><td width="50%" valign="top" align="center"><b>On your phone</b><br><sub>The same tools, laid out for touch</sub><br><img src="docs/media/phone.gif" width="200" alt="The home page and the PDF Editor on a phone"></td></tr>
+</table>
 
 ---
 
@@ -145,9 +163,10 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**. Open a category to see its tools.
 
-### PDF (30)
+<details>
+<summary><b>PDF (30)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -182,7 +201,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Compare PDFs | Two PDFs | Changed pixels in red page by page, a word-level text comparison, and a PDF of the changed pages | Browser (pdf.js + pdf-lib) |
 | Change PDF Password | PDF | New or removed open password; print, copy and edit permissions (AES-256) | Browser (qpdf WASM) |
 
-### Images (28)
+</details>
+
+<details>
+<summary><b>Images (28)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -215,7 +237,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Screenshot Beautifier | Screenshots | The screenshot on a gradient or solid background with padding, rounded corners, a shadow and an optional window frame | Browser (Canvas) |
 | Image Extender | Photos | The whole photo in a 9:16 Story, 4:5 post, square or custom ratio, the space filled with a blurred copy, mirrored edges, edge colours or one colour; live preview | Browser (Canvas) |
 
-### Video & Audio (18)
+</details>
+
+<details>
+<summary><b>Video & Audio (18)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -238,7 +263,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Transcribe Audio & Video | Video or audio | Text with timings as TXT, SRT or VTT; optional translation to English | Browser (Whisper tiny, 41 MB model downloaded once) |
 | YouTube Downloader (`/tools/youtube`) | Canonical YouTube URL | MP4 (up to 1080p), MP3, M4A, Opus, WAV; subtitles, auto-captions and chapters as SRT, VTT or TXT | **Server** (yt-dlp + ffmpeg), best effort |
 
-### Documents (8)
+</details>
+
+<details>
+<summary><b>Documents (8)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -251,7 +279,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | EPUB Converter | EPUB | Markdown, HTML or PDF, chapters in reading order, pictures included. Markdown with pictures comes as a ZIP with an `images` folder. DRM-protected books get a clear error | Browser (fflate + turndown) |
 | Markdown to EPUB | Markdown (.md, .txt) | EPUB 3 e-book, one chapter per top-level heading; title, author and language options | Browser (marked + fflate) |
 
-### Data (13)
+</details>
+
+<details>
+<summary><b>Data (13)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -269,7 +300,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Merge or Split Spreadsheets | CSV, TSV, XLSX, XLS, ODS | One sheet (columns matched by header), one workbook, or each sheet as its own file in a ZIP | Browser (SheetJS, fflate) |
 | JSON Diff | Two JSON documents | Added, removed and changed keys with their paths, as a table, CSV or JSON report | Browser |
 
-### Text (11)
+</details>
+
+<details>
+<summary><b>Text (11)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -285,7 +319,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Extract Emails, Links & Numbers | Typed or pasted text, or a text file | A de-duplicated list of emails, links or numbers; numbers also show their sum and average | Browser |
 | Markdown Editor | Typed Markdown, or a .md file | Live preview; save as .md, HTML or PDF | Browser (marked, pdf-lib) |
 
-### Files & Security (6)
+</details>
+
+<details>
+<summary><b>Files & Security (6)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -296,7 +333,10 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Encrypt & Decrypt Files | Any file up to 250 MB and a password | An encrypted `.cvte` file (AES-256-GCM, PBKDF2-SHA-256 with 600,000 rounds), and back. A lost password can't be recovered | Browser (Web Crypto) |
 | File Type Detector | Any files | The real type from the first bytes (magic numbers) and whether the extension matches; the home page drop warns about mismatches too | Browser |
 
-### Utilities (9)
+</details>
+
+<details>
+<summary><b>Utilities (9)</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -309,6 +349,8 @@ The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Barcode Generator | Text or a number | Code 128, EAN-13, EAN-8, UPC-A, Code 39, ITF-14 or Codabar as PNG or SVG | Browser (JsBarcode) |
 | Colour Picker & Converter | A colour, typed or picked | HEX, RGB, HSL, HSV, CMYK and OKLCH values, and a WCAG contrast check; the system colour picker where the browser has one | Browser |
 | Timestamp Converter | A Unix timestamp (s, ms, µs, ns) or a date | ISO 8601, your local time, and the time in other time zones | Browser |
+
+</details>
 
 ### Adding a tool
 
@@ -458,6 +500,33 @@ python scripts/youtube_smoke_test.py
 # Bump yt-dlp to latest stable release
 ./scripts/bump_ytdlp.sh
 ```
+
+---
+
+## 🎬 Demo clips and posters
+
+`apps/web/scripts/promo.mjs` drives the real app with Playwright, records each flow and turns it into clips with ffmpeg. Run it against a dev server or a preview before each release, so the clips show the current UI:
+
+```bash
+cd apps/web
+npm run dev                        # in another terminal
+npm run promo                      # every clip, both posters and both promo videos (needs ffmpeg)
+npm run promo -- --only hero,text  # just some clips; add posters to redraw the posters
+npm run share-images               # the 1200 × 630 link preview (public/og-image.png)
+```
+
+| File | What it is |
+|---|---|
+| `docs/media/*.gif` | The README loops above (800 px wide, a few hundred KB each) |
+| `docs/media/clips/*.mp4` | The same clips as MP4 for the web and the portfolio |
+| [`docs/media/poster-16x9.png`](docs/media/poster-16x9.png) | 1920 × 1080 poster |
+| [`docs/media/poster-9x16.png`](docs/media/poster-9x16.png) | 1080 × 1920 poster for stories |
+| [`docs/media/promo-16x9.mp4`](docs/media/promo-16x9.mp4) | About 30 s: title, merge PDFs, extend a photo, the command palette, end card |
+| [`docs/media/promo-9x16.mp4`](docs/media/promo-9x16.mp4) | About 17 s for stories: title, the app on a phone, end card |
+
+The tool counts on the posters come from the registry at the time of the run.
+
+<p align="center"><img src="docs/media/poster-16x9.png" width="640" alt="ConvertIt poster: 123 free file tools, nothing leaves your device"></p>
 
 ---
 

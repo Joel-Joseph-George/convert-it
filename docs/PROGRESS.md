@@ -779,3 +779,11 @@ Verification: 24 new Vitest tests (`tests/p3MediaDataUtils.test.ts`). 12 new Pla
 
 **Screen sizes:** `e2e/screens.spec.ts` opens the home page, All tools and five tool pages on 10 screens (320×568, 375×667, 393×852, 412×892, phone landscape 852×393, iPad 768×1024, iPad Pro landscape 1366×1024, laptop 1280×800, 1080p and 4K) and checks that nothing is wider than the screen, the header and heading are visible, nothing logs an error, and a real image conversion downloads a valid JPEG. Above 2,400 px wide the text scales to 125%, and above 3,200 px to 160%, so a TV shows a readable page instead of a narrow strip.
 
+## README Refresh, Demo Clips, Posters and Promo Videos (#117)
+
+**README:** the top now shows what ConvertIt does before any table: a link to the site, a hero clip (two PDFs dropped on the home page, merged, reordered and saved) and an "At a glance" grid with a clip for each of the 8 categories, the command palette and the phone layout. The full tool list is still there, collapsed per category. A new section explains how the clips are made.
+
+**`npm run promo`** (`apps/web/scripts/promo.mjs`) drives the real app with Playwright against a dev server or a preview. It records 10 flows (hero, images, media, documents, data, text, files, utilities, palette, phone) with a drawn pointer and click ripples, then uses ffmpeg to write each one as an MP4 (`docs/media/clips/`, 30 fps, H.264) and a GIF for the README (`docs/media/`, 10 fps, a few hundred KB). It also draws two posters from live screenshots: `poster-16x9.png` (1920 × 1080) and `poster-9x16.png` (1080 × 1920). The tool counts come from the registry. Finally it builds two promo videos: `promo-16x9.mp4` (about 30 s: title card, merge PDFs, extend a photo, the command palette, end card) and `promo-9x16.mp4` (about 17 s: the phone clip in a story frame). `--only <names>` re-records some clips, and `posters` redraws the posters. The posters reuse the templates from `scripts/share-images.mjs`, which draws the link preview.
+
+The demo files are made up: a drawn sunset for the image clip, the e2e fixtures for documents, and example.com addresses and a test card number in the redactor clip.
+
