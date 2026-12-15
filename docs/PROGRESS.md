@@ -635,3 +635,35 @@ Eleven new PDF tools and three PDF Editor actions, all in the browser:
 **Dependencies:** none added.
 
 Verification: 526 Vitest tests in 50 files (65 for these tools, covering encrypted, damaged and 500-page PDFs) and 15 Playwright tests for these tools, run on desktop and on a Pixel 7. Each Playwright test checks the downloaded PDF. The full Playwright suite (332 tests, including the keyboard pass and axe scans), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each custom page was also checked by hand at desktop and iPhone widths, with no console errors.
+
+## Data, Text and Utility Tools (#91, #93)
+
+Thirteen new tools, all in the browser:
+
+- **XML ⇄ JSON:** the browser's own XML parser. Attributes become `@name` keys (or are left out), text becomes `#text`, and arrays are used for repeated elements or for every element. Invalid XML is reported with its line and column. Documents that declare their own entities (`<!ENTITY`) are refused, so a "billion laughs" file can't use up memory, and nothing is ever fetched. Namespace declarations survive the way back to XML.
+- **CSV Cleaner:** its own RFC 4180 reader, which keeps every cell as written ("007" stays "007"). It detects the delimiter and can save with another one (comma, semicolon, tab or pipe). It trims cells, pads ragged rows, removes empty rows and columns, removes duplicate rows (the header is kept), and merges or splits columns. **Pipe** is also added to Excel to CSV and JSON to CSV, and CSV to Excel accepts `.psv`.
+- **Merge or Split Spreadsheets:** CSV, TSV, XLSX and XLS files stacked into one sheet (columns matched by header, optional source column), gathered into one workbook, or split one sheet per file into a ZIP. Blank and repeated headers stay separate columns, and ZIP names never collide.
+- **JSON Diff:** added, removed and changed values with paths such as `$.tags[1]`, ignoring key order, with an option to ignore array order. A CSV table and a JSON report.
+- **Find & Replace:** plain text or regular expressions, case and whole-word options (Unicode-aware for plain text), `$1` and `$<name>` in replacements, a match count and a marked preview. Searches run in a Web Worker with a 2-second limit: a catastrophic pattern such as `(a+)+$` is stopped with a message, and a newer keystroke cancels the older search, so the page never freezes.
+- **Markdown Editor** (its own page): side-by-side editor and live preview (Write and Preview tabs on phones), the draft kept in this browser, and Save .md, Save HTML (a standalone page with a strict Content-Security-Policy) or Save PDF (Markdown to PDF's engine). The preview uses the same sanitiser as Markdown to PDF; task-list boxes now show as ☑ and ☐ in both.
+- **Encrypt & Decrypt Files** (its own page): AES-256-GCM with a key from PBKDF2-HMAC-SHA-256 (600,000 iterations, a random 16-byte salt and 12-byte IV per file). The `.cvte` format is documented in `fileCrypto.ts`: magic, version, KDF id, iterations, salt and IV, all authenticated as associated data, so a wrong password and a changed file both fail cleanly. Iteration counts outside 100,000–10,000,000 are refused. The original file name is stored inside the encryption. A warning says a lost password can't be recovered.
+- **File Type Detector:** reads the first 4 KB (and the last 64 KB of a ZIP) to name about 60 formats, including DOCX, XLSX, EPUB and APK inside ZIPs and HEIC, AVIF and MOV by their brand, and says whether the extension agrees. The home page uses the same check: a dropped `photo.jpg` that is really a PNG gets a note with a link to the detector (or to Decrypt for `.cvte` files). Text files are never called misnamed just because of how they start.
+- **QR Code Scanner** (its own page): a picture (drop, choose or paste) or the back camera (`facingMode: environment`), scanning a few frames a second and stopping at the first code. BarcodeDetector where the browser has it, jsQR elsewhere. Links are shown with their host and are never opened automatically; only http and https become links. Wi-Fi codes show network, security and password. A blocked or missing camera gets a clear message.
+- **Password Generator** (its own page): passwords of 8–128 characters from chosen sets (optionally without look-alikes), or passphrases of 3–20 words from the BIP-39 English list (6 by default, about 66 bits), with strength in bits. Every choice comes from `crypto.getRandomValues` with rejection sampling, so there is no modulo bias.
+- **URL Encode & Decode:** component or whole-URL encoding, decoding with an optional `+` as space, the URL's parts and a table of its query parameters.
+- **JWT Decoder:** header, payload and signature, with exp, nbf and iat in local time and relative ("in 3 hours"). It always says the signature is not verified and warns about `alg: none`. It also reads tokens pasted with "Bearer".
+- **Timestamp Converter:** Unix seconds, milliseconds, microseconds or nanoseconds (guessed by size) or a date text, to ISO 8601, relative time, the device's own local time and a table of time zones (any IANA zone can be added).
+
+**Phones and tablets:** custom pages use the shared device helpers, so touch screens never see "drag and drop" or keyboard-shortcut wording. Copy buttons fall back to a hidden text field where the Clipboard API is missing, and downloads keep their link for 60 seconds so iOS Safari can save them. The Markdown editor and Find & Replace work with a phone keyboard. Every new page fits a 375 px screen.
+
+**Reviews:** the security review found nothing that met its bar. The code review found ten problems, all fixed with tests:
+- The CSV Cleaner overflowed the stack on files of more than about 150,000 rows.
+- The camera could stay on if the page was left while the permission prompt was open.
+- Markdown files starting with "[" and RSS feeds were called misnamed, and a CSV starting with "BMI" looked like a BMP.
+- Namespaced XML did not convert back to valid XML.
+- Blank or repeated sheet headers lost columns when sheets were merged, and split sheets could get the same ZIP name.
+- Smaller issues in Encrypt, Find & Replace and the Timestamp Converter.
+
+**Dependencies:** jsqr 1.4.0 (Apache-2.0) and @scure/bip39 2.5.0 (MIT).
+
+Verification: 614 Vitest tests in 52 files, 88 of them for these tools. They cover encryption round trips, wrong passwords, a changed salt, IV, iteration count, ciphertext or tag, and truncated files; entity declarations and invalid XML; and catastrophic patterns stopped by the time limit. There are also 28 Playwright tests for these tools (17 on desktop, 11 on an emulated Pixel 7), including the QR camera path with both BarcodeDetector and jsQR and a blocked camera, each checking the output or the downloaded file. The full Playwright suite (399 tests, including the keyboard pass and axe scans), lint, type-check, build and `npm audit --audit-level=high --omit=dev` pass. Each tool was also used by hand in the browser at desktop and phone widths, with no console errors.
