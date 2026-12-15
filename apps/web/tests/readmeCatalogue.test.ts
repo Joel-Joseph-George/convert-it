@@ -42,6 +42,8 @@ describe('README tool catalogue', () => {
   it('states no tool counts, which go out of date', () => {
     expect(readme).not.toMatch(/\b\d{2,3} (free )?(file )?tools\b/i);
     expect(readme).not.toMatch(/\b\d{2,3} of the \d{2,3}\b/);
+    expect(readme).not.toMatch(/· \d+ tools/);
     expect(catalogue).not.toMatch(/^### .+\(\d+\)$/m);
+    expect(catalogue).not.toMatch(/<summary><b>[^<]*\(\d+\)<\/b><\/summary>/);
   });
 });

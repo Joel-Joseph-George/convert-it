@@ -4,6 +4,8 @@
 
 **A minimal, ad-free web app for editing photos, chatting with PDFs and converting files between audio, video, image, PDF, document, spreadsheet and text formats. Most tools run entirely in your browser.**
 
+<a href="https://convert-it.site"><img src="docs/media/poster-16x9.png" width="800" alt="ConvertIt on a laptop and a phone: every file tool you need, right in your browser; nothing leaves your device"></a>
+
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -14,34 +16,50 @@
 [![Vitest](https://img.shields.io/badge/Vitest-Unit%20Tests-729B1B?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-[Features](#-key-features) • [Image Editor](#-image-editor) • [Chat with PDF](#-chat-with-pdf) • [Architecture](#-architecture) • [Tools Catalogue](#-supported-tools-catalogue) • [Quickstart](#-quickstart) • [Docker](#-docker-deployment) • [Roadmap](docs/ROADMAP.md)
+[Why ConvertIt](#-why-convertit) • [See it in action](#-see-it-in-action) • [Highlights](#-highlights) • [All tools](#-supported-tools-catalogue) • [Privacy](#-how-it-stays-private) • [For developers](#-for-developers) • [Roadmap](docs/ROADMAP.md)
+
+**[Open ConvertIt → convert-it.site](https://convert-it.site)** · free · runs in your browser, nothing uploaded · no ads, no sign-up
 
 </div>
 
 ---
 
-## 🌟 Key Features
+## ✨ Why ConvertIt
 
-- 🔒 **Files stay in your browser:** every tool runs entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript) except two: the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
-- 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
-- 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
-- 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
-- 🎞️ **Media engine:** audio and video tools use Mediabunny with the browser's WebCodecs encoders. ffmpeg.wasm is downloaded only for files or formats the browser can't handle, such as AVI, WMA and AIFF.
-- ✂️ **AI and OCR on your device:** background removal with the ORMBG model (ONNX), and OCR for scanned PDFs with tesseract.js (English). Models are served from this site.
-- 🏷️ **Honest badges:** every tool says "Runs in your browser" or "Uses our server". Complex document conversions are marked `Best effort`. The home page and All tools count how many tools never upload your file.
-- ⌘ **Find tools fast:** a `⌘K` / `Ctrl+K` command palette on every page, favourites (★), recently used tools, 8 categories with a "Works with" filter, related tools on every page, and a `?` shortcuts dialog. The home page takes any file you drop, choose or paste and suggests the tools that fit.
-- 🔗 **Workflows:** save tool options as presets, chain one tool's output into the next, re-run past conversions from local history, and download a batch as one streamed ZIP.
-- 📱 **Installable PWA:** works as an installed app, with an offline banner that says what still works, an update prompt when a new version is ready, Share → ConvertIt on Android and Open with → ConvertIt on computers ([how it works](https://convert-it.site/help/open-files)).
-- ♿ **Accessibility checks:** Playwright runs axe scans in light and dark themes on the main pages and the newer tool pages, and a keyboard test tabs through every tool page. Each page has a skip link.
-- 🧹 **Small, stateless backend:** no database and no logs of file names or URLs. Output files are deleted **60 seconds** after download or at the 15-minute TTL, and the scratch disk is wiped on every restart.
-- 🚫 **No distractions:** no ads, no tracking cookies, no Google Fonts or CDNs, and no user accounts. The hosted site counts page views with cookieless [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) (page path, referrer, country, browser); file names and contents are never sent.
-- 🎛️ **Two themes:** **Obsidian Utility** (dark) and **Utilitarian Precision** (light), following the system setting.
+- 🔒 **Your files stay on your device.** Nearly every tool runs in the browser, so there is nothing to upload and nothing to wait for. Each tool says plainly whether it runs in your browser or uses our server.
+- 🆓 **Free, with no ads and no sign-up.** No accounts, no tracking cookies, no watermarks on your files.
+- 📱 **Made for laptops and phones.** The layout adapts to touch, phones get a Scan button in the top bar, and it installs as an app that opens files from other apps.
+- ✈️ **Works offline.** Once installed, the browser tools keep working without a connection.
+- 🧩 **Open source.** MIT licensed; every library it uses is listed with its licence.
+
+## 🎬 See it in action
+
+<div align="center">
+<img src="docs/media/hero.gif" width="800" alt="Two PDFs dropped on the ConvertIt home page, merged in the PDF Editor, pages reversed and saved"><br>
+<sub>Two PDFs dropped on the home page, merged, reordered and saved, without leaving the browser.</sub>
+</div>
+
+### 👀 At a glance
+
+Every clip is a real run of the app, recorded by a script (see [Demo clips and posters](docs/DEVELOPMENT.md#demo-clips-and-posters)).
+
+<table>
+<tr><td width="50%" valign="top"><b>PDF</b><br><sub>Edit, merge, compress, sign, OCR, protect</sub><br><img src="docs/media/sign.gif" width="400" alt="A signature drawn and placed on a PDF, the date added below it, and the signed PDF saved"></td><td width="50%" valign="top"><b>Images</b><br><sub>Convert, resize, remove background, extend to 9:16</sub><br><img src="docs/media/images.gif" width="400" alt="A photo extended to a 9:16 story with a blurred or mirrored fill"></td></tr>
+<tr><td width="50%" valign="top"><b>Video & Audio</b><br><sub>Convert, trim, merge, record, transcribe</sub><br><img src="docs/media/media.gif" width="400" alt="An AVI video converted to MP4"></td><td width="50%" valign="top"><b>Documents</b><br><sub>Word, Excel, PowerPoint, PDF and plain text</sub><br><img src="docs/media/documents.gif" width="400" alt="A Word document converted to PDF"></td></tr>
+<tr><td width="50%" valign="top"><b>Data</b><br><sub>CSV, Excel, JSON, XML</sub><br><img src="docs/media/data.gif" width="400" alt="An Excel workbook opened in the CSV and Excel Viewer"></td><td width="50%" valign="top"><b>Text</b><br><sub>Redact, extract, count, Markdown</sub><br><img src="docs/media/text.gif" width="400" alt="The Text Redactor hiding a phone number, email and card number as they are typed"></td></tr>
+<tr><td width="50%" valign="top"><b>Files & Security</b><br><sub>ZIP, encrypt, rename, checksums</sub><br><img src="docs/media/files.gif" width="400" alt="Five photos renamed with a pattern in Batch Rename"></td><td width="50%" valign="top"><b>Utilities</b><br><sub>QR codes, barcodes, colours, passwords</sub><br><img src="docs/media/utilities.gif" width="400" alt="A Code 128 barcode drawn as the text is typed"></td></tr>
+<tr><td width="50%" valign="top"><b>Find any tool</b> · ⌘K / Ctrl+K<br><sub>The command palette, on every page</sub><br><img src="docs/media/palette.gif" width="400" alt="The command palette finding Remove background"></td><td width="50%" valign="top" align="center"><b>On your phone</b><br><sub>The same tools, laid out for touch</sub><br><img src="docs/media/phone.gif" width="200" alt="The home page and the PDF Editor on a phone"></td></tr>
+</table>
 
 ---
 
-## 📸 Image Editor
+## 🌟 Highlights
 
-The Image Editor lives at `/tools/image-editor`. Drop a photo on the home page and pick Passport photo, Crop or Reduce to KB, and it opens with that photo loaded. Nothing is uploaded: decoding, cropping and encoding use the browser's canvas.
+### 📄 PDF Editor and signing
+Merge, reorder, rotate, split and delete pages in one place, then sign: draw, type or upload a signature (a photo of one on paper has the paper removed), add the date and drag everything into place. Compress, protect, redact, OCR and fill forms too.
+
+### 📸 Image Editor and passport photos
+Drop a photo on the home page and pick Passport photo, Crop or Reduce to KB.
 
 | Feature | Details |
 |---|---|
@@ -56,98 +74,29 @@ The Image Editor lives at `/tools/image-editor`. Drop a photo on the home page a
 
 Passport sizes and head-height ranges are approximate guides. Check the official rules for the document you're applying for.
 
----
+### 🖼️ Image extender
+Fit a whole photo into a 9:16 Story, a 4:5 post or a square without cropping. The space is filled with a blurred copy, mirrored edges or colour, with a live preview.
 
-## 💬 Chat with PDF
+### 📷 Scan to PDF
+On a phone, tap **Scan** in the top bar, take photos of the pages, and each one is straightened by its corners. Save one PDF, or the pages as JPG pictures.
 
-Open **Documents → Chat with PDF**, choose a PDF with selectable text (up to 25 MB), then ask a question. Answers stream in with citations like `[p. 4]`; click one to open that page. **Stop** cancels generation.
+### 🎞️ Video and audio
+Convert, trim, crop, merge and compress video and audio with the browser's own encoders (WebCodecs). Older formats such as AVI, WMV and FLV fall back to ffmpeg.wasm, downloaded only when needed. Record your voice or screen, and transcribe speech on your device.
 
-**How it works**
+### 💬 Chat with PDF
+Ask questions about a PDF and get answers with clickable page citations. The PDF is searched on your device; only the question and the few matching excerpts go to the server for the answer. [How it works](docs/ARCHITECTURE.md#chat-with-pdf).
 
-1. **On your device:** PDF.js extracts the text. A browser worker splits it into page-numbered excerpts and embeds them with a quantized MiniLM model, served from this site. Excerpts and vectors are cached in IndexedDB, so reopening the same PDF is instant.
-2. **Search:** each question is matched against the excerpts using embedding similarity plus exact keyword matches. The top five excerpts are selected.
-3. **Answer:** the API forwards only the question, those excerpts and up to six recent messages to Gemini (`gemini-3.1-flash-lite` by default) and streams the answer back. ConvertIt does not log or store this content.
-
-On the free tier, Google may use requests and responses to improve its products. See [Gemini API pricing and data use](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite).
-
-**Troubleshooting**
-
-| Message | What to do |
-|---|---|
-| *Could not run the local embedding model (…)* | The page already retries once with a fresh model download. If it still fails, press **Clear stored data** (it also clears the cached model) and try again. |
-| *Invalid Gemini API Key* | Create a new key in [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY` on the server. Gemini reports bad keys as HTTP 400, which the API maps to this message. |
-| *Gemini Model Not Found* | `GEMINI_MODEL` names a model Google doesn't offer. Use a current model ID. |
-| *Gemini Unavailable Here* | Google doesn't serve Gemini from the server's region. |
-| *Gemini Rejected the Request* | The server log line `chat_provider_error` contains Google's exact message. |
-| *Gemini Quota Exhausted* / *Rate Limit Reached* | The key hit its free-tier limit. Wait, or use another key. |
-
-Password-protected PDFs need an unlocked copy. Scanned (image-only) PDFs need OCR first.
-
----
-
-## 🏛️ Architecture
-
-ConvertIt is an npm workspace with two apps:
-
-- **`apps/web`:** the React 19 + TypeScript + Vite app. Every tool is an entry in the tool registry; its engine or page is loaded only when the tool is used. All conversions run here except the two server tools and old `.doc`/`.ppt` files.
-- **`apps/api`:** a small FastAPI service (Python 3.12). It runs the YouTube downloader and subtitle export (yt-dlp + ffmpeg), streams Chat with PDF answers from Gemini, and converts old `.doc` and `.ppt` files with headless LibreOffice. Jobs go through an in-memory queue (Redis optional) with admission control and rate limits.
-
-```mermaid
-flowchart TD
-    subgraph Client ["Client Browser (apps/web)"]
-        UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry"]
-        QueueStore["Zustand queue store"]
-
-        subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
-            Media["Mediabunny (WebCodecs)\nffmpeg.wasm fallback\n(audio, video, trim, compress, GIF)"]
-            PDF["pdf-lib, pdfjs-dist, qpdf WASM, tesseract.js, pptxgenjs\n(PDF Editor, viewer, annotate, sign, protect, OCR, repair)"]
-            Office["docx-preview, pptx-renderer, ExcelJS, docx\n(Office to PDF, PDF to Word/Excel)"]
-            Data["SheetJS, yaml\n(CSV, Excel, JSON, YAML)"]
-            Images["Canvas, heic2any, ORMBG via ONNX\n(image tools, background removal)"]
-            Text["marked, turndown, diff, fflate\n(Markdown, HTML, EPUB, text tools, ZIP)"]
-            PDFChat["PDF.js → MiniLM worker → IndexedDB → top 5 excerpts"]
-        end
-    end
-
-    subgraph Backend ["Ephemeral backend (apps/api)"]
-        FastAPI["FastAPI app (Python 3.12)"]
-        Admission["Admission control and rate limiter"]
-        WorkerPool["Job runner pool (Heavy:1, YT:1, Light:2)"]
-        DiskCleaner["60s cleanup loop"]
-
-        subgraph ServerEngines ["Server engines"]
-            YTDLP["yt-dlp + ffmpeg\n(YouTube download)"]
-            LibreOffice["Headless LibreOffice\n(old .doc/.ppt to PDF only)"]
-        end
-    end
-
-    subgraph External ["External services"]
-        Gemini["Gemini chat completions"]
-        YouTube["YouTube video and audio streams"]
-    end
-
-    UI --> Registry
-    UI --> QueueStore
-    QueueStore -- "Engine: browser" --> BrowserEngines
-    QueueStore -- "Engine: server, or .doc/.ppt" --> FastAPI
-
-    FastAPI --> Admission --> WorkerPool
-    WorkerPool --> ServerEngines
-    YTDLP -. "Canonical HTTPS only" .-> YouTube
-    PDFChat -- "Question, matched text, recent turns" --> FastAPI
-    Admission -- "Light slot" --> Gemini
-    Gemini -- "Answer tokens via FastAPI" --> UI
-    ServerEngines --> DiskCleaner
-```
+### ⌘ Find any tool fast
+A `⌘K` / `Ctrl+K` command palette on every page, favourites, recently used tools, presets, and chaining one tool's output into the next. The home page takes any file you drop and suggests the tools that fit.
 
 ---
 
 ## 🛠️ Supported Tools Catalogue
 
-The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**. A unit test (`tests/readmeCatalogue.test.ts`) fails if a tool in the registry is missing here, so the list can't fall behind.
+The tools are grouped by category: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**. A unit test (`tests/readmeCatalogue.test.ts`) fails if a tool in the registry is missing here, so the list can't fall behind. Open a category to see its tools.
 
-### PDF
+<details>
+<summary><b>PDF</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -182,7 +131,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Compare PDFs | Two PDFs | Changed pixels in red page by page, a word-level text comparison, and a PDF of the changed pages | Browser (pdf.js + pdf-lib) |
 | Change PDF Password | PDF | New or removed open password; print, copy and edit permissions (AES-256) | Browser (qpdf WASM) |
 
-### Images
+</details>
+
+<details>
+<summary><b>Images</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -215,7 +167,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Screenshot Beautifier | Screenshots | The screenshot on a gradient or solid background with padding, rounded corners, a shadow and an optional window frame | Browser (Canvas) |
 | Image Extender | Photos | The whole photo in a 9:16 Story, 4:5 post, square or custom ratio, the space filled with a blurred copy, mirrored edges, edge colours or one colour; live preview | Browser (Canvas) |
 
-### Video & Audio
+</details>
+
+<details>
+<summary><b>Video & Audio</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -239,7 +194,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Transcribe Audio & Video | Video or audio | Text with timings as TXT, SRT or VTT; optional translation to English | Browser (Whisper tiny, 41 MB model downloaded once) |
 | YouTube Downloader (`/tools/youtube`) | Canonical YouTube URL | MP4 (up to 1080p), MP3, M4A, Opus, WAV; subtitles, auto-captions and chapters as SRT, VTT or TXT | **Server** (yt-dlp + ffmpeg), best effort |
 
-### Documents
+</details>
+
+<details>
+<summary><b>Documents</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -253,7 +211,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Word to Text & HTML | DOCX | Plain text, clean HTML or Markdown, keeping headings, lists, links (web and email only) and tables | Browser (fflate + DOMParser) |
 | Markdown to EPUB | Markdown (.md, .txt) | EPUB 3 e-book, one chapter per top-level heading; title, author and language options | Browser (marked + fflate) |
 
-### Data
+</details>
+
+<details>
+<summary><b>Data</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -271,7 +232,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Merge or Split Spreadsheets | CSV, TSV, XLSX, XLS, ODS | One sheet (columns matched by header), one workbook, or each sheet as its own file in a ZIP | Browser (SheetJS, fflate) |
 | JSON Diff | Two JSON documents | Added, removed and changed keys with their paths, as a table, CSV or JSON report | Browser |
 
-### Text
+</details>
+
+<details>
+<summary><b>Text</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -287,7 +251,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Extract Emails, Links & Numbers | Typed or pasted text, or a text file | A de-duplicated list of emails, links or numbers; numbers also show their sum and average | Browser |
 | Markdown Editor | Typed Markdown, or a .md file | Live preview; save as .md, HTML or PDF | Browser (marked, pdf-lib) |
 
-### Files & Security
+</details>
+
+<details>
+<summary><b>Files & Security</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -298,7 +265,10 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Encrypt & Decrypt Files | Any file up to 250 MB and a password | An encrypted `.cvte` file (AES-256-GCM, PBKDF2-SHA-256 with 600,000 rounds), and back. A lost password can't be recovered | Browser (Web Crypto) |
 | File Type Detector | Any files | The real type from the first bytes (magic numbers) and whether the extension matches; the home page drop warns about mismatches too | Browser |
 
-### Utilities
+</details>
+
+<details>
+<summary><b>Utilities</b></summary>
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -312,159 +282,32 @@ The tools are grouped in 8 categories: PDF, Images, Video & Audio, Documents, Da
 | Colour Picker & Converter | A colour, typed or picked | HEX, RGB, HSL, HSV, CMYK and OKLCH values, and a WCAG contrast check; the system colour picker where the browser has one | Browser |
 | Timestamp Converter | A Unix timestamp (s, ms, µs, ns) or a date | ISO 8601, your local time, and the time in other time zones | Browser |
 
-### Adding a tool
-
-Every tool is one registry entry; search, the command palette, All tools, the home page suggestions, the tool page, its static page for search engines and the sitemap are all built from it. The original tools are in `apps/web/src/features/registry/tools.ts`. New tools go in per-group files, so a group can change without touching the others. The groups are `pdf`, `image`, `dataText`, `files` and `media` (paths below are under `apps/web/src/`):
-
-| What | Where |
-|---|---|
-| Registry entry (and new engine ids in `ENGINE_IDS`) | `features/registry/groups/<group>.ts` |
-| Converter engine loader | `features/engines/groups/<group>.ts` |
-| Instant (simple) tool loader | `tools/instant/groups/<group>.ts` |
-| Custom page | `tools/pages/<group>.ts` |
-| Icon | `components/tool/icons/<group>.ts` |
-
-Registry files import types only, because `vite.config.ts` reads the registry at build time. There are three kinds of tool:
-
-- **Converter** (file in, file out: convert, compress, watermark, …): set `engine: { kind: 'browser', id: '<engine-id>' }`, list the id in the group's `ENGINE_IDS`, and add a loader that returns a `BrowserEngine` (for example `features/engines/ebook/engines.ts`). The shared tool page gives it the queue, options, presets, chaining, history and ZIP download.
-- **Instant** (type, paste or open a file and see the result as you go): set `engine: { kind: 'browser', id: 'instant' }` and an `instant` block, write `tools/instant/<name>.ts` exporting an `InstantTool` (`run(input, options)` returns results such as text blocks with Copy/Download, a stats grid, a table or a file), and add its loader. A test fails if an instant tool has no loader.
-- **Custom page** (an editor or viewer that needs its own UI, such as Redact Image, CSV & Excel Viewer or Trim Video): set `customPage: true` and add a lazily loaded component to `tools/pages/<group>.ts`; it receives the tool's registry entry as `tool`.
-
-The registry tests run `features/registry/validate.ts` over every entry: unique ids, known engine ids, valid categories, inputs, outputs and limits.
+</details>
 
 ---
 
-## 🚀 Quickstart
+## 🔐 How it stays private
 
-### Prerequisites
-- **Node.js:** 22 (the version CI uses)
-- **Python:** 3.12+
-- **FFmpeg:** installed on your system for the YouTube downloader (e.g. `brew install ffmpeg` or `apt install ffmpeg`)
+The tools run in your browser with WebAssembly, WebCodecs, Canvas and on-device AI models served from this site. Only three things use the server: the YouTube downloader, the answers in Chat with PDF, and old `.doc`/`.ppt` files. The server keeps no database and no logs of file names, and deletes output 60 seconds after download. The hosted site counts page views with cookieless [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy); file names and contents are never sent. More in [Architecture](docs/ARCHITECTURE.md) and [Security](docs/SECURITY.md).
 
-### 1. Clone & Install Dependencies
+---
+
+## 💻 For developers
+
 ```bash
 git clone https://github.com/Joel-Joseph-George/convert-it.git
 cd convert-it
 npm install
+npm run dev          # http://localhost:5173
 ```
 
-### 2. Run the Backend API
+Only the YouTube downloader, Chat with PDF and old `.doc`/`.ppt` files need the API. To run it, use Docker, or test everything, see [Development](docs/DEVELOPMENT.md).
 
-To enable Chat with PDF, create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey) and set it in `apps/api/.env` before starting the API. For free-tier usage, use a project on Google's free plan. The other tools work with the key omitted, and only the YouTube downloader, Chat with PDF and old `.doc`/`.ppt` files need the API at all.
+## 📖 Documentation
 
-```dotenv
-GEMINI_API_KEY=your_key_here
-GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-GEMINI_MODEL=gemini-3.1-flash-lite
-```
-
-
-```bash
-cd apps/api
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-
-# Start API on port 8000
-uvicorn app.main:app --reload --port 8000
-```
-
-### 3. Run the Frontend App
-```bash
-# In a new terminal (root or apps/web)
-cd apps/web
-npm run dev
-```
-Open **[http://localhost:5173](http://localhost:5173)** in your browser.
-
-See [Chat with PDF](#-chat-with-pdf) for how to use it. `npm run dev` and `npm run build` fetch the pinned MiniLM model (`public/vendor/models/`) and the background-removal model (`public/vendor/bg-models/`) on first run (`npm run chat-assets -w web` does the same on its own, skipping files already present). The built site serves the model and WASM files from its own origin.
-
----
-
-## 🐳 Docker Deployment
-
-The repository includes a production-ready, multi-stage, non-root Dockerfile.
-
-### Run with Docker Compose (Default In-Memory Queue)
-
-Compose reads `GEMINI_API_KEY`, `GEMINI_BASE_URL` and `GEMINI_MODEL` from the repository-root `.env` or the shell. Copy `.env.example` to `.env` and replace the key placeholder to enable generation. Compose runs the API. Serve the frontend separately with its generated `vendor/` directory.
-
-```bash
-docker compose up --build
-```
-
-### Run with Redis Backend Profile
-```bash
-docker compose --profile redis up --build
-```
-
-### LibreOffice (old `.doc` and `.ppt` files)
-
-The image installs headless LibreOffice by default. It is used only when someone gives Word to PDF a `.doc` file or PowerPoint to PDF a `.ppt` file; `.docx`, `.pptx` and Excel files are converted in the browser. To build a smaller image without it:
-
-```bash
-docker build --build-arg INSTALL_LIBREOFFICE=false -t convertit-api apps/api
-```
-
-Without LibreOffice, `GET /api/limits` reports those tools as unavailable on the server, and the web app says old `.doc` and `.ppt` files can't be converted.
-
-If your network uses a private CA for PyPI, pass a trusted public CA bundle to the build with `--secret id=pip_ca,src=/path/to/ca-bundle.pem`. BuildKit mounts it only while pip installs dependencies.
-
----
-
-## 🧪 Testing & Verification
-
-These are the checks CI runs (`.github/workflows/ci.yml`), in the same order.
-
-```bash
-# ------------------------------
-# Frontend (apps/web)
-# ------------------------------
-cd apps/web
-npm run lint          # ESLint 9 (zero warnings allowed)
-npm run type-check    # Strict TypeScript (tsc --noEmit)
-npm run test          # Vitest unit and component tests
-npx playwright install --with-deps chromium
-npm run chat-assets   # Fetch the MiniLM and background-removal models
-npm run build         # Production build (the PWA e2e tests serve it)
-E2E_SKIP_BUILD=1 npm run test:e2e   # Playwright end-to-end tests (axe, keyboard and 10 screen sizes), split over 4 machines in CI
-npm audit --audit-level=high --omit=dev
-
-# Optional, not in CI: top-5 hit rate on ten Chat with PDF fixture questions
-npm run eval:retrieval
-
-# ------------------------------
-# Backend (apps/api)
-# ------------------------------
-cd apps/api
-ruff check app tests
-ruff format --check app tests
-mypy app tests        # Strict mode
-pytest
-docker build -t convertit-api:ci -f Dockerfile .
-pip-audit --skip-editable
-```
-
-At v0.4.0 the suites hold 381 Vitest tests in 46 files, 220 Playwright tests and 109 pytest tests.
-
----
-
-## 🎥 YouTube Operations & Smoke Test
-
-YouTube frequently updates player configurations. Keep the installation fresh using the provided scripts:
-
-```bash
-# Verify YouTube extraction on candidate server IP
-python scripts/youtube_smoke_test.py
-
-# Bump yt-dlp to latest stable release
-./scripts/bump_ytdlp.sh
-```
-
----
-
-## 📖 Documentation Index
-
+- 🏛️ **[Architecture](docs/ARCHITECTURE.md):** how it is built, the tech stack, Chat with PDF, and how to add a tool.
+- 🧑‍💻 **[Development](docs/DEVELOPMENT.md):** setup, Docker, tests, YouTube operations, and recording the demo clips.
+- 🩺 **[Troubleshooting](docs/TROUBLESHOOTING.md):** Chat with PDF errors and other fixes.
 - 📋 **[Project Roadmap & Backlog](docs/ROADMAP.md):** completed work by release, planned work and the maintenance checklist.
 - 📈 **[Progress Ledger](docs/PROGRESS.md):** build log from Phase 0 onwards, with a section per larger pull request.
 - 🎨 **[Design Notes & Tokens](docs/DESIGN_NOTES.md):** Obsidian Utility and Utilitarian Precision specifications.
@@ -472,7 +315,7 @@ python scripts/youtube_smoke_test.py
 - 🖥️ **[API Service Notes](apps/api/README.md):** running the YouTube downloader on a hosted server (cookies, proxy, Deno).
 - 🔒 **[Security & Hosting](docs/SECURITY.md):** security headers and CSP, server limits, the pre-1.0 audit and the hosting plan.
 - 📦 **[Third-Party Inventory](docs/THIRD_PARTY.md):** dependencies, versions and licenses.
-- 🔬 **[Jellykit R&D](docs/research/jellykit-rnd.md):** research behind the browser-first move and the tool plan.
+- 🔬 **[R&D: a browser-first file toolkit](docs/research/browser-first-rnd.md):** the market survey, browser engine spikes and the tool and platform plan behind the browser-first move.
 
 ---
 

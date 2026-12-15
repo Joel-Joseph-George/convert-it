@@ -15,7 +15,9 @@
     "lint": "eslint . --max-warnings 0",
     "type-check": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "share-images": "node scripts/share-images.mjs",
+    "promo": "node scripts/promo.mjs"
   },
   "dependencies": {
     "@aiden0z/pptx-renderer": "1.4.0",
