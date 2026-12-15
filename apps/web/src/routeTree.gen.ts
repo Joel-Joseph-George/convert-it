@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShareRouteImport } from './routes/share'
+import { Route as HelpOpenFilesRouteImport } from './routes/help.open-files'
 import { Route as ToolsIndexRouteImport } from './routes/tools.index'
 import { Route as ToolsToolIdRouteImport } from './routes/tools.$toolId'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const ShareRoute = ShareRouteImport.update({
   id: '/share',
   path: '/share',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpOpenFilesRoute = HelpOpenFilesRouteImport.update({
+  id: '/help/open-files',
+  path: '/help/open-files',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsIndexRoute = ToolsIndexRouteImport.update({
@@ -38,12 +44,14 @@ const ToolsToolIdRoute = ToolsToolIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/share': typeof ShareRoute
+  '/help/open-files': typeof HelpOpenFilesRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/tools/': typeof ToolsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/share': typeof ShareRoute
+  '/help/open-files': typeof HelpOpenFilesRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/tools': typeof ToolsIndexRoute
 }
@@ -51,20 +59,28 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/share': typeof ShareRoute
+  '/help/open-files': typeof HelpOpenFilesRoute
   '/tools/$toolId': typeof ToolsToolIdRoute
   '/tools/': typeof ToolsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/share' | '/tools/$toolId' | '/tools/'
+  fullPaths: '/' | '/share' | '/help/open-files' | '/tools/$toolId' | '/tools/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/share' | '/tools/$toolId' | '/tools'
-  id: '__root__' | '/' | '/share' | '/tools/$toolId' | '/tools/'
+  to: '/' | '/share' | '/help/open-files' | '/tools/$toolId' | '/tools'
+  id:
+    | '__root__'
+    | '/'
+    | '/share'
+    | '/help/open-files'
+    | '/tools/$toolId'
+    | '/tools/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ShareRoute: typeof ShareRoute
+  HelpOpenFilesRoute: typeof HelpOpenFilesRoute
   ToolsToolIdRoute: typeof ToolsToolIdRoute
   ToolsIndexRoute: typeof ToolsIndexRoute
 }
@@ -83,6 +99,13 @@ declare module '@tanstack/react-router' {
       path: '/share'
       fullPath: '/share'
       preLoaderRoute: typeof ShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help/open-files': {
+      id: '/help/open-files'
+      path: '/help/open-files'
+      fullPath: '/help/open-files'
+      preLoaderRoute: typeof HelpOpenFilesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools/': {
@@ -105,6 +128,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ShareRoute: ShareRoute,
+  HelpOpenFilesRoute: HelpOpenFilesRoute,
   ToolsToolIdRoute: ToolsToolIdRoute,
   ToolsIndexRoute: ToolsIndexRoute,
 }

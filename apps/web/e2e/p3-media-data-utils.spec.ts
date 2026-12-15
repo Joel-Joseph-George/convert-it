@@ -236,7 +236,7 @@ test.describe('files and utilities', () => {
       { name: 'IMG_1.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('one') },
       { name: 'IMG_2.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('two') },
     ]);
-    await page.getByLabel(/^New name/).fill('holiday-{n}');
+    await page.getByRole('textbox', { name: /^New name/ }).fill('holiday-{n}');
     await expect(page.getByRole('region', { name: 'New names' }).getByRole('cell', { name: 'holiday-2.jpg' })).toBeVisible();
     const { name, bytes } = await download(page, page.getByRole('button', { name: 'Download renamed-files.zip' }));
     expect(name).toBe('renamed-files.zip');

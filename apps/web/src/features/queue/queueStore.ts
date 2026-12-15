@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { getToolById } from '../registry/tools';
 import { combinesFiles, defaultStep, runWorkflow, type Step } from '../workflows/conversion';
 import { rememberRun } from '../workflows/library';
-import { LARGE_ZIP_BYTES, saveZip, totalZipBytes, type ZipFileEntry } from '../engines/zipUtil';
+import { LARGE_ZIP_BYTES, totalZipBytes, type ZipFileEntry } from '../engines/zipSize';
 
 export type QueueItemStatus =
   | 'ready'
@@ -376,6 +376,8 @@ export const useQueueStore = create<QueueState>((set, get) => ({
     setProgress(0);
     let last = 0;
     try {
+      // fflate loads only when someone downloads a ZIP.
+      const { saveZip } = await import('../engines/zipUtil');
       await saveZip(entries, `${toolId}_converted_files.zip`, (fraction) => {
         const pct = Math.floor(fraction * 100);
         if (pct !== last) {

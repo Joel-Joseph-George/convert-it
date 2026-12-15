@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePasteFiles } from '@/lib/usePasteFiles';
 import { shortcutLabel, useShortcutHints } from '@/features/command/shortcuts';
+import { moreOf } from './moreOf';
 
 export interface DropZoneProps {
   onFilesAdded: (files: File[]) => void;
@@ -119,11 +120,11 @@ export const DropZone: React.FC<DropZoneProps> = ({
         <span className="text-xs font-medium text-foreground">
           {showHints ? (
             <>
-              Drop more {categoryName} here or{' '}
+              Drop {moreOf(categoryName)} here or{' '}
               <span className="text-primary underline-offset-2 hover:underline">browse storage</span>
             </>
           ) : (
-            <span className="text-primary">Add more {categoryName}</span>
+            <span className="text-primary">Add {moreOf(categoryName)}</span>
           )}
         </span>
         <span className="text-xs text-muted-foreground hidden sm:inline">

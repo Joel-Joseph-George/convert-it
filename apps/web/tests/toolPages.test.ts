@@ -36,7 +36,8 @@ describe('static tool pages', () => {
     expect(html).toContain(`<meta name="description" content="${toolDescription(tool)}" />`);
     expect(html).toContain('<link rel="canonical" href="https://example.test/tools/pdf-to-word" />');
     expect(html).toContain('<meta property="og:url" content="https://example.test/tools/pdf-to-word" />');
-    expect(html).toContain('<meta property="og:image" content="https://example.test/icons/icon-512.png" />');
+    expect(html).toContain('<meta property="og:image" content="https://example.test/og-image.png" />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
     // Only one title and description, and the app still boots from the same script.
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html.match(/name="description"/g)).toHaveLength(1);
@@ -90,3 +91,46 @@ describe('static tool pages', () => {
     expect(outputFile('/tools/pdf-to-word')).toBe('tools/pdf-to-word/index.html');
   });
 });
+
+describe('site address (#124)', () => {
+  it('every page, the sitemap and robots.txt point at convert-it.site, never the old vercel.app address', async () => {
+    const { DEFAULT_SITE_URL, pageMetas, renderPage, robotsTxt, sitemapXml } = await import('@/features/seo/toolPages');
+    const { TOOLS, TOOL_REDIRECTS } = await import('@/features/registry/tools');
+    expect(DEFAULT_SITE_URL).toBe('https://convert-it.site');
+    const pages = pageMetas(TOOLS, TOOL_REDIRECTS);
+    const shell = '<html><head><title>x</title><meta name="description" content="x" /></head><body></body></html>';
+    const all = [...pages.map((p) => renderPage(shell, p, DEFAULT_SITE_URL)), sitemapXml(pages, DEFAULT_SITE_URL), robotsTxt(DEFAULT_SITE_URL)].join('\n');
+    expect(all).not.toContain('vercel.app');
+    expect(robotsTxt(DEFAULT_SITE_URL)).toContain('Sitemap: https://convert-it.site/sitemap.xml');
+  });
+
+  it('the share picture exists and is 1200 × 630', () => {
+    const png = readFileSync(resolve(__dirname, '../public/og-image.png'));
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  });
+});
+
+describe('Content Security Policy (#118)', () => {
+  const vercel = JSON.parse(readFileSync(resolve(__dirname, '../vercel.json'), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const csp = vercel.headers.find((h) => h.source === '/(.*)')?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+  const directive = (name: string): string => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? '';
+
+  it('sends a policy that keeps files from leaving: only the site and the API can be contacted', () => {
+    expect(directive('default-src')).toBe("default-src 'self'");
+    expect(directive('connect-src')).toBe("connect-src 'self' https://convert-it-us.onrender.com blob: data:");
+    expect(directive('frame-ancestors')).toBe("frame-ancestors 'none'");
+    expect(directive('object-src')).toBe("object-src 'none'");
+  });
+
+  it('allows no inline scripts, and no page has any (the live policy would block them)', () => {
+    expect(directive('script-src')).not.toContain('unsafe-inline');
+    const pages = pageMetas(TOOLS, TOOL_REDIRECTS).map((p) => renderPage(indexHtml, p, SITE));
+    for (const html of [indexHtml, ...pages]) {
+      for (const tag of html.match(/<script\b[^>]*>/g) ?? []) expect(tag).toMatch(/\ssrc=/);
+    }
+  });
+});
+

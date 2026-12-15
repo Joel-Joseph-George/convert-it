@@ -59,5 +59,85 @@
         }
       ]
     }
-  }
+  },
+  "file_handlers": [
+    {
+      "action": "/share?opened=1",
+      "name": "PDF",
+      "accept": {
+        "application/pdf": [".pdf"]
+      }
+    },
+    {
+      "action": "/share?opened=1",
+      "name": "Image",
+      "accept": {
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/png": [".png"],
+        "image/webp": [".webp"],
+        "image/gif": [".gif"],
+        "image/bmp": [".bmp"],
+        "image/avif": [".avif"],
+        "image/heic": [".heic"],
+        "image/heif": [".heif"],
+        "image/tiff": [".tif", ".tiff"],
+        "image/svg+xml": [".svg"]
+      }
+    },
+    {
+      "action": "/share?opened=1",
+      "name": "Document",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+        "application/msword": [".doc"],
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
+        "application/vnd.ms-powerpoint": [".ppt"],
+        "application/epub+zip": [".epub"]
+      }
+    },
+    {
+      "action": "/share?opened=1",
+      "name": "Spreadsheet",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel": [".xls"],
+        "application/vnd.oasis.opendocument.spreadsheet": [".ods"],
+        "text/csv": [".csv"],
+        "text/tab-separated-values": [".tsv"]
+      }
+    },
+    {
+      "action": "/share?opened=1",
+      "name": "Text",
+      "accept": {
+        "text/plain": [".txt"],
+        "text/markdown": [".md", ".markdown"],
+        "text/html": [".html", ".htm"],
+        "application/json": [".json"]
+      }
+    },
+    {
+      "action": "/share?opened=1",
+      "name": "Audio",
+      "accept": {
+        "audio/mpeg": [".mp3"],
+        "audio/wav": [".wav"],
+        "audio/mp4": [".m4a"],
+        "audio/aac": [".aac"],
+        "audio/flac": [".flac"],
+        "audio/ogg": [".ogg", ".oga", ".opus"]
+      }
+    },
+    {
+      "action": "/share?opened=1",
+      "name": "Video",
+      "accept": {
+        "video/mp4": [".mp4", ".m4v"],
+        "video/quicktime": [".mov"],
+        "video/webm": [".webm"],
+        "video/x-matroska": [".mkv"],
+        "video/x-msvideo": [".avi"]
+      }
+    }
+  ]
 }

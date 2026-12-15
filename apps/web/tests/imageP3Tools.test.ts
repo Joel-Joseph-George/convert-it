@@ -93,6 +93,11 @@ describe('size guard for TIFF, HEIC and AVIF (#118)', () => {
       code: 'FILE_TOO_LARGE',
     });
     await expect(checkInputSize(bomb(heif('avif', [16000, 16000]), 'big.avif'))).rejects.toMatchObject({ code: 'FILE_TOO_LARGE' });
+    // HEIC to JPG checks too, before heic2any decodes anything.
+    const { heicEngine } = await import('@/features/engines/heicEngine');
+    await expect(
+      heicEngine.run([bomb(heif('heic', [20000, 20000]), 'big.heic')], {}, 'jpg', { onProgress: () => {} }),
+    ).rejects.toMatchObject({ code: 'FILE_TOO_LARGE' });
     await expect(checkInputSize(bomb(heif('heic', [4032, 3024]), 'ok.heic'))).resolves.toBeUndefined();
   });
 });

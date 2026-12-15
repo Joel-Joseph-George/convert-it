@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Link } from '@tanstack/react-router';
 import { useCommandStore } from '@/features/command/commandStore';
 import { useShortcutHints } from '@/features/command/shortcuts';
 
@@ -15,6 +16,9 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-4">
+          <Link to="/help/open-files" className="transition-colors hover:text-foreground">
+            Open with ConvertIt
+          </Link>
           {showHints && (
             <button
               type="button"

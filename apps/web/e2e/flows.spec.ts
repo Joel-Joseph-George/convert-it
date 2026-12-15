@@ -137,7 +137,7 @@ test.describe('ConvertIt E2E Flows (Section 13)', () => {
     expect(scrollWidth).toBeLessThanOrEqual(390);
 
     // Check top bar brand renders
-    await expect(page.locator('text=ConvertIt')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'ConvertIt', exact: true })).toBeVisible();
 
     // Navigate to /tools on mobile
     await page.goto('/tools');

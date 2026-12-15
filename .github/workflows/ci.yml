@@ -51,14 +51,14 @@ jobs:
         run: npm audit --audit-level=high --omit=dev
 
   # The browser tests are most of the CI time and already keep 4 cores busy, so
-  # they are split across 3 machines that run at the same time.
+  # they are split across 4 machines that run at the same time.
   e2e:
-    name: Frontend · browser tests ${{ matrix.shard }} of 3
+    name: Frontend · browser tests ${{ matrix.shard }} of 4
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -112,12 +112,20 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Canonical, Open Graph, sitemap and robots must name convert-it.site (#124).
+      - name: No old site address in the built pages
+        working-directory: apps/web
+        run: |
+          if grep -rl "vercel.app" dist --include='*.html' --include='*.xml' --include='*.txt'; then
+            echo "Built pages still mention vercel.app"; exit 1
+          fi
+
       # Called directly: arguments after `npm run test:e2e --` at the root don't
       # reach Playwright (the root script runs a second npm), so every machine
       # ran all the tests.
       - name: Playwright E2E tests
         working-directory: apps/web
-        run: npx playwright test --shard=${{ matrix.shard }}/3
+        run: npx playwright test --shard=${{ matrix.shard }}/4
         env:
           E2E_SKIP_BUILD: '1'
 

@@ -4,6 +4,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { routeTree } from './routeTree.gen';
 import { initInstallPrompt } from './features/pwa/installPrompt';
+import { initLaunchQueue } from './features/share/launchInbox';
 import { offerReloadOnStaleChunks, watchForUpdates } from './features/pwa/updatePrompt';
 import './styles/globals.css';
 
@@ -40,6 +41,10 @@ if (rootElement && !rootElement.innerHTML) {
 }
 
 initInstallPrompt();
+// Files opened with ConvertIt from the computer's "Open with" menu go to the share page.
+initLaunchQueue(() => {
+  if (router.state.location.pathname !== '/share') void router.navigate({ to: '/share' });
+});
 offerReloadOnStaleChunks();
 
 // Installable PWA: offline shell, cached vendor assets and "Share → ConvertIt".

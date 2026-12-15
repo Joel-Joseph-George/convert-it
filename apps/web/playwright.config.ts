@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /** The service worker only runs in production builds, so PWA tests use `vite preview`. */
-const PREVIEW_URL = 'http://127.0.0.1:4173';
+// Another checkout's preview may already hold 4173 locally; E2E_PREVIEW_PORT picks another.
+const PREVIEW_PORT = process.env.E2E_PREVIEW_PORT ?? '4173';
+const PREVIEW_URL = `http://127.0.0.1:${PREVIEW_PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -25,7 +27,7 @@ export default defineConfig({
     {
       // The P2 and P3 PDF tools and the P3 image, media, data and utility tools on a phone: touch input, a narrow screen and less memory.
       name: 'mobile',
-      testMatch: /(pdf-p[23]-tools|image-p3-tools|p3-media-data-utils)\.spec\.ts/,
+      testMatch: /(pdf-p[23]-tools|image-p3-tools|p3-media-data-utils|open-with)\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     {
@@ -43,7 +45,7 @@ export default defineConfig({
     },
     {
       // CI builds in an earlier step (E2E_SKIP_BUILD=1); locally this builds first.
-      command: `${process.env.E2E_SKIP_BUILD ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1 --port 4173 --strictPort`,
+      command: `${process.env.E2E_SKIP_BUILD ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1 --port ${PREVIEW_PORT} --strictPort`,
       url: PREVIEW_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 240000,
