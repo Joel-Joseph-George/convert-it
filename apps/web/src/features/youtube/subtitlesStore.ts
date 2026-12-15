@@ -120,7 +120,7 @@ export const useSubtitlesStore = create<SubtitlesState>((set, get) => ({
   setFormat: (format) => set({ format }),
 
   buildSubtitleFile: async () => {
-    const { videoUrl, captions, options, selectedKey, format, cueCache } = get();
+    const { videoUrl, captions, options, selectedKey, cueCache } = get();
     const option = options.find((o) => o.key === selectedKey);
     if (!videoUrl || !captions || !option) return null;
     const seq = listSeq;
@@ -153,6 +153,8 @@ export const useSubtitlesStore = create<SubtitlesState>((set, get) => ({
       }
     }
     set({ error: null });
+    // Read the format now: it may have been changed while the track downloaded.
+    const { format } = get();
     return {
       text: formatCues(cues, format),
       filename: captionFilename(captions.title, option.track.lang, format),

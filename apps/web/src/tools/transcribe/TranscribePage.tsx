@@ -7,6 +7,7 @@ import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { formatBytes, formatTime } from '@/features/engines/media/mediaMath';
 import { captionFilename, CAPTION_MIME, formatCues, type CaptionFormat, type Cue } from '@/features/captions/format';
 import { useFinePointer } from '@/lib/device';
+import { copyText } from '@/lib/clipboard';
 import { Panel, inputClass } from '@/tools/media-trim/shared';
 import { downloadBlob } from '@/tools/media-trim/hooks';
 import type { Reply, Work } from './whisper.worker';
@@ -59,6 +60,7 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
   const translateId = React.useId();
 
   const stopWorker = React.useCallback(() => {
+    // Abort first: it settles the pending ask() so the decode loop can close its input.
     abort.current?.abort();
     abort.current = null;
     worker.current?.terminate();
@@ -79,9 +81,17 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
       .catch(() => {});
   };
 
-  /** Send one message and wait for the reply that ends it (ready, segments or error). */
-  const ask = (w: Worker, work: Work, onProgress: (message: string, fraction?: number) => void): Promise<Reply> =>
+  /**
+   * Send one message and wait for the reply that ends it (ready, segments or error).
+   * A terminated worker never replies, so cancelling rejects through `signal`.
+   */
+  const ask = (w: Worker, work: Work, onProgress: (message: string, fraction?: number) => void, signal: AbortSignal): Promise<Reply> =>
     new Promise((resolve, reject) => {
+      if (signal.aborted) {
+        reject(new DOMException('Cancelled', 'AbortError'));
+        return;
+      }
+      signal.addEventListener('abort', () => reject(new DOMException('Cancelled', 'AbortError')), { once: true });
       w.onerror = () => reject(new Error('The speech worker could not start. Reload and try again.'));
       w.onmessage = ({ data }: MessageEvent<Reply>) => {
         if (data.type === 'progress') onProgress(data.message, data.fraction);
@@ -102,7 +112,7 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
     setError(null);
     setStatus({ kind: 'running', message: 'Loading the speech model…', fraction: 0 });
     try {
-      await ask(w, { type: 'load' }, (message, fraction) => setStatus({ kind: 'running', message, fraction: (fraction ?? 0) * 0.15 }));
+      await ask(w, { type: 'load' }, (message, fraction) => setStatus({ kind: 'running', message, fraction: (fraction ?? 0) * 0.15 }), controller.signal);
       let decoded = 0;
       const { decodeForWhisper } = await import('./audio');
       await decodeForWhisper(
@@ -110,7 +120,7 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
         async (audio, start) => {
           const end = start + audio.length / 16000;
           setStatus({ kind: 'running', message: `Transcribing ${formatTime(start, 0)}–${formatTime(end, 0)}…`, fraction: 0.15 + decoded * 0.85 });
-          const reply = await ask(w, { type: 'window', audio, start, language, translate: translate && language !== 'english' }, () => {});
+          const reply = await ask(w, { type: 'window', audio, start, language, translate: translate && language !== 'english' }, () => {}, controller.signal);
           if (controller.signal.aborted) return;
           if (reply.type === 'segments') setCues((prev) => [...prev, ...reply.segments.filter((s) => s.text)]);
         },
@@ -144,7 +154,7 @@ export default function TranscribePage({ tool }: { tool: ToolDefinition }): Reac
   };
 
   const copy = async (): Promise<void> => {
-    await navigator.clipboard?.writeText(formatCues(cues, 'txt'));
+    if (!(await copyText(formatCues(cues, 'txt')))) return;
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   };

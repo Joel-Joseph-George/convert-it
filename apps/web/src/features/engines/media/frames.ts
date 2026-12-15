@@ -66,6 +66,7 @@ type Drawable = HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement;
 async function* framesAt(file: File, times: number[], width: number | undefined, ctx: ConvertContext): AsyncGenerator<{ time: number; image: Drawable; w: number; h: number }> {
   const mb = await loadMediabunny();
   const input = openInput(mb, file);
+  let yielded = 0;
   try {
     if (await input.canRead()) {
       const track = await input.getPrimaryVideoTrack();
@@ -76,12 +77,16 @@ async function* framesAt(file: File, times: number[], width: number | undefined,
       for await (const wrapped of sink.canvasesAtTimestamps(times)) {
         if (ctx.signal?.aborted) throw cancelled();
         const time = times[i++] ?? 0;
-        if (wrapped) yield { time, image: wrapped.canvas, w: wrapped.canvas.width, h: wrapped.canvas.height };
+        if (wrapped) {
+          yielded++;
+          yield { time, image: wrapped.canvas, w: wrapped.canvas.width, h: wrapped.canvas.height };
+        }
       }
       return;
     }
   } catch (err) {
-    if (err instanceof EngineError) throw err;
+    // Fall back only before the first frame: starting over would repeat frames.
+    if (err instanceof EngineError || yielded > 0) throw err;
   } finally {
     input.dispose();
   }

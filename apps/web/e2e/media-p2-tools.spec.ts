@@ -196,6 +196,19 @@ function mediaTests() {
     expect(out?.rms).toBeGreaterThan(0.01);
   });
 
+  test('Change Speed: an AAC file keeps its last moments (the stretcher is flushed)', async ({ page }) => {
+    await page.goto('/tools/change-speed');
+    await setFiles(page, [{ name: 'tone.m4a', mimeType: 'audio/mp4' }]);
+    await page.getByLabel('Speed', { exact: true }).selectOption('2');
+    await page.getByRole('button', { name: /^Convert/ }).click();
+    const { name, bytes } = await download(page);
+    expect(name).toBe('tone-2x.m4a');
+    const out = await level(page, bytes);
+    // 2 s at 2× is 1 s; without the flush the last ~0.1 s went missing.
+    expect(out?.duration).toBeGreaterThan(0.97);
+    expect(out?.duration).toBeLessThan(1.1);
+  });
+
   test('Volume: -12 dB makes the sound quieter; normalise reaches the target', async ({ page }) => {
     const source = await level(page, await readFile(fixture('tone.wav')));
     await page.goto('/tools/audio-volume');
@@ -272,6 +285,17 @@ function mediaTests() {
     expect(sheet.name).toBe('clip-contact-sheet.png');
     // 3 × 320 px cells with 8 px gaps; 2 rows of 180 px pictures + 20 px labels.
     expect(pngSize(sheet.bytes)).toEqual({ width: 8 + 3 * 328, height: 8 + 2 * 208 });
+  });
+
+  test('Transcribe: Cancel stops a run cleanly and the next run works', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.goto('/tools/transcribe');
+    await setFiles(page, [{ name: 'speech.mp3', mimeType: 'audio/mpeg' }]);
+    await page.getByRole('button', { name: 'Transcribe', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Transcribe', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: 'Transcribe', exact: true }).click();
+    await expect(page.getByTestId('transcript')).toContainText(/quick brown fox/i, { timeout: 200_000 });
   });
 
   test('Transcribe: Whisper writes the words, exported as SRT, VTT and TXT', async ({ page }) => {

@@ -174,12 +174,34 @@ describe('LoudnessMeter (BS.1770)', () => {
     expect(planNormalise(-10, 0.5, -16).gainDb).toBe(-6);
   });
 
-  it('applies gain and never clips past ±1', () => {
-    const plane = Float32Array.from([0.5, -0.5, 0.9]);
+  it('applies gain and rounds off peaks above -1 dBFS instead of clipping', () => {
+    const plane = Float32Array.from([0.2, -0.2, 0.46, -0.46, 0.5, 5]);
     applyGain(plane, dbToGain(6));
-    expect(plane[0]).toBeCloseTo(0.9976, 3);
-    expect(plane[2]).toBe(1);
+    // Below the knee the gain is exact.
+    expect(plane[0]).toBeCloseTo(0.399, 3);
+    expect(plane[1]).toBeCloseTo(-0.399, 3);
+    // Above it, peaks stay below 1, keep their sign and order.
+    const [, , a = 0, b = 0, c = 0, d = 0] = plane;
+    expect(a).toBeGreaterThan(0.891);
+    expect(b).toBeCloseTo(-a, 6);
+    expect(c).toBeGreaterThan(a);
+    expect(c).toBeLessThan(1);
+    expect(d).toBeGreaterThanOrEqual(c);
+    expect(d).toBeLessThanOrEqual(1);
     expect(dbToGain(-6)).toBeCloseTo(0.501, 3);
+  });
+});
+
+describe('Resampler flush', () => {
+  it.each([0.5, 1.5, 4])('push + flush gives the whole input at %sx', (speed) => {
+    const r = new Resampler(1, speed);
+    let total = 0;
+    for (let k = 0; k < 10; k++) total += r.push([new Float32Array(4800).fill(0.25)])[0]?.length ?? 0;
+    const tail = r.flush()[0] ?? new Float32Array(0);
+    total += tail.length;
+    expect(Math.abs(total - 48000 / speed)).toBeLessThanOrEqual(1);
+    expect([...tail].every((v) => v === 0.25)).toBe(true);
+    expect(r.flush()[0]?.length).toBe(0);
   });
 });
 

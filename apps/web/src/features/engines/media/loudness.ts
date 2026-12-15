@@ -144,10 +144,18 @@ export function planNormalise(measuredLufs: number, peak: number, targetLufs: nu
   return { gainDb: wanted, peakLimited: false };
 }
 
-/** Multiply in place and keep every sample within [-1, 1]. */
+/** Above this (-1 dBFS) peaks are rounded off instead of clipped. */
+const KNEE = 10 ** (-1 / 20);
+
+/**
+ * Multiply in place. Samples that would pass -1 dBFS go through a soft knee
+ * (tanh), so a big boost rounds its loudest peaks off instead of clipping
+ * them square, and nothing goes past ±1.
+ */
 export function applyGain(plane: Float32Array, gain: number): void {
   for (let i = 0; i < plane.length; i++) {
     const v = (plane[i] ?? 0) * gain;
-    plane[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+    const a = Math.abs(v);
+    plane[i] = a <= KNEE ? v : Math.sign(v) * (KNEE + (1 - KNEE) * Math.tanh((a - KNEE) / (1 - KNEE)));
   }
 }

@@ -88,6 +88,6 @@ self.onmessage = async ({ data }: MessageEvent<Work>) => {
     });
   } catch (error) {
     engine = undefined;
-    post({ type: 'error', message: `The speech model could not run (${describe(error)}). Press "Clear stored data" and try again.` });
+    post({ type: 'error', message: `The speech model could not run (${describe(error)}). Reload the page and try again; if it keeps failing, clear this site's data in your browser settings so the model downloads again.` });
   }
 };

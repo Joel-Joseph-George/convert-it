@@ -238,6 +238,20 @@ export class Resampler {
     this.position = pos - consumed;
     return out;
   }
+
+  /** The last input sample(s) that push() keeps for interpolation, held flat. */
+  flush(): Float32Array[] {
+    const available = this.carry[0]?.length ?? 0;
+    const count = Math.max(0, Math.ceil((available - this.position) / this.speed));
+    const out = this.carry.map((ch) => {
+      const target = new Float32Array(count);
+      for (let i = 0; i < count; i++) target[i] = ch[Math.min(available - 1, Math.floor(this.position + i * this.speed))] ?? 0;
+      return target;
+    });
+    this.carry = this.carry.map(() => new Float32Array(0));
+    this.position = 0;
+    return out;
+  }
 }
 
 /** Join planar chunks end to end. */

@@ -116,6 +116,11 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
     let audioOptions: MB.ConversionAudioOptions = { discard: true };
     if (audio) {
       const audioEnd = await audio.computeDuration();
+      // The decoded end can fall short of the packet end (AAC priming and padding,
+      // Opus pre-skip), so the last packet's start marks the final sample too.
+      const lastPacket = await new mb.EncodedPacketSink(audio).getPacket(Infinity, { metadataOnly: true }).catch(() => null);
+      const lastStart = lastPacket?.timestamp ?? Infinity;
+      let flushed = false;
       let stretcher: TimeStretcher | Resampler | null = null;
       let rate = 0;
       let channels = 0;
@@ -123,7 +128,7 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
       let origin = 0;
       const process = (sample: MB.AudioSample): MB.AudioSample | null => {
         const planes = samplePlanes(sample);
-        const last = sample.timestamp + sample.duration >= audioEnd - 1e-3;
+        const last = !flushed && (sample.timestamp + sample.duration >= audioEnd - 1e-3 || sample.timestamp >= lastStart - 1e-3);
         if (!stretcher) {
           rate = sample.sampleRate;
           channels = sample.numberOfChannels;
@@ -132,7 +137,10 @@ async function speedWithMediabunny(file: File, opts: SpeedOptions, ctx: ConvertC
         }
         sample.close();
         let out = stretcher.push(planes);
-        if (last && stretcher instanceof TimeStretcher) out = concatPlanar([out, stretcher.flush()], channels);
+        if (last) {
+          flushed = true;
+          out = concatPlanar([out, stretcher.flush()], channels);
+        }
         const frames = out[0]?.length ?? 0;
         if (!frames) return null;
         const result = planesSample(mb, out, rate, origin + written / rate);

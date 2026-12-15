@@ -124,8 +124,8 @@ def test_validate_lang_rejects_anything_else(lang: str) -> None:
 def test_summaries_skip_live_chat_and_bad_chapters() -> None:
     tracks = yc.summarize_tracks(INFO)
     assert tracks == [
-        {"lang": "en", "name": "en", "auto": False},
         {"lang": "en-orig", "name": "English (Original)", "auto": True},
+        {"lang": "en", "name": "en", "auto": False},
         {"lang": "fr", "name": "French", "auto": True},
     ]
     assert yc.summarize_chapters(INFO) == [
@@ -133,6 +133,19 @@ def test_summaries_skip_live_chat_and_bad_chapters() -> None:
         {"start": 5.5, "end": 19.0, "title": "Elephants"},
     ]
     assert yc.summarize_chapters({}) == []
+
+
+def test_track_cap_keeps_original_auto_captions() -> None:
+    fmt = [{"ext": "json3", "url": CAPTION_URL}]
+    langs = [f"{a}{b}" for a in "abcdefghijklmnopqrstuvwxyz" for b in "abcdefghijklmnopqrstuvwxyz"]
+    info = {
+        "subtitles": dict.fromkeys(langs[:400], fmt),
+        "automatic_captions": {"zu-orig": fmt, **dict.fromkeys(langs[:150], fmt)},
+    }
+    tracks = yc.summarize_tracks(info)
+    assert len(tracks) == yc.MAX_TRACKS
+    assert tracks[0] == {"lang": "zu-orig", "name": "zu-orig", "auto": True}
+    assert all(not t["auto"] for t in tracks[1:])
 
 
 def test_caption_url_only_youtube_https() -> None:
@@ -233,7 +246,7 @@ async def test_captions_lists_tracks_and_chapters(client: AsyncClient) -> None:
     assert body["id"] == "jNQXAC9IVRw"
     assert body["title"] == "Me at the zoo"
     assert body["durationSec"] == 19
-    assert [t["lang"] for t in body["tracks"]] == ["en", "en-orig", "fr"]
+    assert [t["lang"] for t in body["tracks"]] == ["en-orig", "en", "fr"]
     assert body["chapters"][1]["title"] == "Elephants"
     # Only the canonical URL reaches yt-dlp, and nothing is downloaded.
     assert FakeYDL.calls[0]["extract"] == "https://www.youtube.com/watch?v=jNQXAC9IVRw"

@@ -60,8 +60,9 @@ export const mediaCompressEngine: BrowserEngine = {
 };
 
 /**
- * Remove Audio, Change Speed and Volume run on the converter page; Crop &
- * Rotate has its own page but can be driven here too. The tool id says which.
+ * Remove Audio, Change Speed and Volume run on the converter page; the tool id
+ * says which. Crop & Rotate shares the engine id but needs its own page (the
+ * crop is drawn on the preview), so it gets the page-only message here.
  */
 export const mediaEditEngine: BrowserEngine = {
   id: 'media-edit',
@@ -85,6 +86,8 @@ export const mediaEditEngine: BrowserEngine = {
             )
           );
           break;
+        case 'crop-rotate-video':
+          throw new EngineError('INVALID_OPTIONS', 'Open this tool on its own page to use it.');
         default:
           throw new EngineError('INVALID_OPTIONS', `Unknown media edit "${ctx.toolId ?? ''}".`);
       }

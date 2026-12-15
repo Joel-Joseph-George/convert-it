@@ -62,7 +62,11 @@ export default function ScreenRecorderPage({ tool }: { tool: ToolDefinition }): 
         const d = info?.duration || fallbackDuration;
         if (d > 0) {
           setDuration(d);
-          setRange({ start: 0, end: d });
+          // Keep a selection the user already made while this was loading; only an
+          // untouched (whole-recording) selection grows to the real length.
+          setRange((prev) =>
+            prev.start === 0 && prev.end === fallbackDuration ? { start: 0, end: d } : clampRange(prev.start, Math.min(prev.end, d), d, MIN_LENGTH)
+          );
         }
       })
       .catch(() => {});

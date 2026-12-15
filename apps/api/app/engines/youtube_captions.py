@@ -78,20 +78,25 @@ def _track_lists(info: dict[str, Any]) -> list[tuple[bool, dict[str, Any]]]:
 
 
 def summarize_tracks(info: dict[str, Any]) -> list[dict[str, Any]]:
-    """Caption tracks the video has: manual subtitles first, then auto-captions."""
-    tracks: list[dict[str, Any]] = []
+    """Caption tracks the video has, at most MAX_TRACKS.
+
+    Order: the original-language auto-captions ("xx-orig"), then uploaded
+    subtitles, then YouTube's machine translations, so the cap only ever drops
+    translations (the browser sorts the list for display).
+    """
+    found: list[tuple[int, str, dict[str, Any]]] = []
     for auto, by_lang in _track_lists(info):
-        for lang, formats in sorted(by_lang.items()):
+        for lang, formats in by_lang.items():
             if not isinstance(lang, str) or not LANG_PATTERN.match(lang):
                 continue  # e.g. "live_chat", which is not a caption track
             if not isinstance(formats, list) or not formats:
                 continue
             first = formats[0] if isinstance(formats[0], dict) else {}
             name = str(first.get("name") or lang)[:80]
-            tracks.append({"lang": lang, "name": name, "auto": auto})
-            if len(tracks) >= MAX_TRACKS:
-                return tracks
-    return tracks
+            rank = (0 if lang.endswith("-orig") else 2) if auto else 1
+            found.append((rank, lang, {"lang": lang, "name": name, "auto": auto}))
+    found.sort(key=lambda item: (item[0], item[1]))
+    return [track for _rank, _lang, track in found[:MAX_TRACKS]]
 
 
 def summarize_chapters(info: dict[str, Any]) -> list[dict[str, Any]]:
