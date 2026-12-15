@@ -5,6 +5,7 @@ import {
   Camera,
   Crop,
   Download,
+  Images,
   Loader2,
   RotateCw,
   Trash2,
@@ -25,6 +26,8 @@ import {
   type ScanPaper,
 } from '@/features/engines/pdf/scan';
 import { downloadBlob, formatBytes } from '@/tools/image-editor/render';
+import { createZipArchive } from '@/features/engines/zipUtil';
+import { scanImageNames } from '@/features/engines/pdf/scan';
 import { ContinueWith } from '@/tools/pdf-pages/ContinueWith';
 import { pdfFile } from '@/tools/pdf-pages/openPdfIn';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
@@ -58,10 +61,11 @@ function settingsKey(item: ScanItem, filter: ScanFilter): string {
   return `${item.quad.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)}`).join(';')}|${item.rotation}|${filter}`;
 }
 
-function todayName(): string {
+/** "scan_2026-12-15": the start of every saved file's name. */
+function todayBase(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
-  return `scan_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.pdf`;
+  return `scan_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
 /** Scan to PDF: take or pick photos of pages, straighten each by its corners, save one PDF. */
@@ -73,7 +77,7 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
   const [filter, setFilter] = React.useState<ScanFilter>('color');
   const [paper, setPaper] = React.useState<ScanPaper>('a4');
   const [adding, setAdding] = React.useState(0);
-  const [busy, setBusy] = React.useState(false);
+  const [busy, setBusy] = React.useState<null | 'pdf' | 'images'>(null);
   const [progress, setProgress] = React.useState(0);
   const [saved, setSaved] = React.useState<string | null>(null);
   const [output, setOutput] = React.useState<File | null>(null);
@@ -260,19 +264,26 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
     setAnnouncement(`Page moved to position ${index + by + 1}.`);
   };
 
+  /** Straighten and filter every page, in order, as JPEGs. */
+  const renderPages = async (): Promise<{ blob: Blob; width: number; height: number }[]> => {
+    const pages = [];
+    for (const [i, item] of items.entries()) {
+      pages.push(await processScan(item.photo, item.quad, item.rotation, filter, MAX_SCAN_SIDE));
+      setProgress(Math.round(((i + 1) / items.length) * 100));
+    }
+    return pages;
+  };
+
   const save = async (): Promise<void> => {
-    setBusy(true);
+    setBusy('pdf');
     setError(null);
     setProgress(0);
     try {
+      const rendered = await renderPages();
       const pages = [];
-      for (const [i, item] of items.entries()) {
-        const { blob, width, height } = await processScan(item.photo, item.quad, item.rotation, filter, MAX_SCAN_SIDE);
-        pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width, height });
-        setProgress(Math.round(((i + 1) / items.length) * 100));
-      }
+      for (const { blob, width, height } of rendered) pages.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), width, height });
       const bytes = await buildScanPdf(pages, paper);
-      const name = todayName();
+      const name = `${todayBase()}.pdf`;
       const blob = pdfBlob(bytes);
       downloadBlob(blob, name);
       setOutput(pdfFile(blob, name));
@@ -280,7 +291,36 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
     } catch (err) {
       setError(err instanceof EngineError ? err.message : 'Could not make the PDF.');
     } finally {
-      setBusy(false);
+      setBusy(null);
+    }
+  };
+
+  /** The same straightened pages as JPG pictures: one file, or a ZIP for several. */
+  const saveImages = async (): Promise<void> => {
+    setBusy('images');
+    setError(null);
+    setProgress(0);
+    try {
+      const rendered = await renderPages();
+      const names = scanImageNames(todayBase(), rendered.length);
+      const first = rendered[0];
+      let name: string;
+      let blob: Blob;
+      if (rendered.length === 1 && first) {
+        name = names[0] ?? `${todayBase()}.jpg`;
+        blob = first.blob;
+      } else {
+        name = `${todayBase()}.zip`;
+        blob = await createZipArchive(rendered.map((page, i) => ({ name: names[i] ?? `page_${i + 1}.jpg`, data: page.blob })));
+      }
+      downloadBlob(blob, name);
+      // Continue with is for PDFs: pictures have nowhere to go next here.
+      setOutput(null);
+      setSaved(`${name} · ${formatBytes(blob.size)} · ${rendered.length} ${rendered.length === 1 ? 'picture' : 'pictures'}`);
+    } catch (err) {
+      setError(err instanceof EngineError ? err.message : 'Could not save the pictures.');
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -524,16 +564,26 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
                 </select>
               </label>
               <label className="block space-y-1.5">
-                <span className="text-xs text-muted-foreground">Paper size</span>
+                <span className="text-xs text-muted-foreground">Paper size (PDF)</span>
                 <select className={selectClass} value={paper} onChange={(e) => setPaper(e.target.value as ScanPaper)}>
                   <option value="a4">A4</option>
                   <option value="letter">US Letter</option>
                   <option value="fit">Same shape as the page</option>
                 </select>
               </label>
-              <Button type="button" className="w-full gap-1.5" disabled={busy || items.length === 0} onClick={() => void save()}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                {busy ? `Making PDF… ${progress}%` : 'Save PDF'}
+              <Button type="button" className="w-full gap-1.5" disabled={busy !== null || items.length === 0} onClick={() => void save()}>
+                {busy === 'pdf' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                {busy === 'pdf' ? `Making PDF… ${progress}%` : 'Save PDF'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full gap-1.5"
+                disabled={busy !== null || items.length === 0}
+                onClick={() => void saveImages()}
+              >
+                {busy === 'images' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Images className="h-4 w-4" />}
+                {busy === 'images' ? `Saving pictures… ${progress}%` : items.length > 1 ? 'Save as JPG pictures (ZIP)' : 'Save as JPG picture'}
               </Button>
               {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
               {saved && output && <ContinueWith file={output} from="scan-to-pdf" />}
