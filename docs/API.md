@@ -67,7 +67,7 @@ Public operational health status. Does not touch third-party upstreams or YouTub
 ```json
 {
   "status": "ok",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "uptimeSec": 420,
   "ytdlpVersion": "2026.10.26",
   "ytCookiesFileAvailable": false,

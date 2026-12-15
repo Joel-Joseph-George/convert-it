@@ -1,12 +1,24 @@
 # ConvertIt: Project Status & Roadmap
 
-> **Current Version:** `v0.4.0` (browser-first: 64 tools, 62 of them in the browser)  
+> **Current Version:** `v1.0.0` (December 2026: every tool runs in the browser except the YouTube downloader and Chat with PDF)  
 > **Repository:** [ConvertIt](https://github.com/Joel-Joseph-George/convert-it.git)  
 > **Status:** Deployed (web on Vercel, API on Render). Tools in 8 categories, all running in the browser except two: only the YouTube downloader and Chat with PDF use the server (plus old `.doc`/`.ppt` files in Word and PowerPoint to PDF). The YouTube downloader is kept but is not the home page focus, because YouTube blocks hosted servers (#1).
 
 ---
 
 ## 1. What Has Been Completed
+
+### v1.0.0 (December 2026)
+
+The P2 and P3 tool batches, the platform work and the polish before 1.0. Details are in section 2 ("Planned work") and in `docs/PROGRESS.md`.
+
+- [x] **Device-specific interface and faster CI** (#110, #111, #113): shortcuts and wording that match the device; the browser tests split across machines.
+- [x] **P2 tools** (#89, #90, #91, #92, #93, #102; PRs #112, #115, #116, #123): images, PDF, data, text, utilities, video and audio, Whisper transcription on the device and YouTube subtitles.
+- [x] **P3 tools and the image extender** (#94, #120; PRs #126, #127, #128): PDF viewer and annotator, Scan to PDF, PDF to PowerPoint, repair, photo filters, text on images, screenshot beautifier, image extender, merge videos, subtitles, text redactor, batch rename, barcodes and colours.
+- [x] **Platform, security and SEO** (#118, #122, #124; PR #129): security headers and a Content Security Policy, Open with ConvertIt, the convert-it.site domain, a share image and a faster first paint on phones.
+- [x] **Gap sweep** (#121, #131; PR #132): WMV, FLV, 3GP and MPG; video resolution; GIF trim; GIFs in Frame Extractor; Word to Text & HTML; Voice Recorder; Continue with; format pages.
+- [x] **Scan on phones** (PR #133) and the **README refresh, demo clips, posters and promo videos** (#117; PR #130).
+- [x] **Dependencies** (#96, #97, #98, #101, #106, #107, #108, #114): ESLint 10, jest-dom 8, yt-dlp 2026.12.12 and grouped updates.
 
 ### v0.4.0 (December 2026)
 
@@ -84,8 +96,8 @@
 - [x] **Multi-Stage Dockerfile:** Non-root user (`appuser:10001`), lightweight base, with `ARG INSTALL_LIBREOFFICE=true|false`.
 
 ### 🧪 Verification & Testing
-- [x] **Frontend Unit & Component Tests:** 381 Vitest tests in 46 files at v0.4.0 (138 at v0.3.0, 93 at v0.2.0, 69 at v0.1.0).
-- [x] **E2E Browser Tests:** 220 Playwright tests at v0.4.0 (22 at v0.3.0, 7 at v0.2.0): core flows, Chat with PDF, workflows, every tool group, Office and media in the browser with off-device requests blocked, the PWA, axe scans and a keyboard pass over every tool page.
+- [x] **Frontend Unit & Component Tests:** 800 Vitest tests in 61 files at v1.0.0 (381 at v0.4.0, 138 at v0.3.0, 93 at v0.2.0, 69 at v0.1.0).
+- [x] **E2E Browser Tests:** 653 Playwright tests in 29 files at v1.0.0, counting the desktop, Pixel 7 and installed-app runs (220 at v0.4.0, 22 at v0.3.0, 7 at v0.2.0): core flows, Chat with PDF, workflows, every tool group, Office and media in the browser with off-device requests blocked, the PWA, axe scans and a keyboard pass over every tool page.
 - [x] **Backend Integration Tests:** 109 pytest tests at v0.4.0 (111 at v0.3.0, 105 at v0.2.0, 44 at v0.1.0), including job lifecycle, access-code and rate-limit checks. The count fell when the server PDF engines were removed (#56).
 - [x] **Security Audits:** 0 known vulnerabilities via `pip-audit`.
 
@@ -94,7 +106,7 @@
 ## 2. Immediate Next Steps
 
 ### Planned work
-The plan in `docs/research/browser-first-rnd.md` (section 8) is done up to P1: #57–#70 are closed (see v0.4.0 above). Next:
+The plan in `docs/research/browser-first-rnd.md` (section 8) is done: P1 shipped in v0.4.0, and P2, P3 and the platform work in v1.0.0. Next after 1.0: UI translations (#95). Done for 1.0:
 - **P2 and P3 tools** from the R&D (section 4 of `docs/research/browser-first-rnd.md`), to be filed as a few bundled issues by category.
   - [x] **P2 images (#90)** and **Resize Image in pixels (#102)**: Remove White Background, Stitch Images, Split Image, Border & Rounded Corners, GIF Maker, Compare Images, Colour Palette, Image to Base64; Resize Image gets a Percentage/Pixels mode with an aspect-ratio lock. The SVG Optimizer and Social Media Image Resizer from #93 came in the same PR; the rest of #93 is separate.
   - [x] **P2 PDF (#89)**: PDF Editor gains Duplicate, Reverse and Keep odd/even; Header & Footer (shares its layout with Add Page Numbers); Fill PDF Form; Text to PDF and HTML to PDF; Crop PDF (drawn or detected margins); Resize PDF Pages and margins; Merge Front & Back Scans; N-up PDF; secure Redact PDF (redacted pages rebuilt as images); Compare PDFs (pixel overlay and text diff); Change PDF Password and permissions (qpdf WASM). All in the browser.
