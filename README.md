@@ -526,7 +526,7 @@ npm run share-images               # the 1200 × 630 link preview (public/og-ima
 | [`docs/media/promo-16x9.mp4`](docs/media/promo-16x9.mp4) | About 30 s: title, merge PDFs, extend a photo, the command palette, end card |
 | [`docs/media/promo-9x16.mp4`](docs/media/promo-9x16.mp4) | About 17 s for stories: title, the app on a phone, end card |
 
-The tool counts on the posters come from the registry at the time of the run.
+The posters and the share image state no tool count, so they never go out of date: they say what ConvertIt does (everyday PDF, photo, video and document tools, all in the browser, nothing uploaded).
 
 <p align="center"><img src="docs/media/poster-16x9.png" width="640" alt="ConvertIt poster: every file tool you need, right in your browser; nothing leaves your device"></p>
 

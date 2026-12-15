@@ -316,6 +316,15 @@ async function screenshots(browser) {
     await page.goto(`${BASE}${url}`);
     await page.locator('h1').first().waitFor();
     await page.evaluate(() => document.fonts.ready);
+    // The posters sell what the app does, not a tool count (it changes with every new tool).
+    await page.evaluate(() => {
+      const count = /\d+ of \d+ tools never upload/;
+      for (const el of document.querySelectorAll('p, span, div')) {
+        // Only the innermost element holding the line, never a wrapper around the page.
+        const own = count.test(el.textContent ?? '') && ![...el.children].some((c) => count.test(c.textContent ?? ''));
+        if (own) el.style.visibility = 'hidden';
+      }
+    });
     await page.waitForTimeout(600);
     const png = await page.screenshot({ type: 'png' });
     await context.close();
@@ -323,7 +332,7 @@ async function screenshots(browser) {
   };
   return {
     desktop: await shot('/', { width: 1280, height: 800 }),
-    phone: await shot('/tools', PHONE, true),
+    phone: await shot('/', PHONE, true),
   };
 }
 
