@@ -16,10 +16,6 @@ import {
   SquareRoundCorner,
   Stamp,
   Brackets,
-  SlidersHorizontal,
-  Type,
-  MonitorSmartphone,
-  Expand,
 } from 'lucide-react';
 
 /** Icons for this group's tools, keyed by registry id. */
@@ -40,8 +36,4 @@ export const ICONS: Record<string, LucideIcon> = {
   'image-to-base64': Brackets,
   'svg-optimizer': FileCode2,
   'social-image-resizer': Ratio,
-  'photo-filters': SlidersHorizontal,
-  'image-caption': Type,
-  'screenshot-beautifier': MonitorSmartphone,
-  'image-extender': Expand,
 };
