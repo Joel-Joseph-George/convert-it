@@ -53,7 +53,8 @@ export function parseTime(text: string, unit: TimeUnit = 'auto'): ParsedTime {
   }
   const ms = Date.parse(trimmed);
   if (Number.isNaN(ms)) throw new Error('Not a date or timestamp this tool can read. Try a Unix timestamp (1700000000) or ISO 8601 (2024-05-01T12:30:00Z).');
-  const hasZone = /(z|[+-]\d{2}:?\d{2}|gmt|utc)\s*$/i.test(trimmed);
+  // Z, an offset, GMT/UTC, or a zone abbreviation such as EST or CEST at the end.
+  const hasZone = /(z|[+-]\d{2}:?\d{2}|gmt|utc|\b[a-z]{2,4}t)\s*$/i.test(trimmed);
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
   return { ms, readAs: hasZone ? 'Date with a time zone' : dateOnly ? 'Date (midnight UTC)' : 'Date in your local time zone' };
 }

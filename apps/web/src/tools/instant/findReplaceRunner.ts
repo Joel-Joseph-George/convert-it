@@ -23,6 +23,7 @@ interface WorkerLike {
   postMessage: (message: unknown) => void;
   terminate: () => void;
   onmessage: ((event: MessageEvent) => void) | null;
+  onerror?: ((event: ErrorEvent) => void) | null;
 }
 
 export type WorkerFactory = () => WorkerLike;
@@ -68,6 +69,15 @@ export class FindReplaceRunner {
         this.pending = null;
         if (data.ok && data.value) resolve(data.value);
         else reject(new Error(data.error ?? 'Search failed.'));
+      };
+      // A worker that fails to load or crashes is reported as such, not as a slow pattern.
+      worker.onerror = (event: ErrorEvent) => {
+        event.preventDefault();
+        if (this.pending?.id !== id) return;
+        clearTimeout(timer);
+        this.pending = null;
+        this.stop();
+        reject(new Error('The search could not run. Reload the page and try again.'));
       };
       worker.postMessage({ id, text, options });
     });

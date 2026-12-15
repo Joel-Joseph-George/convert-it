@@ -31,6 +31,10 @@ export default function EncryptFilePage({ tool }: { tool: ToolDefinition }): Rea
   const [error, setError] = React.useState('');
   const [result, setResult] = React.useState<{ blob: Blob; filename: string } | null>(null);
 
+  // The file on screen, so a run that finishes after the user picked another file doesn't show its result.
+  const current = React.useRef<File | null>(null);
+  current.current = file;
+
   const reset = (): void => {
     setResult(null);
     setError('');
@@ -59,18 +63,19 @@ export default function EncryptFilePage({ tool }: { tool: ToolDefinition }): Rea
     if (!file || !canRun) return;
     setBusy(true);
     reset();
+    const stillShown = (): boolean => current.current === file;
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (mode === 'encrypt') {
         const out = await encryptBytes(bytes, file.name, password);
-        setResult({ blob: new Blob([out as BlobPart], { type: 'application/octet-stream' }), filename: `${file.name}.${ENCRYPTED_EXTENSION}` });
+        if (stillShown()) setResult({ blob: new Blob([out as BlobPart], { type: 'application/octet-stream' }), filename: `${file.name}.${ENCRYPTED_EXTENSION}` });
       } else {
         const out = await decryptBytes(bytes, password);
         const filename = out.fileName === 'decrypted-file' ? withoutEncryptedExtension(file.name) : out.fileName;
-        setResult({ blob: new Blob([out.data as BlobPart]), filename });
+        if (stillShown()) setResult({ blob: new Blob([out.data as BlobPart]), filename });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (stillShown()) setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }

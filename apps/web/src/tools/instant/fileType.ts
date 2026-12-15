@@ -15,7 +15,7 @@ function summary(check: FileCheck): InstantOutput {
   if (check.verdict === 'match') {
     return { kind: 'message', tone: 'ok', text: `${check.name} is a ${check.detected.label}, as its extension (${ext}) says.` };
   }
-  const usual = check.detected.extensions.filter(Boolean).map((e) => `.${e}`).join(', ');
+  const usual = check.detected.extensions.filter(Boolean).slice(0, 4).map((e) => `.${e}`).join(', ');
   return {
     kind: 'message',
     tone: 'error',

@@ -206,7 +206,8 @@ describe('File type detector', () => {
       [bytes('fLaC'), 'FLAC audio'],
       [bytes([0x1f, 0x8b, 8]), 'Gzip archive'],
       [bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), 'Microsoft Office 97–2003 file'],
-      [bytes('MZ', [0x90, 0]), 'Windows program'],
+      [bytes('MZ', [0x90, 0], new Array<number>(60).fill(0)), 'Windows program'],
+      [bytes('BM', [0x46, 0, 0, 0, 0, 0, 0, 0, 0x36, 0, 0, 0, 40, 0, 0, 0]), 'BMP image'],
       [bytes('CVTE', [1, 1]), 'ConvertIt encrypted file'],
       [bytes('<?xml version="1.0"?><svg xmlns="x">'), 'SVG image'],
       [bytes('<!DOCTYPE html><html>'), 'HTML page'],
@@ -235,6 +236,18 @@ describe('File type detector', () => {
     expect(verdictFor('png', png)).toBe('match');
     expect(verdictFor('pdf', png)).toBe('mismatch');
     expect(verdictFor('bin', null)).toBe('unknown');
+  });
+
+  it("doesn't call text files misnamed just because of how they start", () => {
+    // A README that opens with a badge link, an RSS feed, a CSV whose first column is "BMI", a script starting "MZ".
+    expect(verdictFor('md', detectType(bytes('[![Build](https://x/y.svg)](https://x)\n# Title\n')))).toBe('match');
+    expect(verdictFor('rss', detectType(bytes('<?xml version="1.0"?><rss version="2.0">')))).toBe('match');
+    const csv = detectType(bytes('BMI,Age,Weight\n22.5,30,70\n'));
+    expect(csv?.label).toBe('Plain text');
+    expect(verdictFor('csv', csv)).toBe('match');
+    expect(detectType(bytes('MZ notes about the build: nothing to see here, just some plain words in a file.\n'))?.label).toBe('Plain text');
+    // Text named like a binary type is still flagged.
+    expect(verdictFor('pdf', detectType(bytes('hello')))).toBe('mismatch');
   });
 
   it('reads only the start (and end, for ZIPs) of a file', async () => {

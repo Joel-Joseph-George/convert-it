@@ -65,17 +65,27 @@ export function stackSheets(sheets: SourceSheet[], header: boolean, addSource: b
   if (!header) {
     return tables.flatMap((t) => t.rows.map((r) => (addSource ? [t.source, ...r] : r)));
   }
+  // Each sheet's header names, made unique within that sheet: a blank header becomes "Column 3" and a
+  // repeated one "Name (2)", so two columns never collapse into one and lose data.
+  const headsOf = (row: Row): string[] => {
+    const seen = new Map<string, number>();
+    return row.map((h, i) => {
+      const name = String(h ?? '').trim() || `Column ${i + 1}`;
+      const n = (seen.get(name.toLowerCase()) ?? 0) + 1;
+      seen.set(name.toLowerCase(), n);
+      return n === 1 ? name : `${name} (${n})`;
+    });
+  };
+  const heads = tables.map((t) => headsOf(t.rows[0] ?? []));
   const columns: string[] = [];
-  const keyOf = (h: unknown): string => String(h ?? '').trim();
-  for (const t of tables) {
-    for (const h of t.rows[0] ?? []) {
-      const k = keyOf(h);
+  for (const head of heads) {
+    for (const k of head) {
       if (!columns.some((c) => c.toLowerCase() === k.toLowerCase())) columns.push(k);
     }
   }
   const out: Row[] = [addSource ? ['Source', ...columns] : [...columns]];
-  for (const t of tables) {
-    const head = (t.rows[0] ?? []).map(keyOf);
+  for (const [n, t] of tables.entries()) {
+    const head = heads[n] ?? [];
     const index = columns.map((c) => head.findIndex((h) => h.toLowerCase() === c.toLowerCase()));
     for (const r of t.rows.slice(1)) {
       const mapped = index.map((i) => (i === -1 ? null : (r[i] ?? null)));
@@ -112,10 +122,15 @@ export const sheetMerge: InstantTool = {
 
     if (mode === 'split') {
       const multiFile = new Set(sheets.map((s) => s.file)).size > 1;
+      const used = new Set<string>();
       const entries = sheets.map((s) => {
         const { data } = sheetFile(s.ws, s.sheet, format);
-        const name = `${multiFile || s.sheet === 'Sheet1' ? `${s.file} - ` : ''}${s.sheet}`.replace(/[/\\:*?"<>|]/g, '_');
-        return { name: `${name}.${format}`, data };
+        const stemName = `${multiFile || s.sheet === 'Sheet1' ? `${s.file} - ` : ''}${s.sheet}`.replace(/[/\\:*?"<>|]/g, '_');
+        // Two inputs can map to one name (data.csv and data.xlsx, or sheets "Q1/Q2" and "Q1_Q2"): number the repeats.
+        let name = `${stemName}.${format}`;
+        for (let k = 2; used.has(name.toLowerCase()); k++) name = `${stemName} (${k}).${format}`;
+        used.add(name.toLowerCase());
+        return { name, data };
       });
       const blob = await createZipArchive(entries);
       return [

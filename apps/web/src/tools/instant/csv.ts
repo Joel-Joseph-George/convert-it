@@ -141,8 +141,9 @@ export function cleanCsv(input: string[][], o: CleanOptions): CleanReport {
         })
       : [...r],
   );
-  // Ragged rows are padded so every row has the same columns.
-  const width = Math.max(0, ...rows.map((r) => r.length));
+  // Ragged rows are padded so every row has the same columns. (A loop, not Math.max(...rows): spreading
+  // a few hundred thousand rows as arguments overflows the stack.)
+  const width = rows.reduce((w, r) => Math.max(w, r.length), 0);
   rows = rows.map((r) => (r.length < width ? [...r, ...Array<string>(width - r.length).fill('')] : r));
 
   const isEmpty = (c: string): boolean => c.trim() === '';
@@ -207,7 +208,7 @@ export function cleanCsv(input: string[][], o: CleanOptions): CleanReport {
     const sep = o.splitOn === undefined || o.splitOn === '' ? ' ' : o.splitOn;
     const body = o.header ? rows.slice(1) : rows;
     const pieces = body.map((r) => (r[col] ?? '').split(sep));
-    const count = Math.max(1, ...pieces.map((p) => p.length));
+    const count = pieces.reduce((c, p) => Math.max(c, p.length), 1);
     const name = o.header ? (rows[0]?.[col] ?? `Column ${col + 1}`) : '';
     rows = rows.map((r, i) => {
       const isHeader = o.header && i === 0;

@@ -109,11 +109,17 @@ export default function QrScannerPage({ tool }: { tool: ToolDefinition }): React
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
 
+  // Bumped by every start and stop, so a camera that opens after the user moved on (or left the page) is shut at once.
+  const cameraRequest = React.useRef(0);
+  const [starting, setStarting] = React.useState(false);
+
   const stopCamera = React.useCallback(() => {
+    cameraRequest.current++;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     setCameraOn(false);
+    setStarting(false);
   }, []);
 
   React.useEffect(() => stopCamera, [stopCamera]);
@@ -152,13 +158,21 @@ export default function QrScannerPage({ tool }: { tool: ToolDefinition }): React
       setError('This browser cannot use a camera here. Scan a picture instead.');
       return;
     }
+    const request = ++cameraRequest.current;
+    setStarting(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      if (request !== cameraRequest.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       setCameraOn(true);
       setStatus('Point the camera at a QR code.');
     } catch (err) {
-      setError(cameraError(err));
+      if (request === cameraRequest.current) setError(cameraError(err));
+    } finally {
+      if (request === cameraRequest.current) setStarting(false);
     }
   };
 
@@ -212,7 +226,7 @@ export default function QrScannerPage({ tool }: { tool: ToolDefinition }): React
             Stop camera
           </Button>
         ) : (
-          <Button variant="secondary" className="h-auto gap-2 py-3" onClick={() => void startCamera()}>
+          <Button variant="secondary" className="h-auto gap-2 py-3" onClick={() => void startCamera()} disabled={starting}>
             <Camera className="h-4 w-4" />
             {results.length ? 'Scan another with the camera' : 'Scan with camera'}
           </Button>

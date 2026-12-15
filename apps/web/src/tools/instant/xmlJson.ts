@@ -113,7 +113,9 @@ export function xmlToValue(text: string, o: XmlToJsonOptions): unknown {
 export function xmlName(key: string): string {
   let name = key.replace(/[^A-Za-z0-9_.:\-·À-￿]/g, '_');
   if (!/^[A-Za-z_:À-￿]/.test(name)) name = `_${name}`;
-  if (/^xml/i.test(name)) name = `_${name}`;
+  // Names starting with "xml" are reserved, except the real namespace ones (xmlns, xmlns:dc, xml:lang),
+  // which must stay as they are or prefixed names like dc:creator lose their declaration.
+  if (/^xml/i.test(name) && !/^xmlns(:|$)|^xml:/.test(name)) name = `_${name}`;
   return name;
 }
 

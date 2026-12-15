@@ -11,6 +11,11 @@ export interface DetectedType {
   mime: string;
   /** Extensions this type normally has, most common first. */
   extensions: string[];
+  /**
+   * Told apart only by how the text starts (a weak sign: a Markdown file can open with "[", an RSS
+   * feed with "<?xml"), so any extension that isn't a known binary type still counts as a match.
+   */
+  text?: boolean;
 }
 
 /** How many bytes from the start of a file `detectType` needs. */
@@ -55,7 +60,6 @@ const SIGNATURES: Sig[] = [
   { bytes: ascii('{\\rtf'), ...t('Rich Text document', 'application/rtf', ['rtf']) },
   { bytes: ascii('SQLite format 3\0'), ...t('SQLite database', 'application/vnd.sqlite3', ['sqlite', 'db', 'sqlite3']) },
   { bytes: [0x7f, ...ascii('ELF')], ...t('Linux program (ELF)', 'application/x-elf', ['', 'so', 'elf']) },
-  { bytes: ascii('MZ'), ...t('Windows program', 'application/vnd.microsoft.portable-executable', ['exe', 'dll', 'msi', 'sys']) },
   { bytes: [0xcf, 0xfa, 0xed, 0xfe], ...t('macOS program (Mach-O)', 'application/x-mach-binary', ['', 'dylib']) },
   { bytes: [0xca, 0xfe, 0xba, 0xbe], ...t('Java class or macOS universal program', 'application/octet-stream', ['class', '']) },
   { bytes: [0x00, ...ascii('asm')], ...t('WebAssembly module', 'application/wasm', ['wasm']) },
@@ -95,6 +99,10 @@ function matches(head: Uint8Array, sig: Sig): boolean {
   const offset = sig.offset ?? 0;
   if (head.length < offset + sig.bytes.length) return false;
   return sig.bytes.every((b, i) => b === null || head[offset + i] === b);
+}
+
+function readU32le(bytes: Uint8Array, at: number): number {
+  return ((bytes[at] as number) | ((bytes[at + 1] as number) << 8) | ((bytes[at + 2] as number) << 16) | ((bytes[at + 3] as number) << 24)) >>> 0;
 }
 
 function text(bytes: Uint8Array, start = 0, end = bytes.length): string {
@@ -148,12 +156,13 @@ function isUtf8Text(head: Uint8Array): boolean {
 
 function textKind(head: Uint8Array): DetectedType {
   const start = text(head, 0, 1024).replace(/^\uFEFF|^\xEF\xBB\xBF/, '').trimStart().toLowerCase();
-  if (start.startsWith('<svg') || (start.startsWith('<?xml') && start.includes('<svg'))) return t('SVG image', 'image/svg+xml', ['svg']);
-  if (start.startsWith('<!doctype html') || start.startsWith('<html')) return t('HTML page', 'text/html', ['html', 'htm']);
-  if (start.startsWith('<?xml')) return t('XML document', 'application/xml', ['xml']);
-  if (start.startsWith('{') || start.startsWith('[')) return t('JSON or other text', 'application/json', ['json', 'geojson', 'txt']);
-  if (start.startsWith('%!ps')) return t('PostScript document', 'application/postscript', ['ps', 'eps']);
-  return t('Plain text', 'text/plain', ['txt', 'md', 'markdown', 'csv', 'tsv', 'log', 'json', 'yaml', 'yml', 'xml', 'html', 'htm', 'css', 'js', 'ts', 'ini', 'conf', 'srt', 'vtt', 'svg']);
+  const kind = (label: string, mime: string, extensions: string[]): DetectedType => ({ ...t(label, mime, extensions), text: true });
+  if (start.startsWith('<svg') || (start.startsWith('<?xml') && start.includes('<svg'))) return kind('SVG image', 'image/svg+xml', ['svg']);
+  if (start.startsWith('<!doctype html') || start.startsWith('<html')) return kind('HTML page', 'text/html', ['html', 'htm']);
+  if (start.startsWith('<?xml')) return kind('XML document', 'application/xml', ['xml']);
+  if (start.startsWith('{') || start.startsWith('[')) return kind('JSON or other text', 'application/json', ['json', 'geojson', 'txt']);
+  if (start.startsWith('%!ps')) return kind('PostScript document', 'application/postscript', ['ps', 'eps']);
+  return kind('Plain text', 'text/plain', ['txt', 'md', 'markdown', 'csv', 'tsv', 'log', 'json', 'yaml', 'yml', 'xml', 'html', 'htm', 'css', 'js', 'ts', 'ini', 'conf', 'srt', 'vtt', 'svg']);
 }
 
 /**
@@ -176,7 +185,13 @@ export function detectType(head: Uint8Array, tail?: Uint8Array): DetectedType | 
     return t('MP3 audio', 'audio/mpeg', ['mp3']);
   }
   if (head.length >= 2 && head[0] === 0xff && ((head[1] as number) & 0xf6) === 0xf0) return t('AAC audio', 'audio/aac', ['aac']);
-  if (text(head, 0, 2) === 'BM' && head.length >= 14) return t('BMP image', 'image/bmp', ['bmp', 'dib']);
+  // "BM" and "MZ" are only two letters, so text could start with them too: check the header that follows.
+  if (text(head, 0, 2) === 'BM' && head.length >= 18 && [12, 40, 52, 56, 64, 108, 124].includes(readU32le(head, 14))) {
+    return t('BMP image', 'image/bmp', ['bmp', 'dib']);
+  }
+  if (text(head, 0, 2) === 'MZ' && head.length >= 64 && !isUtf8Text(head)) {
+    return t('Windows program', 'application/vnd.microsoft.portable-executable', ['exe', 'dll', 'msi', 'sys']);
+  }
   if (isUtf8Text(head)) return textKind(head);
   return null;
 }
@@ -195,10 +210,19 @@ export interface FileCheck {
   verdict: Verdict;
 }
 
+/** Extensions of the binary types above: a text file named like one of these really is misnamed. */
+const BINARY_EXTENSIONS = new Set(
+  [...SIGNATURES.flatMap((sig) => sig.extensions), ...Object.values(FTYP_BRANDS).flatMap((d) => d.extensions), ...MP4.extensions,
+    'docx', 'docm', 'dotx', 'xlsx', 'xlsm', 'xltx', 'pptx', 'pptm', 'potx', 'epub', 'odt', 'ods', 'odp', 'apk', 'jar',
+    'bmp', 'dib', 'exe', 'dll', 'msi', 'sys', 'mp3', 'aac'].filter(Boolean),
+);
+
 /** Does the extension agree with what the bytes say? */
 export function verdictFor(extension: string, detected: DetectedType | null): Verdict {
   if (!detected) return 'unknown';
-  return detected.extensions.includes(extension) ? 'match' : 'mismatch';
+  if (detected.extensions.includes(extension)) return 'match';
+  if (detected.text && !BINARY_EXTENSIONS.has(extension)) return 'match';
+  return 'mismatch';
 }
 
 /** Read just enough of a file and say what it is. */

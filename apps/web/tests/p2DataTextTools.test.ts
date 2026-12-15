@@ -98,6 +98,10 @@ describe('XML ⇄ JSON', () => {
     expect(xmlName('first name')).toBe('first_name');
     expect(xmlName('1st')).toBe('_1st');
     expect(xmlName('xmlThing')).toBe('_xmlThing');
+    // Namespace declarations and xml: attributes are kept, so prefixed names stay declared.
+    expect(xmlName('xmlns')).toBe('xmlns');
+    expect(xmlName('xmlns:dc')).toBe('xmlns:dc');
+    expect(xmlName('xml:lang')).toBe('xml:lang');
     expect(xmlName('<script>')).toBe('_script_');
   });
 
@@ -378,6 +382,57 @@ describe('Find & replace', () => {
     expect(ofKind(await findReplaceTool.run({ text: 'x' }, { ...opts, find: 'y' }), 'message')[0]?.text).toBe('No matches.');
     expect(ofKind(await findReplaceTool.run({ text: 'x' }, { ...opts, useRegex: true, find: '[' }), 'message')[0]?.tone).toBe('error');
     vi.unstubAllGlobals();
+  });
+});
+
+describe('Review fixes', () => {
+  it('round-trips namespaced XML (RSS with dc:creator) back to valid XML', () => {
+    const rss = '<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0"><item><dc:creator>Ana</dc:creator></item></rss>';
+    const back = valueToXml(xmlToValue(rss, { attributes: 'prefix', arrays: 'auto' }));
+    expect(back).toContain('xmlns:dc="http://purl.org/dc/elements/1.1/"');
+    expect(() => parseXml(back)).not.toThrow();
+  });
+
+  it('cleans a CSV with hundreds of thousands of rows without overflowing the stack', () => {
+    const rows = Array.from({ length: 300_000 }, (_, i) => [String(i), 'a b']);
+    const report = cleanCsv(rows, { trim: false, removeEmptyRows: false, removeEmptyColumns: false, dedupe: false, header: false, splitColumn: '2', splitOn: ' ' });
+    expect(report.rows).toHaveLength(300_000);
+    expect(report.rows[0]).toEqual(['0', 'a', 'b']);
+  });
+
+  it('keeps blank and repeated header columns apart when stacking sheets', () => {
+    const sheet = (aoa: unknown[][]) => ({ file: 'f', sheet: 'S', ws: XLSX.utils.aoa_to_sheet(aoa) });
+    const rows = stackSheets([sheet([['Name', '', '', 'name'], ['Ana', 1, 2, 'x']])], true, false);
+    expect(rows[0]).toEqual(['Name', 'Column 2', 'Column 3', 'name (2)']);
+    expect(rows[1]).toEqual(['Ana', 1, 2, 'x']);
+  });
+
+  it('gives split sheets unique names in the ZIP', async () => {
+    const csv = (name: string, text: string) => new File([text], name, { type: 'text/csv' });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['x'], [2]]), 'Sheet1');
+    const xlsx = new File([XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer], 'data.xlsx');
+    const out = await sheetMerge.run({ text: '', files: [csv('data.csv', 'x\n1\n'), xlsx] }, { mode: 'split', splitFormat: 'csv' });
+    const zip = out.find((o) => o.kind === 'file');
+    if (zip?.kind !== 'file') throw new Error('no zip');
+    const names = Object.keys(unzipSync(new Uint8Array(await zip.blob.arrayBuffer())));
+    expect(names).toEqual(['data - Sheet1.csv', 'data - Sheet1 (2).csv']);
+  });
+
+  it('reports a worker that fails to load instead of blaming the pattern', async () => {
+    const factory: WorkerFactory = () => {
+      const worker = {
+        onmessage: null as ((e: MessageEvent) => void) | null,
+        onerror: null as ((e: ErrorEvent) => void) | null,
+        postMessage() {
+          setTimeout(() => worker.onerror?.({ preventDefault() {} } as ErrorEvent), 1);
+        },
+        terminate() {},
+      };
+      return worker;
+    };
+    const runner = new FindReplaceRunner(factory, 2000);
+    await expect(runner.run('cat', { find: 'cat', replace: '', useRegex: false, caseSensitive: false, wholeWord: false })).rejects.toThrow('could not run');
   });
 });
 
