@@ -64,7 +64,6 @@ export function wrapLines(text: string, maxWidth: number, measure: (s: string) =
       continue;
     }
     if (line) lines.push(line);
-    line = '';
     if (measure(word) <= maxWidth) {
       line = word;
       continue;

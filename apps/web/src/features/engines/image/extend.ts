@@ -161,9 +161,16 @@ export function darken([r, g, b]: [number, number, number], amount: number): str
 
 /** Each free side gets the average colour of the photo's edge next to it, fading a little darker outwards. */
 function drawEdgeColors(c2d: CanvasRenderingContext2D, photo: HTMLCanvasElement, box: Rect, outW: number, outH: number): void {
-  const p2d = context2d(photo, true);
-  const strip = (x: number, y: number, w: number, h: number) =>
-    averageColor(p2d.getImageData(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))).data);
+  // One read of the pixels (the canvas was made for drawing, not reading back).
+  const all = context2d(photo).getImageData(0, 0, photo.width, photo.height).data;
+  const strip = (x: number, y: number, w: number, h: number) => {
+    const part = new Uint8ClampedArray(w * h * 4);
+    for (let row = 0; row < h; row++) {
+      const from = ((y + row) * photo.width + x) * 4;
+      part.set(all.subarray(from, from + w * 4), row * w * 4);
+    }
+    return averageColor(part);
+  };
   const vertical = box.h < outH; // Free space above and below.
   const thick = Math.max(1, Math.round((vertical ? photo.height : photo.width) * 0.03));
   const sides: { color: [number, number, number]; x0: number; y0: number; x1: number; y1: number; rect: Rect }[] = vertical
