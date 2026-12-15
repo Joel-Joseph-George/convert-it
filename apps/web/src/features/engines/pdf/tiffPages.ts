@@ -1,4 +1,7 @@
-import type { IFD } from 'utif';
+/** One image file directory: tags are keys such as `t256` (width). Wider than utif2's own type so tests can build one. */
+export interface TiffDir {
+  [tag: string]: unknown;
+}
 
 /** Picking and checking the pages of a TIFF before decoding them (runs in the TIFF worker). */
 
@@ -9,7 +12,7 @@ export interface TiffLimits {
   maxPages: number;
 }
 
-function first(ifd: IFD, tag: number): number | undefined {
+function first(ifd: TiffDir, tag: number): number | undefined {
   const value = ifd[`t${tag}`];
   return Array.isArray(value) && typeof value[0] === 'number' ? value[0] : undefined;
 }
@@ -19,8 +22,8 @@ function first(ifd: IFD, tag: number): number | undefined {
  * bit 0) or entries without a size. Refuses pages over the size limit, so a
  * small file can't make us allocate gigabytes.
  */
-export function tiffPageSizes(ifds: IFD[], limits: TiffLimits): { ifd: IFD; width: number; height: number }[] {
-  const pages: { ifd: IFD; width: number; height: number }[] = [];
+export function tiffPageSizes<T extends TiffDir>(ifds: T[], limits: TiffLimits): { ifd: T; width: number; height: number }[] {
+  const pages: { ifd: T; width: number; height: number }[] = [];
   for (const ifd of ifds) {
     const width = first(ifd, 256);
     const height = first(ifd, 257);

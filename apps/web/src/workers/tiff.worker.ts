@@ -1,6 +1,12 @@
 /// <reference lib="webworker" />
-import UTIF, { type IFD } from 'utif';
+import * as utif from 'utif2';
+import type { IFD } from 'utif2';
 import { tiffPageSizes, type TiffLimits } from '@/features/engines/pdf/tiffPages';
+
+// utif2 is CommonJS: bundlers may put its exports on `default`.
+const UTIF = (utif as unknown as { default?: typeof utif }).default ?? utif;
+/** utif2's decodeImage also takes the other directories (for JPEG tables); its types leave that out. */
+const decodeImage = UTIF.decodeImage as (buffer: ArrayBuffer, ifd: IFD, ifds?: IFD[]) => void;
 
 /**
  * Decodes TIFF pages away from the page. UTIF trusts the file's offsets and
@@ -35,12 +41,12 @@ scope.onmessage = ({ data }: MessageEvent<TiffRequest>) => {
     }
     const ifd = pages[data.index];
     if (!bytes || !ifd) throw new Error('No such page.');
-    UTIF.decodeImage(bytes, ifd, ifds);
+    decodeImage(bytes, ifd, ifds);
     const rgba = UTIF.toRGBA8(ifd);
     // Let the decoded strips go before the next page.
-    delete ifd.data;
-    const width = ifd.width ?? 0;
-    const height = ifd.height ?? 0;
+    const width = Number(ifd.width) || 0;
+    const height = Number(ifd.height) || 0;
+    ifd.data = new Uint8Array(0);
     if (!width || rgba.length !== width * height * 4) throw new Error('This TIFF uses a format we can’t read.');
     post({ kind: 'page', index: data.index, width, height, rgba }, [rgba.buffer]);
   } catch (err) {

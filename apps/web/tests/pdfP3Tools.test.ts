@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PDFDocument, StandardFonts, degrees } from 'pdf-lib';
-import UTIF from 'utif';
+import * as utif from 'utif2';
+
+const UTIF = (utif as unknown as { default?: typeof utif }).default ?? utif;
 
 // qpdf's WebAssembly is served from /vendor in the app; in tests it is read from node_modules.
 const require = createRequire(import.meta.url);
