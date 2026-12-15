@@ -87,7 +87,9 @@ export async function encodeGif({ width, height, data }: Pixels): Promise<Uint8A
 
 /** The first picture in a TIFF, refused before decoding if it claims to be too big. */
 export async function decodeTiff(bytes: ArrayBuffer, name = 'This TIFF'): Promise<Pixels> {
-  const UTIF = await import('utif2');
+  // utif2 is CommonJS: bundlers may put its exports on `default`.
+  const mod = await import('utif2');
+  const UTIF = (mod as unknown as { default?: typeof mod }).default ?? mod;
   let ifds: ReturnType<typeof UTIF.decode>;
   try {
     ifds = UTIF.decode(bytes);
