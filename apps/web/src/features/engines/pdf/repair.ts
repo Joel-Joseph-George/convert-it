@@ -49,9 +49,16 @@ async function rebuildWithPdfLib(bytes: Uint8Array, name: string): Promise<{ byt
   if (doc.isEncrypted) {
     throw new EngineError('INVALID_OPTIONS', `${name} is password protected. Unlock it first with Unlock PDF, then repair it.`);
   }
-  const pageCount = doc.getPageCount();
-  if (pageCount === 0) throw new EngineError('FILE_CORRUPT', `No pages could be recovered from ${name}.`);
-  return { bytes: await doc.save(), pageCount };
+  let pageCount = 0;
+  let out: Uint8Array | null = null;
+  try {
+    pageCount = doc.getPageCount();
+    if (pageCount > 0) out = await doc.save();
+  } catch {
+    // No usable catalog or page tree.
+  }
+  if (!out) throw new EngineError('FILE_CORRUPT', `No pages could be recovered from ${name}.`);
+  return { bytes: out, pageCount };
 }
 
 export async function repairPdf(input: Uint8Array, name = 'This PDF'): Promise<RepairResult> {

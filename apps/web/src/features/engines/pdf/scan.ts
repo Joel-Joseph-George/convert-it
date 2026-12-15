@@ -98,8 +98,8 @@ export function quadOutputSize(q: Quad, maxSide = MAX_SCAN_SIDE, maxPixels = MAX
   let width = Math.max(distance(tl, tr), distance(bl, br));
   let height = Math.max(distance(tl, bl), distance(tr, br));
   const scale = Math.min(1, maxSide / Math.max(width, 1), maxSide / Math.max(height, 1), Math.sqrt(maxPixels / Math.max(width * height, 1)));
-  width = Math.max(1, Math.round(width * scale));
-  height = Math.max(1, Math.round(height * scale));
+  width = Math.max(1, Math.floor(width * scale));
+  height = Math.max(1, Math.floor(height * scale));
   return { width, height };
 }
 

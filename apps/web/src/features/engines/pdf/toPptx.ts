@@ -64,6 +64,7 @@ export async function buildPptx(pictures: SlidePicture[], slide: Inches, title: 
   pptx.title = title;
   pptx.author = '';
   pptx.company = '';
+  pptx.subject = '';
   for (const picture of pictures) {
     const s = pptx.addSlide();
     s.background = { color: 'FFFFFF' };
