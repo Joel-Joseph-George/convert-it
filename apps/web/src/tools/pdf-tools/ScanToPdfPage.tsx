@@ -85,16 +85,19 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
   itemsRef.current = items;
   const hasCamera = typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
 
+  const mounted = React.useRef(true);
+
   // Free object URLs and the camera when the page goes.
-  React.useEffect(
-    () => () => {
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       for (const item of itemsRef.current) {
         URL.revokeObjectURL(item.photoUrl);
         if (item.thumb) URL.revokeObjectURL(item.thumb.url);
       }
-    },
-    [],
-  );
+    };
+  }, []);
   React.useEffect(() => {
     if (video.current && camera) {
       video.current.srcObject = camera;
@@ -196,7 +199,9 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
         audio: false,
       });
-      setCamera(stream);
+      // The page may have been left while the permission prompt was open.
+      if (mounted.current) setCamera(stream);
+      else for (const track of stream.getTracks()) track.stop();
     } catch {
       setError('The camera could not be opened. Allow camera access in your browser, or add photos instead.');
     } finally {

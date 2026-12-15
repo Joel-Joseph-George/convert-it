@@ -157,7 +157,9 @@ export default function AnnotatePdfPage({ tool }: { tool: ToolDefinition }): Rea
     const id = focusComment.current;
     if (id === null) return;
     focusComment.current = null;
-    commentBoxes.current.get(id)?.focus();
+    // After the click that added the note has finished.
+    const frame = requestAnimationFrame(() => commentBoxes.current.get(id)?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [items]);
 
   const load = async (file: File): Promise<void> => {
@@ -213,6 +215,8 @@ export default function AnnotatePdfPage({ tool }: { tool: ToolDefinition }): Rea
     if (e.button !== 0) return;
     const p = pointAt(e);
     if (mode === 'note') {
+      // Keep the click from taking focus away from the comment box it opens.
+      e.preventDefault();
       const at = { x: clamp(p.x, 0, 1 - NOTE_SIZE / shape.ptWidth), y: clamp(p.y, 0, 1 - NOTE_SIZE / shape.ptHeight) };
       add({ kind: 'note', page: page - 1, at, color, comment: '' });
       return;
