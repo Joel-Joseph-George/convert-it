@@ -10,5 +10,6 @@ export const LOADERS: Record<string, () => Promise<BrowserEngine>> = {
   'media-subtitles': async () => (await import('../media/engines')).mediaSubtitlesEngine,
   'media-frames': async () => (await import('../media/engines')).pageOnlyEngine('media-frames'),
   'screen-recorder': async () => (await import('../media/engines')).pageOnlyEngine('screen-recorder'),
+  'voice-recorder': async () => (await import('../media/engines')).pageOnlyEngine('voice-recorder'),
   'whisper-transcribe': async () => (await import('../media/engines')).pageOnlyEngine('whisper-transcribe'),
 };

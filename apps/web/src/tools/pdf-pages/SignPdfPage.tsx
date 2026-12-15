@@ -35,6 +35,8 @@ import {
 import { cleanupSignature } from "./signatureCleanup";
 import { ErrorBanner, ToolPageHeader } from "./ToolPageHeader";
 import { takeSignPdfHandoff } from "./handoff";
+import { ContinueWith } from "./ContinueWith";
+import { pdfFile } from "./openPdfIn";
 
 const MAX_FILE_MB = 100;
 const PREVIEW_WIDTH = 900;
@@ -105,6 +107,9 @@ export default function SignPdfPage(): React.ReactElement {
   const uploadInputRef = React.useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  // The PDF last saved, for "Continue with"; any change makes it out of date.
+  const [output, setOutput] = React.useState<File | null>(null);
+  React.useEffect(() => setOutput(null), [stamps, file]);
   const [error, setError] = React.useState<string | null>(null);
   const taskRef = React.useRef<PdfJs.PDFDocumentLoadingTask | null>(null);
   const padRef = React.useRef<SignaturePadHandle | null>(null);
@@ -372,10 +377,9 @@ export default function SignPdfPage(): React.ReactElement {
         bytes,
         stamps.map(({ page, rect, png }) => ({ page, rect, png })),
       );
-      downloadBlob(
-        new Blob([out.slice().buffer], { type: "application/pdf" }),
-        `${baseName(file.name)}_signed.pdf`,
-      );
+      const name = `${baseName(file.name)}_signed.pdf`;
+      downloadBlob(new Blob([out.slice().buffer], { type: "application/pdf" }), name);
+      setOutput(pdfFile(out.slice(), name));
     } catch (err) {
       setError(
         err instanceof PdfPageError ? err.message : "Could not save the PDF.",
@@ -769,6 +773,7 @@ export default function SignPdfPage(): React.ReactElement {
                 This adds a picture of your signature, like signing a printout.
                 It is not a certified digital signature.
               </p>
+              {output && <ContinueWith file={output} from="sign-pdf" />}
             </div>
           </aside>
         </div>

@@ -1,4 +1,5 @@
 import type { ToolDefinition } from '../registry/types';
+import { FORMAT_PAIRS, pairIntro, pairTitle, type FormatPair } from './formatPairs';
 
 /**
  * Static HTML per tool for search engines and link previews. The app is a
@@ -51,6 +52,15 @@ export const OPEN_FILES_META: Omit<PageMeta, 'path' | 'canonicalPath'> = {
   description: `Open a PDF, photo or document from WhatsApp, Files or your desktop straight in ${SITE_NAME}: how it works on Android, computers, iPhone and iPad.`,
 };
 
+/** Tab and search-result title for a format page ("PNG to WebP"). */
+export function pairPageTitle(pair: FormatPair): string {
+  return `${pairTitle(pair)} — free converter, no upload | ${SITE_NAME}`;
+}
+
+export function pairDescription(pair: FormatPair): string {
+  return `${pairIntro(pair)} Free, no sign-up, no ads.`;
+}
+
 export function pageMetas(tools: ToolDefinition[], redirects: Readonly<Record<string, string>>): PageMeta[] {
   const byId = new Map(tools.map((t) => [t.id, t]));
   const pages: PageMeta[] = [
@@ -70,6 +80,11 @@ export function pageMetas(tools: ToolDefinition[], redirects: Readonly<Record<st
       title: toolTitle(tool),
       description: toolDescription(tool),
     });
+  }
+  for (const pair of FORMAT_PAIRS) {
+    if (!byId.has(pair.toolId)) continue;
+    const path = `/convert/${pair.slug}`;
+    pages.push({ path, canonicalPath: path, title: pairPageTitle(pair), description: pairDescription(pair) });
   }
   // Old URLs (e.g. merge-pdf) keep working and point search engines at the tool that replaced them.
   for (const [oldId, newId] of Object.entries(redirects)) {

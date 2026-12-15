@@ -6,6 +6,8 @@ import { DropZone } from '@/components/tool/DropZone';
 import { EngineError } from '@/features/engines/types';
 import { fillForm, listFields, type FieldValue, type FormField } from '@/features/engines/pdf/formFill';
 import { downloadBlob } from '@/tools/image-editor/render';
+import { ContinueWith } from '@/tools/pdf-pages/ContinueWith';
+import { pdfFile } from '@/tools/pdf-pages/openPdfIn';
 import { baseName, openPreview } from '@/tools/pdf-pages/pdfPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { MAX_PDF_MB, pdfBlob, stagePixels, renderAtWidth, useOpenedPdf } from './pdfDoc';
@@ -45,6 +47,7 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
   const [preview, setPreview] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [saved, setSaved] = React.useState<string | null>(null);
+  const [output, setOutput] = React.useState<File | null>(null);
   const [reading, setReading] = React.useState(false);
 
   const load = async (file: File): Promise<void> => {
@@ -115,6 +118,7 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
       const bytes = await fillForm(doc.bytes, values, { flatten }, doc.file.name);
       const name = `${baseName(doc.file.name)}_filled.pdf`;
       downloadBlob(pdfBlob(bytes), name);
+      setOutput(pdfFile(pdfBlob(bytes), name));
       setSaved(name);
     } catch (err) {
       setError(err instanceof EngineError ? err.message : 'Could not save the filled form.');
@@ -252,6 +256,7 @@ export default function FillFormPage({ tool }: { tool: ToolDefinition }): React.
                     Save filled PDF
                   </Button>
                   {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
+                  {saved && output && <ContinueWith file={output} from="fill-pdf-form" />}
                 </>
               )}
             </form>

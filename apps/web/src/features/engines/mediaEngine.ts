@@ -1,5 +1,6 @@
 import type * as MB from 'mediabunny';
 import { BrowserEngine, ConvertContext, ConvertResult, EngineError } from './types';
+import { capResolution } from './media/mediaMath';
 
 /**
  * Audio and video in the browser. Mediabunny reads and writes the files and
@@ -131,6 +132,8 @@ async function convertWithMediabunny(
     if (!(await input.canRead())) return null;
     const hasAudio = Boolean(await input.getPrimaryAudioTrack());
     const isVideo = needs.includes('video');
+    // An MPEG-PS (.mpg) file can read as MP3 here, with its picture missing: ffmpeg.wasm reads it whole.
+    if (isVideo && !(await input.getPrimaryVideoTrack())) return null;
     if (!isVideo && !hasAudio) {
       throw new EngineError('CONVERSION_FAILED', `"${file.name}" has no sound to convert.`);
     }
@@ -235,7 +238,7 @@ export const mediaVideoEngine: BrowserEngine = {
       const results = await eachFile(
         files,
         ctx,
-        (file) => videoToGif(file, Number(options.fps ?? 15), Number(options.scaleWidth ?? 480), ctx),
+        (file) => videoToGif(file, Number(options.fps ?? 15), Number(options.scaleWidth ?? 480), ctx, Number(options.start ?? 0), Number(options.length ?? 0)),
         ffmpegVideo,
         (engine, file) => engine.run([file], options, targetFormat, ctx),
         (file) => `${baseName(file.name)}.gif`,
@@ -246,11 +249,18 @@ export const mediaVideoEngine: BrowserEngine = {
     const target = targetFormat as VideoTarget;
     if (!(target in VIDEO_MIME)) throw new EngineError('INVALID_OPTIONS', `Unsupported video format: ${targetFormat}`);
     const crf = String(options.crf ?? '23');
+    const cap = Number(options.resolution) || null;
     const results = await eachFile(
       files,
       ctx,
       (file) => convertWithMediabunny(file, target, (mb) => ({
-        video: { codec: videoCodecs(target).video, bitrate: videoQuality(mb, crf), forceTranscode: true },
+        video: async (track) => {
+          const base = { codec: videoCodecs(target).video, bitrate: videoQuality(mb, crf), forceTranscode: true };
+          const w = await track.getDisplayWidth();
+          const h = await track.getDisplayHeight();
+          if (!cap || Math.min(w, h) <= cap) return base;
+          return { ...base, ...capResolution(w, h, cap), fit: 'fill' as const };
+        },
         audio: { codec: videoCodecs(target).audio, bitrate: mb.QUALITY_HIGH, ...(target === 'webm' ? { sampleRate: 48000 } : {}) },
       }), ['video', 'audio'], ctx),
       ffmpegVideo,

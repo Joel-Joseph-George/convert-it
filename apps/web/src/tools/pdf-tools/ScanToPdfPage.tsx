@@ -25,6 +25,8 @@ import {
   type ScanPaper,
 } from '@/features/engines/pdf/scan';
 import { downloadBlob, formatBytes } from '@/tools/image-editor/render';
+import { ContinueWith } from '@/tools/pdf-pages/ContinueWith';
+import { pdfFile } from '@/tools/pdf-pages/openPdfIn';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { useFinePointer } from '@/lib/device';
 import { cn } from '@/lib/utils';
@@ -74,6 +76,7 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
   const [busy, setBusy] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
   const [saved, setSaved] = React.useState<string | null>(null);
+  const [output, setOutput] = React.useState<File | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
   const [camera, setCamera] = React.useState<MediaStream | null>(null);
@@ -272,6 +275,7 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
       const name = todayName();
       const blob = pdfBlob(bytes);
       downloadBlob(blob, name);
+      setOutput(pdfFile(blob, name));
       setSaved(`${name} · ${formatBytes(blob.size)} · ${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`);
     } catch (err) {
       setError(err instanceof EngineError ? err.message : 'Could not make the PDF.');
@@ -532,6 +536,7 @@ export default function ScanToPdfPage({ tool }: { tool: ToolDefinition }): React
                 {busy ? `Making PDF… ${progress}%` : 'Save PDF'}
               </Button>
               {saved && <p className="text-[11px] text-muted-foreground">Saved {saved}</p>}
+              {saved && output && <ContinueWith file={output} from="scan-to-pdf" />}
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 {finePointer
                   ? 'Photos stay on this device. Lay the page on a dark, flat surface in good light for the cleanest scan.'

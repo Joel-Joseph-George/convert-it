@@ -6,8 +6,6 @@ import type { ToolDefinition } from '@/features/registry/types';
 import type { FractionRect } from '@/features/engines/pdfGeometry';
 import { Button } from '@/components/ui/button';
 import { DropZone } from '@/components/tool/DropZone';
-import { getToolById } from '@/features/registry/tools';
-import { useQueueStore } from '@/features/queue/queueStore';
 import { shortcutLabel, useShortcutHints } from '@/features/command/shortcuts';
 import {
   findMatches,
@@ -20,7 +18,7 @@ import {
 } from '@/features/engines/pdf/search';
 import { cappedScale } from '@/features/engines/pdf/renderPages';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
-import { setPdfEditorHandoff, setPdfToolHandoff, setSignPdfHandoff } from '@/tools/pdf-pages/handoff';
+import { handPdfTo, PDF_TARGETS, type PdfTarget } from '@/tools/pdf-pages/openPdfIn';
 import { cn } from '@/lib/utils';
 import { lowMemoryDevice, MAX_PDF_MB, renderAtScale, useOpenedPdf, type OpenedPdf } from './pdfDoc';
 import { PageNav } from './PageNav';
@@ -41,18 +39,8 @@ interface PageSize {
 
 type Zoom = number | 'fit';
 
-/** Tools the open PDF can be passed to, and how each takes it. */
-const OPEN_IN: { id: string; label: string; via: 'editor' | 'sign' | 'page' | 'queue' }[] = [
-  { id: 'pdf-editor', label: 'Edit pages (merge, reorder, rotate)', via: 'editor' },
-  { id: 'annotate-pdf', label: 'Annotate (highlight, draw, comment)', via: 'page' },
-  { id: 'sign-pdf', label: 'Sign', via: 'sign' },
-  { id: 'compress-pdf', label: 'Compress', via: 'queue' },
-  { id: 'pdf-to-images', label: 'Save pages as images', via: 'queue' },
-  { id: 'pdf-to-word', label: 'Convert to Word', via: 'queue' },
-  { id: 'pdf-to-powerpoint', label: 'Convert to PowerPoint', via: 'queue' },
-  { id: 'ocr-pdf', label: 'Make searchable (OCR)', via: 'queue' },
-  { id: 'protect-pdf', label: 'Add a password', via: 'queue' },
-];
+/** Tools the open PDF can be passed to (shared with the Continue with list). */
+const OPEN_IN = PDF_TARGETS;
 
 /** A page drawn when it comes near the view, and let go when it is far away. */
 function ViewerPage({
@@ -427,15 +415,8 @@ export default function PdfViewerPage({ tool }: { tool: ToolDefinition }): React
     showMatch(matches, next);
   };
 
-  const openIn = (target: (typeof OPEN_IN)[number], opened: OpenedPdf): void => {
-    const file = opened.file;
-    if (target.via === 'editor') setPdfEditorHandoff([file]);
-    else if (target.via === 'sign') setSignPdfHandoff(file);
-    else if (target.via === 'page') setPdfToolHandoff(target.id, file);
-    else {
-      const def = getToolById(target.id);
-      useQueueStore.getState().addFiles(target.id, [file], def?.outputs[0]?.value ?? 'pdf');
-    }
+  const openIn = (target: PdfTarget, opened: OpenedPdf): void => {
+    handPdfTo(target, opened.file);
     void navigate({ to: '/tools/$toolId', params: { toolId: target.id } });
   };
 
