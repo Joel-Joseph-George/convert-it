@@ -60,17 +60,25 @@ describe('track ordering', () => {
     expect(trackLabel({ lang: 'fr', name: 'French', auto: true })).toBe('French (auto-translated)');
     expect(trackLabel({ lang: 'de', name: 'German', auto: false })).toBe('German');
     expect(trackLabel({ lang: 'xx', name: '', auto: false })).toBe('xx');
+    // Tracks without a name (or named by their code) get the language's name.
+    expect(trackLabel({ lang: 'de', name: 'de', auto: true })).toBe('German (auto-translated)');
+    expect(trackLabel({ lang: 'pt-BR', name: '', auto: false })).toBe('Brazilian Portuguese');
   });
 
   it('drops duplicate tracks', () => {
     expect(orderTracks([TRACKS[1], TRACKS[1]] as CaptionTrack[])).toHaveLength(1);
   });
 
-  it('defaults to the first upload, else the -orig track, else the first track', () => {
-    expect(defaultTrackKey(orderTracks(TRACKS))).toBe('sub:de');
-    expect(defaultTrackKey(orderTracks(TRACKS.filter((t) => t.auto)))).toBe('auto:en-orig');
-    expect(defaultTrackKey(orderTracks([{ lang: 'fr', name: 'French', auto: true }]))).toBe('auto:fr');
-    expect(defaultTrackKey([])).toBeNull();
+  it("defaults to an upload in the visitor's language, then the video's own, then the first upload", () => {
+    const options = orderTracks(TRACKS);
+    expect(defaultTrackKey(options, ['de-AT', 'en'])).toBe('sub:de');
+    expect(defaultTrackKey(options, ['en-US'])).toBe('sub:en');
+    // No upload in the visitor's languages: the video's own language (from en-orig).
+    expect(defaultTrackKey(options, ['ja'])).toBe('sub:en');
+    expect(defaultTrackKey(orderTracks(TRACKS.filter((t) => t.lang !== 'en-orig')), ['ja'])).toBe('sub:de');
+    expect(defaultTrackKey(orderTracks(TRACKS.filter((t) => t.auto)), ['ja'])).toBe('auto:en-orig');
+    expect(defaultTrackKey(orderTracks([{ lang: 'fr', name: 'French', auto: true }]), [])).toBe('auto:fr');
+    expect(defaultTrackKey([], ['en'])).toBeNull();
   });
 });
 

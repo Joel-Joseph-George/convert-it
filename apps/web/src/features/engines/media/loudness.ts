@@ -144,18 +144,24 @@ export function planNormalise(measuredLufs: number, peak: number, targetLufs: nu
   return { gainDb: wanted, peakLimited: false };
 }
 
-/** Above this (-1 dBFS) peaks are rounded off instead of clipped. */
-const KNEE = 10 ** (-1 / 20);
+/** Where the soft limiter starts (-3 dBFS) and the ceiling it never passes (-1 dBFS). */
+const KNEE = 10 ** (-3 / 20);
+const CEILING = 10 ** (-1 / 20);
 
 /**
- * Multiply in place. Samples that would pass -1 dBFS go through a soft knee
- * (tanh), so a big boost rounds its loudest peaks off instead of clipping
- * them square, and nothing goes past ±1.
+ * Multiply in place. With `limit`, samples above -3 dBFS go through a soft
+ * knee (tanh) that never passes -1 dBFS, so a big boost rounds its loudest
+ * peaks off instead of clipping them square, and a lossy encoder has the same
+ * 1 dB of headroom as normalising gets. Without it the result is only kept
+ * within ±1 (normalise has already planned the gain below the ceiling).
  */
-export function applyGain(plane: Float32Array, gain: number): void {
+export function applyGain(plane: Float32Array, gain: number, limit = false): void {
+  const span = CEILING - KNEE;
   for (let i = 0; i < plane.length; i++) {
     const v = (plane[i] ?? 0) * gain;
     const a = Math.abs(v);
-    plane[i] = a <= KNEE ? v : Math.sign(v) * (KNEE + (1 - KNEE) * Math.tanh((a - KNEE) / (1 - KNEE)));
+    if (limit) plane[i] = a <= KNEE ? v : Math.sign(v) * (KNEE + span * Math.tanh((a - KNEE) / span));
+    else plane[i] = v > 1 ? 1 : v < -1 ? -1 : v;
   }
 }
+

@@ -52,9 +52,20 @@ function groupOf(track: CaptionTrack): TrackGroup {
   return track.lang.endsWith('-orig') ? 'original' : 'translated';
 }
 
+/** "de" -> "German" in the visitor's language; the code itself if the browser can't name it. */
+function languageName(code: string): string {
+  try {
+    const locale = typeof navigator !== 'undefined' ? navigator.language : 'en';
+    return new Intl.DisplayNames([locale, 'en'], { type: 'language' }).of(code.replace(/-orig$/, '')) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /** "English (Original)" -> "English (auto-generated)"; translations say so too. */
 export function trackLabel(track: CaptionTrack): string {
-  const name = (track.name || track.lang).replace(/\s*\(original\)\s*$/i, '').trim() || track.lang;
+  const raw = track.name && track.name !== track.lang ? track.name : languageName(track.lang);
+  const name = raw.replace(/\s*\(original\)\s*$/i, '').trim() || track.lang;
   const group = groupOf(track);
   if (group === 'original') return `${name} (auto-generated)`;
   if (group === 'translated') return `${name} (auto-translated)`;
@@ -85,9 +96,26 @@ export function orderTracks(tracks: readonly CaptionTrack[]): TrackOption[] {
   return options.map(({ key, track, group, label }) => ({ key, track, group, label }));
 }
 
-/** First uploaded subtitle track, else the original-language auto track, else whatever comes first. */
-export function defaultTrackKey(options: readonly TrackOption[]): string | null {
-  const pick = options.find((o) => o.group === 'uploaded') ?? options.find((o) => o.group === 'original') ?? options[0];
+const primary = (code: string): string => code.toLowerCase().split('-')[0] ?? '';
+
+/**
+ * The track to select first: an uploaded track in one of the visitor's
+ * languages, else one in the video's own language (from its "-orig"
+ * auto-captions), else the first upload, else the original auto-captions,
+ * else whatever comes first.
+ */
+export function defaultTrackKey(
+  options: readonly TrackOption[],
+  preferred: readonly string[] = typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []
+): string | null {
+  const uploaded = options.filter((o) => o.group === 'uploaded');
+  const original = options.find((o) => o.group === 'original');
+  const wanted = [...preferred.map(primary), ...(original ? [primary(original.track.lang)] : [])];
+  for (const lang of wanted) {
+    const match = uploaded.find((o) => primary(o.track.lang) === lang);
+    if (match) return match.key;
+  }
+  const pick = uploaded[0] ?? original ?? options[0];
   return pick ? pick.key : null;
 }
 

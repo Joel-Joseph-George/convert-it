@@ -174,20 +174,23 @@ describe('LoudnessMeter (BS.1770)', () => {
     expect(planNormalise(-10, 0.5, -16).gainDb).toBe(-6);
   });
 
-  it('applies gain and rounds off peaks above -1 dBFS instead of clipping', () => {
-    const plane = Float32Array.from([0.2, -0.2, 0.46, -0.46, 0.5, 5]);
-    applyGain(plane, dbToGain(6));
-    // Below the knee the gain is exact.
+  it('limits gain softly below -1 dBFS, and normalise gain is exact', () => {
+    const plane = Float32Array.from([0.2, -0.2, 0.4, -0.4, 0.5, 5]);
+    applyGain(plane, dbToGain(6), true);
+    // Below the knee (-3 dBFS) the gain is exact.
     expect(plane[0]).toBeCloseTo(0.399, 3);
     expect(plane[1]).toBeCloseTo(-0.399, 3);
-    // Above it, peaks stay below 1, keep their sign and order.
+    // Above it, peaks keep their sign and order and never pass -1 dBFS.
     const [, , a = 0, b = 0, c = 0, d = 0] = plane;
-    expect(a).toBeGreaterThan(0.891);
+    expect(a).toBeGreaterThan(0.708);
     expect(b).toBeCloseTo(-a, 6);
     expect(c).toBeGreaterThan(a);
-    expect(c).toBeLessThan(1);
     expect(d).toBeGreaterThanOrEqual(c);
-    expect(d).toBeLessThanOrEqual(1);
+    expect(d).toBeLessThanOrEqual(0.8913);
+    const exact = Float32Array.from([0.4, 0.9]);
+    applyGain(exact, 2);
+    expect(exact[0]).toBeCloseTo(0.8, 6);
+    expect(exact[1]).toBe(1);
     expect(dbToGain(-6)).toBeCloseTo(0.501, 3);
   });
 });

@@ -286,7 +286,7 @@ async function volumeWithMediabunny(file: File, opts: VolumeOptions, ctx: Conver
     const gain = dbToGain(plan.gainDb);
     const process = (sample: MB.AudioSample): MB.AudioSample => {
       const planes = samplePlanes(sample);
-      planes.forEach((p) => applyGain(p, gain));
+      planes.forEach((p) => applyGain(p, gain, opts.mode === 'gain'));
       const out = planesSample(mb, planes, sample.sampleRate, sample.timestamp);
       sample.close();
       return out;
