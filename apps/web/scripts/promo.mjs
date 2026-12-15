@@ -128,6 +128,61 @@ const FLOWS = {
       await page.waitForTimeout(1500);
     },
   },
+  // Sign a PDF: draw a signature, place it, add the date, save.
+  sign: {
+    start: '/tools/sign-pdf',
+    run: async (page) => {
+      await page.waitForTimeout(700);
+      await page.locator('input[type=file]').first().setInputFiles(fixture('handbook.pdf'));
+      await page.getByAltText('Page 1').waitFor();
+      await page.waitForTimeout(900);
+      const pad = page.getByLabel('Signature drawing area');
+      await pad.scrollIntoViewIfNeeded();
+      const box = await pad.boundingBox();
+      if (!box) throw new Error('No signature pad');
+      // A handwritten-looking stroke: slanted loops (a prolate cycloid), then a flourish underneath.
+      const r = box.height * 0.16;
+      const at = (t) => ({
+        x: box.x + box.width * (0.14 + 0.66 * t) - r * 0.9 * Math.sin(t * 34) + r * 0.35 * Math.cos(t * 34),
+        y: box.y + box.height * 0.5 - r * Math.cos(t * 34) + box.height * 0.06 * Math.sin(t * 5),
+      });
+      const draw = async (points) => {
+        await page.mouse.move(points[0].x, points[0].y, { steps: 14 });
+        await page.mouse.down();
+        for (const p of points.slice(1)) await page.mouse.move(p.x, p.y, { steps: 2 });
+        await page.mouse.up();
+      };
+      await page.mouse.move(pointer.x, pointer.y);
+      await draw(Array.from({ length: 110 }, (_, i) => at(i / 109)));
+      await draw(Array.from({ length: 30 }, (_, i) => {
+        const t = i / 29;
+        return { x: box.x + box.width * (0.18 + 0.68 * t), y: box.y + box.height * (0.8 - 0.05 * Math.sin(t * Math.PI)) };
+      }));
+      pointer = { x: box.x + box.width * 0.86, y: box.y + box.height * 0.8 };
+      await page.waitForTimeout(600);
+      await click(page, page.getByRole('button', { name: /^Place signature on page/ }));
+      await page.waitForTimeout(900);
+      await click(page, page.getByRole('button', { name: "Add today's date" }));
+      await page.waitForTimeout(900);
+      // Drag the date below the signature, as someone would.
+      const stamp = page.getByRole('button', { name: /Placed item/ }).last();
+      await reveal(page, stamp);
+      const sb = await stamp.boundingBox();
+      if (sb) {
+        const from = { x: sb.x + sb.width / 2, y: sb.y + sb.height / 2 };
+        await page.mouse.move(pointer.x, pointer.y);
+        await page.mouse.move(from.x, from.y, { steps: 18 });
+        await page.waitForTimeout(250);
+        await page.mouse.down();
+        await page.mouse.move(from.x, from.y + 55, { steps: 16 });
+        await page.mouse.up();
+        pointer = { x: from.x, y: from.y + 55 };
+      }
+      await page.waitForTimeout(800);
+      await click(page, page.getByRole('button', { name: 'Save signed PDF' }));
+      await page.waitForTimeout(1500);
+    },
+  },
   images: {
     start: '/tools/image-extender',
     run: async (page, { photo }) => {
