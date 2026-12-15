@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 104 of the 106 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 108 of the 110 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,7 +96,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (106 tools)"]
+        Registry["Tool registry (110 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **106 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **110 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
 ### PDF (25)
 
@@ -177,12 +177,12 @@ The directory has **106 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Compare PDFs | Two PDFs | Changed pixels in red page by page, a word-level text comparison, and a PDF of the changed pages | Browser (pdf.js + pdf-lib) |
 | Change PDF Password | PDF | New or removed open password; print, copy and edit permissions (AES-256) | Browser (qpdf WASM) |
 
-### Images (24)
+### Images (28)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
 | Image Editor | JPG, PNG, WebP, AVIF, GIF, BMP, HEIC | JPG, PNG, WebP (crop, resize, rotate, passport, target KB) | Browser (Canvas) |
-| Image Converter | PNG, JPG, WebP, AVIF | PNG, JPG, WebP | Browser (Canvas) |
+| Image Converter | PNG, JPG, WebP, AVIF, GIF, BMP, TIFF, HEIC | PNG, JPG, WebP, AVIF, GIF, BMP (GIF opens at its first frame, TIFF at its first page) | Browser (Canvas, @jsquash/avif, utif2, heic2any) |
 | Compress Image | PNG, JPG, WebP | JPG, WebP, PNG at Low / Balanced / High, or under a target size in KB; never larger than the original | Browser (Canvas) |
 | HEIC to JPG | HEIC, HEIF | JPG, PNG | Browser (heic2any) |
 | SVG to PNG | SVG | PNG, WebP (1×, 2×, 4×) | Browser (Canvas) |
@@ -205,6 +205,10 @@ The directory has **106 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Image to Base64 | PNG, JPG, GIF, WebP, SVG, AVIF, BMP, ICO | Data URL, `<img>` tag and CSS background | Browser |
 | SVG Optimizer | SVG | Smaller SVG (SVGO), scripts removed, with before/after size and preview | Browser (svgo) |
 | Social Media Image Resizer | Photos | Instagram, X, LinkedIn, Facebook, YouTube, Pinterest and Open Graph sizes, cropped to fill or fitted on a background | Browser (Canvas) |
+| Photo Filters | Photos | Black and white, sepia or invert, plus brightness, contrast and saturation, with a live preview | Browser (Canvas) |
+| Add Text to Image | Photos | A caption in the chosen font, size, colour and position, with an optional box and outline; live preview | Browser (Canvas) |
+| Screenshot Beautifier | Screenshots | The screenshot on a gradient or solid background with padding, rounded corners, a shadow and an optional window frame | Browser (Canvas) |
+| Image Extender | Photos | The whole photo in a 9:16 Story, 4:5 post, square or custom ratio, the space filled with a blurred copy, mirrored edges, edge colours or one colour; live preview | Browser (Canvas) |
 
 ### Video & Audio (16)
 
