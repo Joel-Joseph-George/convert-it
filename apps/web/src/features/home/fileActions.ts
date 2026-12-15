@@ -55,7 +55,7 @@ const ACTION_COPY: Record<string, { single: string; detail: string; many?: strin
   'pdf-to-excel': { single: 'Convert to Excel', detail: 'Pull tables into a spreadsheet' },
   'unlock-pdf': { single: 'Unlock', detail: 'Remove a password you know' },
   'image-compress': { single: 'Compress', detail: 'Smaller file, same look', many: 'Compress all', manyDetail: 'Each image made smaller' },
-  'image-convert': { single: 'Convert', detail: 'PNG, JPG or WebP', many: 'Convert all', manyDetail: 'PNG, JPG or WebP' },
+  'image-convert': { single: 'Convert', detail: 'PNG, JPG, WebP or AVIF', many: 'Convert all', manyDetail: 'PNG, JPG, WebP or AVIF' },
   'image-resize': { single: 'Resize', detail: 'Exact pixels or a percentage', many: 'Resize all', manyDetail: 'Same size for every image' },
   'remove-background': { single: 'Remove background', detail: 'Transparent, white or black' },
   'remove-metadata': { single: 'Remove location data', detail: 'Strip GPS, camera and date info' },
