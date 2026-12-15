@@ -237,3 +237,10 @@ export async function buildScanPdf(pages: ScanPage[], paper: ScanPaper): Promise
   }
   return doc.save();
 }
+
+/** Names for scanned pages saved as pictures: one page alone, or numbered for a ZIP. */
+export function scanImageNames(base: string, count: number): string[] {
+  if (count === 1) return [`${base}.jpg`];
+  const width = String(count).length < 2 ? 2 : String(count).length;
+  return Array.from({ length: count }, (_, i) => `${base}_${String(i + 1).padStart(width, '0')}.jpg`);
+}
