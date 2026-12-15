@@ -55,7 +55,8 @@ describe('categories', () => {
   });
 
   it('works out which files a tool opens', () => {
-    expect([...inputKinds(tool('audio-convert'))]).toEqual(['audio']);
+    // WebM can be sound only or a video: Audio Converter takes the sound from either.
+    expect([...inputKinds(tool('audio-convert'))]).toEqual(['audio', 'video']);
     expect(worksWith(tool('word-to-pdf'), 'document')).toBe(true);
     expect(worksWith(tool('word-to-pdf'), 'image')).toBe(false);
     expect(worksWith(tool('word-counter'), 'text')).toBe(true);

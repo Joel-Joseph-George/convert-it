@@ -11,4 +11,7 @@ export const LOADERS: Record<string, () => Promise<InstantTool>> = {
   'url-encode': async () => (await import('../urlTool')).urlTool,
   'jwt-decoder': async () => (await import('../jwtDecoder')).jwtDecoder,
   'timestamp-converter': async () => (await import('../timestamp')).timestamp,
+  'batch-rename': async () => (await import('../batchRename')).batchRename,
+  'barcode-generator': async () => (await import('../barcode')).barcode,
+  'color-converter': async () => (await import('../colorConverter')).colorConverter,
 };

@@ -78,7 +78,7 @@ export function keepsImageSize(step: Step): boolean {
 }
 
 /** Tools that turn all the queued files into one result. */
-const COMBINING_TOOLS = new Set(['merge-pdf', 'images-to-pdf', 'stitch-images', 'gif-maker']);
+const COMBINING_TOOLS = new Set(['merge-pdf', 'images-to-pdf', 'stitch-images', 'gif-maker', 'add-subtitles']);
 
 export function combinesFiles(step: Step): boolean {
   return COMBINING_TOOLS.has(step.toolId);

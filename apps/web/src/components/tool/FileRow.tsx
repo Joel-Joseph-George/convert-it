@@ -41,7 +41,7 @@ function getFileIcon(filename: string): React.ComponentType<{ className?: string
   if (['mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a'].includes(ext)) return Music;
   if (['mp4', 'webm', 'mov', 'mkv', 'avi'].includes(ext)) return Video;
   if (['png', 'jpg', 'jpeg', 'webp', 'avif', 'svg', 'heic'].includes(ext)) return ImageIcon;
-  if (['xlsx', 'xls', 'csv', 'tsv'].includes(ext)) return FileSpreadsheet;
+  if (['xlsx', 'xls', 'ods', 'csv', 'tsv'].includes(ext)) return FileSpreadsheet;
   if (['zip', 'tar', 'gz', '7z'].includes(ext)) return FileArchive;
   if (['json', 'md', 'html', 'txt'].includes(ext)) return FileCode;
   if (['pdf', 'docx', 'doc'].includes(ext)) return FileText;

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, BookPlus, Braces, Diff, Eraser, FileCode, FileDiff, FileJson, Layers, NotebookPen, Sheet, TableProperties, TextSearch } from 'lucide-react';
+import { AtSign, BookOpen, Captions, BookPlus, Braces, Diff, Eraser, FileCode, FileDiff, FileJson, Layers, NotebookPen, Sheet, TableProperties, TextSearch, UserX } from 'lucide-react';
 
 /** Icons for this group's tools, keyed by registry id. */
 export const ICONS: Record<string, LucideIcon> = {
@@ -16,4 +16,7 @@ export const ICONS: Record<string, LucideIcon> = {
   'json-diff': FileDiff,
   'find-replace': TextSearch,
   'markdown-editor': NotebookPen,
+  'text-redactor': UserX,
+  'text-extract': AtSign,
+  'subtitle-converter': Captions,
 };

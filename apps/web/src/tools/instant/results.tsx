@@ -359,6 +359,40 @@ function PaletteResult({ output }: { output: Extract<InstantOutput, { kind: 'pal
   );
 }
 
+/** A see-through colour shows over a checkerboard. */
+const CHECKER = 'repeating-conic-gradient(#d4d4d8 0% 25%, #ffffff 0% 50%) 50% / 12px 12px';
+
+function ColorResult({ output }: { output: Extract<InstantOutput, { kind: 'color' }> }): React.ReactElement {
+  return (
+    <Panel label={output.label}>
+      <div className="space-y-3 p-3">
+        <div aria-hidden className="h-16 overflow-hidden rounded-btn border border-border" style={{ background: CHECKER }}>
+          <div className="h-full w-full" style={{ backgroundColor: output.color }} data-testid="color-swatch" />
+        </div>
+        {output.sample && (
+          <p
+            className="rounded-btn border border-border px-3 py-2 text-sm"
+            style={{ color: output.color, backgroundColor: output.sample.background }}
+            data-testid="contrast-sample"
+          >
+            The quick brown fox jumps over the lazy dog. <span className="text-lg font-semibold">Large text</span>
+          </p>
+        )}
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
+          {output.values.map(([name, value]) => (
+            <React.Fragment key={name}>
+              <dt className="text-[11px] text-muted-foreground">{name}</dt>
+              <dd className="min-w-0 truncate">
+                <SwatchCopy label={name} text={value} />
+              </dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      </div>
+    </Panel>
+  );
+}
+
 /** Renders one result of a simple tool, whatever its kind. */
 export function InstantResult({ output }: { output: InstantOutput }): React.ReactElement {
   switch (output.kind) {
@@ -382,5 +416,7 @@ export function InstantResult({ output }: { output: InstantOutput }): React.Reac
       return <LinkResult output={output} />;
     case 'palette':
       return <PaletteResult output={output} />;
+    case 'color':
+      return <ColorResult output={output} />;
   }
 }

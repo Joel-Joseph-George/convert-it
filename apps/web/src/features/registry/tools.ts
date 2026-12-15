@@ -332,13 +332,13 @@ const CORE_TOOLS: ToolDefinition[] = [
   {
     id: 'audio-convert',
     name: 'Audio Converter',
-    description: 'Convert between MP3, WAV, AAC, FLAC, M4A, and OGG formats locally.',
+    description: 'Convert between MP3, WAV, AAC, FLAC, M4A, OGG, Opus and WebM audio locally.',
     category: 'media',
-    keywords: ['audio', 'music', 'sound', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'bitrate'],
+    keywords: ['audio', 'music', 'sound', 'mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'opus', 'webm', 'voice note', 'whatsapp', 'bitrate'],
     popular: true,
     inputs: {
-      extensions: ['mp3', 'wav', 'aac', 'flac', 'ogg', 'm4a', 'wma', 'aiff'],
-      mimeTypes: ['audio/mpeg', 'audio/wav', 'audio/aac', 'audio/flac', 'audio/ogg', 'audio/x-m4a'],
+      extensions: ['mp3', 'wav', 'aac', 'flac', 'ogg', 'oga', 'opus', 'webm', 'm4a', 'wma', 'aiff'],
+      mimeTypes: ['audio/mpeg', 'audio/wav', 'audio/aac', 'audio/flac', 'audio/ogg', 'audio/opus', 'audio/webm', 'audio/x-m4a'],
       multiple: true,
       maxFiles: 20,
     },
@@ -349,6 +349,8 @@ const CORE_TOOLS: ToolDefinition[] = [
       { value: 'flac', label: 'FLAC' },
       { value: 'ogg', label: 'OGG' },
       { value: 'm4a', label: 'M4A' },
+      { value: 'opus', label: 'OPUS' },
+      { value: 'webm', label: 'WEBM' },
     ],
     options: [
       {
@@ -385,18 +387,20 @@ const CORE_TOOLS: ToolDefinition[] = [
   {
     id: 'video-convert',
     name: 'Video Converter',
-    description: 'Convert and remux video files between MP4 and WEBM in your browser.',
+    description: 'Convert videos to MP4, WebM, MOV or MKV in your browser, several at once. Turns GIFs into videos too.',
     category: 'media',
-    keywords: ['video', 'mp4', 'webm', 'transcode', 'remux', 'clip', 'movie'],
+    keywords: ['video', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'gif to mp4', 'gif to video', 'quicktime', 'matroska', 'transcode', 'remux', 'clip', 'movie'],
     inputs: {
-      extensions: ['mp4', 'webm', 'mov', 'mkv', 'avi'],
-      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska'],
-      multiple: false,
-      maxFiles: 1,
+      extensions: ['mp4', 'webm', 'mov', 'mkv', 'm4v', 'avi', 'gif'],
+      mimeTypes: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-matroska', 'video/x-m4v', 'video/x-msvideo', 'image/gif'],
+      multiple: true,
+      maxFiles: 10,
     },
     outputs: [
       { value: 'mp4', label: 'MP4' },
       { value: 'webm', label: 'WEBM' },
+      { value: 'mov', label: 'MOV' },
+      { value: 'mkv', label: 'MKV' },
     ],
     options: [
       {
@@ -412,7 +416,7 @@ const CORE_TOOLS: ToolDefinition[] = [
       },
     ],
     engine: { kind: 'browser', id: 'media-video' },
-    limits: { maxFileSizeMB: 200, maxFiles: 1 },
+    limits: { maxFileSizeMB: 200, maxFiles: 10 },
   },
   {
     id: 'youtube',
@@ -520,13 +524,14 @@ const CORE_TOOLS: ToolDefinition[] = [
     name: 'Excel to CSV',
     description: 'Export Excel sheets and workbooks to clean delimiter-separated text.',
     category: 'data',
-    keywords: ['excel', 'csv', 'sheets', 'xlsx', 'xls', 'spreadsheet', 'export', 'data', 'table'],
+    keywords: ['excel', 'csv', 'sheets', 'xlsx', 'xls', 'ods', 'libreoffice', 'spreadsheet', 'export', 'data', 'table'],
     popular: true,
     inputs: {
-      extensions: ['xlsx', 'xls'],
+      extensions: ['xlsx', 'xls', 'ods'],
       mimeTypes: [
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-excel',
+        'application/vnd.oasis.opendocument.spreadsheet',
       ],
       multiple: true,
       maxFiles: 10,
@@ -625,12 +630,13 @@ const CORE_TOOLS: ToolDefinition[] = [
     name: 'Excel to JSON',
     description: 'Convert Excel workbook sheets directly into structured JSON data.',
     category: 'data',
-    keywords: ['excel', 'xlsx', 'json', 'export', 'data', 'sheets'],
+    keywords: ['excel', 'xlsx', 'ods', 'json', 'export', 'data', 'sheets'],
     inputs: {
-      extensions: ['xlsx', 'xls'],
+      extensions: ['xlsx', 'xls', 'ods'],
       mimeTypes: [
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-excel',
+        'application/vnd.oasis.opendocument.spreadsheet',
       ],
       multiple: true,
       maxFiles: 10,
@@ -986,12 +992,13 @@ const CORE_TOOLS: ToolDefinition[] = [
     description: 'Render Excel workbooks and sheets directly as paginated PDF documents.',
     category: 'documents',
     alsoIn: ['pdf', 'data'],
-    keywords: ['excel', 'xlsx', 'xls', 'pdf', 'sheets'],
+    keywords: ['excel', 'xlsx', 'xls', 'ods', 'libreoffice', 'pdf', 'sheets'],
     inputs: {
-      extensions: ['xlsx', 'xls'],
+      extensions: ['xlsx', 'xls', 'ods'],
       mimeTypes: [
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-excel',
+        'application/vnd.oasis.opendocument.spreadsheet',
       ],
       multiple: true,
       maxFiles: 10,

@@ -1,4 +1,5 @@
 import { unzipSync } from 'fflate';
+import { gunzipLimited, gunzippedName, isGzip, isTar, readTar } from './tarExtract';
 import { formatBytes, type InstantOutput, type InstantTool } from './types';
 
 export interface ZipEntryInfo {
@@ -107,6 +108,34 @@ function formatDate(d: Date | null): string {
   return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+/** Open a ZIP, TAR, TAR.GZ or GZ: the listing and every file's bytes. The format is read from the bytes, not the name. */
+export function openArchive(bytes: Uint8Array, name: string): { entries: ZipEntryInfo[]; contents: Record<string, Uint8Array> } {
+  let data = bytes;
+  let inner = name;
+  if (isGzip(data)) {
+    data = gunzipLimited(data, MAX_EXPANDED_BYTES);
+    inner = gunzippedName(name);
+    if (!isTar(data)) {
+      const file = fileNameOf(inner);
+      return { entries: [{ name: file, size: data.length, modified: null, directory: false }], contents: { [file]: data } };
+    }
+  }
+  if (isTar(data)) {
+    const tar = readTar(data, MAX_EXPANDED_BYTES);
+    // No prototype: an entry named __proto__ must stay a plain key.
+    const contents = Object.create(null) as Record<string, Uint8Array>;
+    const entries: ZipEntryInfo[] = [];
+    for (const e of tar) {
+      // A path can appear twice in a tar; the later copy wins, as when unpacking.
+      if (!(e.name in contents)) entries.push({ name: e.name, size: e.size, modified: e.modified, directory: false });
+      contents[e.name] = e.data;
+    }
+    return { entries, contents };
+  }
+  if (data[0] === 0x50 && data[1] === 0x4b) return { entries: listZipEntries(data), contents: extractZip(data) };
+  throw new Error(`${inner} is not a ZIP, TAR or GZ file, or it is damaged.`);
+}
+
 export const zipExtract: InstantTool = {
   async run(input) {
     const zip = input.files?.[0];
@@ -115,8 +144,7 @@ export const zipExtract: InstantTool = {
     let entries: ZipEntryInfo[];
     let contents: Record<string, Uint8Array>;
     try {
-      entries = listZipEntries(bytes);
-      contents = extractZip(bytes);
+      ({ entries, contents } = openArchive(bytes, zip.name));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const hint = /encrypt/i.test(message) ? 'Password-protected ZIPs can’t be opened here.' : message;
@@ -134,7 +162,7 @@ export const zipExtract: InstantTool = {
         label: 'Contents',
         columns: ['Name', 'Size', 'Modified'],
         rows: files.map((e) => [e.name, formatBytes(e.size), formatDate(e.modified)]),
-        filename: `${fileNameOf(zip.name).replace(/\.zip$/i, '')}-contents.csv`,
+        filename: `${fileNameOf(zip.name).replace(/\.(zip|tar|tgz|tar\.gz|gz)$/i, '')}-contents.csv`,
       },
     ];
     const names = Object.keys(contents);

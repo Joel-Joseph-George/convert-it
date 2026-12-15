@@ -129,6 +129,35 @@ export async function runFfmpegOnFile(
   });
 }
 
+/**
+ * Run ffmpeg.wasm on several inputs at once (merge, add subtitles). `args`
+ * gets the inputs' names inside ffmpeg's file system, in the order given.
+ * Inputs are written as they are; pass a File for media, a string for text.
+ */
+export async function runFfmpegOnFiles(
+  inputs: { name: string; data: File | string }[],
+  outputExt: string,
+  args: (inputs: string[], output: string) => string[],
+  ctx: ConvertContext
+): Promise<Uint8Array> {
+  return runExclusive(ctx, async (ffmpeg) => {
+    const names = inputs.map((input, i) => uniqueName(`in${i}`, input.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'tmp'));
+    const outputName = uniqueName('job_output', outputExt);
+    try {
+      for (const [i, input] of inputs.entries()) {
+        const name = names[i] ?? '';
+        await ffmpeg.writeFile(name, typeof input.data === 'string' ? new TextEncoder().encode(input.data) : await fetchFile(input.data));
+      }
+      const code = await ffmpeg.exec(args(names, outputName));
+      if (code !== 0) throw new EngineError('CONVERSION_FAILED', `FFmpeg exited with code ${code}`);
+      return (await ffmpeg.readFile(outputName)) as Uint8Array;
+    } finally {
+      for (const name of names) await ffmpeg.deleteFile(name).catch(() => {});
+      await ffmpeg.deleteFile(outputName).catch(() => {});
+    }
+  });
+}
+
 function getAudioMime(format: string): string {
   switch (format.toLowerCase()) {
     case 'mp3':
@@ -143,10 +172,17 @@ function getAudioMime(format: string): string {
       return 'audio/ogg';
     case 'm4a':
       return 'audio/mp4';
+    case 'opus':
+      return 'audio/ogg';
+    case 'webm':
+      return 'audio/webm';
     default:
       return 'audio/mpeg';
   }
 }
+
+/** Round the picture down to even width and height (H.264 and VP8 in 4:2:0 need it). */
+const EVEN_SIZE = 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
 
 function getVideoMime(format: string): string {
   switch (format.toLowerCase()) {
@@ -154,6 +190,10 @@ function getVideoMime(format: string): string {
       return 'video/mp4';
     case 'webm':
       return 'video/webm';
+    case 'mov':
+      return 'video/quicktime';
+    case 'mkv':
+      return 'video/x-matroska';
     case 'gif':
       return 'image/gif';
     default:
@@ -200,6 +240,8 @@ export const ffmpegAudioEngine: BrowserEngine = {
             args.push('-c:a', 'aac', '-b:a', `${bitrate}k`, '-ac', channels);
           } else if (targetFormat === 'ogg') {
             args.push('-c:a', 'libvorbis', '-b:a', `${bitrate}k`, '-ac', channels);
+          } else if (targetFormat === 'opus' || targetFormat === 'webm') {
+            args.push('-vn', '-c:a', 'libopus', '-b:a', `${bitrate}k`, '-ac', channels);
           }
 
           args.push(outputName);
@@ -272,10 +314,12 @@ export const ffmpegVideoEngine: BrowserEngine = {
           if (targetFormat === 'gif') {
             // Never enlarge: cap at the source width. Height -2 keeps it even.
             args.push('-vf', `fps=${fps},scale='min(iw,${scaleWidth})':-2:flags=lanczos`);
-          } else if (targetFormat === 'mp4') {
-            args.push('-c:v', 'libx264', '-crf', crf, '-preset', 'ultrafast', '-c:a', 'aac');
+          } else if (targetFormat === 'mp4' || targetFormat === 'mov' || targetFormat === 'mkv') {
+            // yuv420p and even sizes so every player can show it (a GIF is RGB and can be odd-sized).
+            args.push('-vf', EVEN_SIZE, '-c:v', 'libx264', '-crf', crf, '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac');
+            if (targetFormat !== 'mkv') args.push('-movflags', '+faststart');
           } else if (targetFormat === 'webm') {
-            args.push('-c:v', 'libvpx', '-crf', crf, '-b:v', '1M', '-c:a', 'libvorbis');
+            args.push('-vf', EVEN_SIZE, '-c:v', 'libvpx', '-crf', crf, '-b:v', '1M', '-pix_fmt', 'yuv420p', '-c:a', 'libvorbis');
           }
 
           args.push(outputName);
