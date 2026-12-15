@@ -73,8 +73,9 @@ export class TimeStretcher {
   private readonly overlap: Float32Array[];
   /** Where the next frame should ideally start, in input samples from the queue start. */
   private ideal = 0;
-  /** Start of the last frame taken, or -1 before the first one. */
-  private previous = -1;
+  /** Start of the last frame taken (can go negative after the queue is trimmed). */
+  private previous = 0;
+  private started = false;
   private readonly passthrough: boolean;
   private received = 0;
   private emitted = 0;
@@ -139,11 +140,11 @@ export class TimeStretcher {
     const ideal = Math.round(this.ideal);
     const lo = Math.max(0, ideal - this.tolerance);
     const hi = ideal + this.tolerance;
-    const natural = this.previous < 0 ? -1 : this.previous + this.synthesisHop;
+    const natural = this.started ? this.previous + this.synthesisHop : -1;
     const needed = Math.max(hi + n, natural + n);
     if (this.input.length < needed) return null;
 
-    const start = natural < 0 ? ideal : this.bestOffset(lo, hi, natural);
+    const start = this.started ? this.bestOffset(lo, hi, natural) : ideal;
     const hop = this.synthesisHop;
     const ready: Float32Array[] = [];
     for (let c = 0; c < this.channels; c++) {
@@ -151,7 +152,7 @@ export class TimeStretcher {
       const ov = this.overlap[c] ?? new Float32Array(hop);
       const finished = new Float32Array(hop);
       // The very first frame is not faded in: nothing came before it.
-      const first = this.previous < 0;
+      const first = !this.started;
       for (let i = 0; i < hop; i++) {
         const x = src[start + i] ?? 0;
         finished[i] = first ? x : (ov[i] ?? 0) + x * (this.window[i] ?? 0);
@@ -160,6 +161,7 @@ export class TimeStretcher {
       ready.push(finished);
     }
     this.previous = start;
+    this.started = true;
     this.ideal += this.analysisHop;
 
     // Drop input nothing will look at again.
