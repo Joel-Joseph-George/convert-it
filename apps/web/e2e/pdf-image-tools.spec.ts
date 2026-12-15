@@ -373,8 +373,8 @@ test("Protect PDF then Unlock PDF with the right password", async ({
     mimeType: "application/pdf",
     buffer: await pdfWithPages(1),
   });
-  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
-  await page.getByLabel("Password").fill("open-sesame");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "password");
+  await page.getByLabel("Password", { exact: true }).fill("open-sesame");
   const locked = await convertAndDownload(page);
   expect(locked.name).toBe("private_protected.pdf");
   await expect(PDFDocument.load(locked.bytes)).rejects.toThrow(/encrypted/i);

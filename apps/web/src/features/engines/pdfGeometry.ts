@@ -73,3 +73,31 @@ export function displayRectToPdf(
 export function wholePagePlacement(rotation: number, box: Box): Placement {
   return displayRectToPdf(rotation, box, { x: 0, y: 0, w: 1, h: 1 });
 }
+
+/** A point on the displayed page (fractions, origin top-left) in the page's own unrotated coordinates. */
+export function displayPointToPdf(rotation: number, box: Box, fx: number, fy: number): { x: number; y: number } {
+  const r = normalise(rotation);
+  const { width: dw, height: dh } = displaySize(r, box);
+  const vx = fx * dw;
+  const vy = (1 - fy) * dh;
+  const { x: x0, y: y0, width: w, height: h } = box;
+  switch (r) {
+    case 90:
+      return { x: x0 + w - vy, y: y0 + vx };
+    case 180:
+      return { x: x0 + w - vx, y: y0 + h - vy };
+    case 270:
+      return { x: x0 + vy, y: y0 + h - vx };
+    default:
+      return { x: x0 + vx, y: y0 + vy };
+  }
+}
+
+/** A rectangle on the displayed page (fractions) as an unrotated box in page coordinates. */
+export function displayRectToBox(rotation: number, box: Box, rect: FractionRect): Box {
+  const a = displayPointToPdf(rotation, box, rect.x, rect.y);
+  const b = displayPointToPdf(rotation, box, rect.x + rect.w, rect.y + rect.h);
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) };
+}

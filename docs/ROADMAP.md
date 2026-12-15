@@ -2,7 +2,7 @@
 
 > **Current Version:** `v0.4.0` (browser-first: 64 tools, 62 of them in the browser)  
 > **Repository:** [ConvertIt](https://github.com/Joel-Joseph-George/convert-it.git)  
-> **Status:** Deployed (web on Vercel, API on Render). 64 tools in 8 categories. Only the YouTube downloader and Chat with PDF use the server (plus old `.doc`/`.ppt` files in Word and PowerPoint to PDF). The YouTube downloader is kept but is not the home page focus, because YouTube blocks hosted servers (#1).
+> **Status:** Deployed (web on Vercel, API on Render). 85 tools in 8 categories. Only the YouTube downloader and Chat with PDF use the server (plus old `.doc`/`.ppt` files in Word and PowerPoint to PDF). The YouTube downloader is kept but is not the home page focus, because YouTube blocks hosted servers (#1).
 
 ---
 
@@ -97,6 +97,7 @@
 The plan in `docs/research/jellykit-rnd.md` (section 8) is done up to P1: #57–#70 are closed (see v0.4.0 above). Next:
 - **P2 and P3 tools** from the Jellykit research (section 4 of `docs/research/jellykit-rnd.md`), to be filed as a few bundled issues by category.
   - [x] **P2 images (#90)** and **Resize Image in pixels (#102)**: Remove White Background, Stitch Images, Split Image, Border & Rounded Corners, GIF Maker, Compare Images, Colour Palette, Image to Base64; Resize Image gets a Percentage/Pixels mode with an aspect-ratio lock. The SVG Optimizer and Social Media Image Resizer from #93 came in the same PR; the rest of #93 is separate.
+  - [x] **P2 PDF (#89)**: PDF Editor gains Duplicate, Reverse and Keep odd/even; Header & Footer (shares its layout with Add Page Numbers); Fill PDF Form; Text to PDF and HTML to PDF; Crop PDF (drawn or detected margins); Resize PDF Pages and margins; Merge Front & Back Scans; N-up PDF; secure Redact PDF (redacted pages rebuilt as images); Compare PDFs (pixel overlay and text diff); Change PDF Password and permissions (qpdf WASM). All in the browser.
 - **UI translations (i18n):** the interface in major languages such as Japanese, Chinese, French, German, Spanish and Hindi.
 - **#19** In-browser transcription (Whisper) and subtitles.
 - **#10** Rate-limit IP behind Render's proxy: set `TRUSTED_PROXY_HOPS` on Render (see below).

@@ -23,6 +23,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
+      // The P2 PDF tools on a phone: touch input, a narrow screen and less memory.
+      name: 'mobile',
+      testMatch: /pdf-p2-tools\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
+    {
       name: 'pwa',
       testMatch: /pwa\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: PREVIEW_URL, serviceWorkers: 'allow' },
