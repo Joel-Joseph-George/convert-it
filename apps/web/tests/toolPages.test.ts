@@ -110,3 +110,27 @@ describe('site address (#124)', () => {
     expect(png.readUInt32BE(20)).toBe(630);
   });
 });
+
+describe('Content Security Policy (#118)', () => {
+  const vercel = JSON.parse(readFileSync(resolve(__dirname, '../vercel.json'), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const csp = vercel.headers.find((h) => h.source === '/(.*)')?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
+  const directive = (name: string): string => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) ?? '';
+
+  it('sends a policy that keeps files from leaving: only the site and the API can be contacted', () => {
+    expect(directive('default-src')).toBe("default-src 'self'");
+    expect(directive('connect-src')).toBe("connect-src 'self' https://convert-it-us.onrender.com blob: data:");
+    expect(directive('frame-ancestors')).toBe("frame-ancestors 'none'");
+    expect(directive('object-src')).toBe("object-src 'none'");
+  });
+
+  it('allows no inline scripts, and no page has any (the live policy would block them)', () => {
+    expect(directive('script-src')).not.toContain('unsafe-inline');
+    const pages = pageMetas(TOOLS, TOOL_REDIRECTS).map((p) => renderPage(indexHtml, p, SITE));
+    for (const html of [indexHtml, ...pages]) {
+      for (const tag of html.match(/<script\b[^>]*>/g) ?? []) expect(tag).toMatch(/\ssrc=/);
+    }
+  });
+});
+

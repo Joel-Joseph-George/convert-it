@@ -31,7 +31,7 @@
 - 🏷️ **Honest badges:** every tool says "Runs in your browser" or "Uses our server". Complex document conversions are marked `Best effort`. The home page and All tools count how many tools never upload your file.
 - ⌘ **Find tools fast:** a `⌘K` / `Ctrl+K` command palette on every page, favourites (★), recently used tools, 8 categories with a "Works with" filter, related tools on every page, and a `?` shortcuts dialog. The home page takes any file you drop, choose or paste and suggests the tools that fit.
 - 🔗 **Workflows:** save tool options as presets, chain one tool's output into the next, re-run past conversions from local history, and download a batch as one streamed ZIP.
-- 📱 **Installable PWA:** works as an installed app, with an offline banner that says what still works, an update prompt when a new version is ready, and Web Share Target support.
+- 📱 **Installable PWA:** works as an installed app, with an offline banner that says what still works, an update prompt when a new version is ready, Share → ConvertIt on Android and Open with → ConvertIt on computers ([how it works](https://convert-it.site/help/open-files)).
 - ♿ **Accessibility checks:** Playwright runs axe scans in light and dark themes on the main pages and the newer tool pages, and a keyboard test tabs through every tool page. Each page has a skip link.
 - 🧹 **Small, stateless backend:** no database and no logs of file names or URLs. Output files are deleted **60 seconds** after download or at the 15-minute TTL, and the scratch disk is wiped on every restart.
 - 🚫 **No distractions:** no ads, no tracking cookies, no Google Fonts or CDNs, and no user accounts. The hosted site counts page views with cookieless [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) (page path, referrer, country, browser); file names and contents are never sent.
@@ -425,7 +425,7 @@ npm run test          # Vitest unit and component tests
 npx playwright install --with-deps chromium
 npm run chat-assets   # Fetch the MiniLM and background-removal models
 npm run build         # Production build (the PWA e2e tests serve it)
-E2E_SKIP_BUILD=1 npm run test:e2e   # Playwright end-to-end tests, including axe and keyboard checks
+E2E_SKIP_BUILD=1 npm run test:e2e   # Playwright end-to-end tests (axe, keyboard and 10 screen sizes), split over 4 machines in CI
 npm audit --audit-level=high --omit=dev
 
 # Optional, not in CI: top-5 hit rate on ten Chat with PDF fixture questions
@@ -468,6 +468,7 @@ python scripts/youtube_smoke_test.py
 - 🎨 **[Design Notes & Tokens](docs/DESIGN_NOTES.md):** Obsidian Utility and Utilitarian Precision specifications.
 - 🔌 **[API Documentation](docs/API.md):** endpoints, admission controls, error codes and SSE streaming.
 - 🖥️ **[API Service Notes](apps/api/README.md):** running the YouTube downloader on a hosted server (cookies, proxy, Deno).
+- 🔒 **[Security & Hosting](docs/SECURITY.md):** security headers and CSP, server limits, the pre-1.0 audit and the hosting plan.
 - 📦 **[Third-Party Inventory](docs/THIRD_PARTY.md):** dependencies, versions and licenses.
 - 🔬 **[Jellykit R&D](docs/research/jellykit-rnd.md):** research behind the browser-first move and the tool plan.
 
