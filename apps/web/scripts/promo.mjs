@@ -360,9 +360,13 @@ async function posters(browser) {
   const tall = `<div class="frame"><div class="grid"></div>
     <div style="position:absolute;inset:110px 80px 120px;display:flex;flex-direction:column;align-items:center;text-align:center">
       ${brand(40)}
-      <h1 style="font-size:92px;margin-top:70px">All your file tools.<br><em>In your browser.</em></h1>
-      <p class="sub" style="font-size:36px;margin-top:28px;max-width:860px">Edit PDFs, shrink photos, convert video. <em style="color:#e7e5e4;font-style:normal">Nothing is uploaded. Your files stay on your phone.</em></p>
-      <div style="margin-top:60px">${phoneFrame(phone, 470)}</div>
+      <h1 style="font-size:88px;margin-top:56px">All your file tools.<br><em>In your browser.</em></h1>
+      <p class="sub" style="font-size:34px;margin-top:24px;max-width:880px">Edit PDFs, shrink photos, convert video, on your laptop or your phone. <em style="color:#e7e5e4;font-style:normal">Nothing is uploaded.</em></p>
+      <!-- Laptop and phone together, like the 16:9 poster: it works on both. -->
+      <div style="position:relative;width:940px;height:980px;margin-top:64px">
+        <div style="position:absolute;left:0;top:0">${windowFrame(desktop, 880)}</div>
+        <div style="position:absolute;right:0;top:340px">${phoneFrame(phone, 300)}</div>
+      </div>
       <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:26px">
         <div class="chips" style="font-size:24px;justify-content:center">${promise}</div>
         <div class="url" style="font-size:46px"><span class="dot"></span>convert-it.site</div>

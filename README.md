@@ -522,7 +522,7 @@ npm run share-images               # the 1200 × 630 link preview (public/og-ima
 | `docs/media/*.gif` | The README loops above (800 px wide, a few hundred KB each) |
 | `docs/media/clips/*.mp4` | The same clips as MP4 for the web and the portfolio |
 | [`docs/media/poster-16x9.png`](docs/media/poster-16x9.png) | 1920 × 1080 poster |
-| [`docs/media/poster-9x16.png`](docs/media/poster-9x16.png) | 1080 × 1920 poster for stories |
+| [`docs/media/poster-9x16.png`](docs/media/poster-9x16.png) | 1080 × 1920 poster for stories (laptop and phone, like the 16:9 one) |
 | [`docs/media/promo-16x9.mp4`](docs/media/promo-16x9.mp4) | About 30 s: title, merge PDFs, extend a photo, the command palette, end card |
 | [`docs/media/promo-9x16.mp4`](docs/media/promo-9x16.mp4) | About 17 s for stories: title, the app on a phone, end card |
 
