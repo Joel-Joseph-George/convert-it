@@ -31,6 +31,7 @@ import { base64UrlDecode, decodeJwt, jwtDecoder, relative } from '@/tools/instan
 import { formatInZone, guessUnit, isValidZone, parseTime, timestamp } from '@/tools/instant/timestamp';
 import { classify, parseWifi } from '@/tools/qr-scanner/scan';
 import { fileStem, standaloneHtml, titleOf } from '@/tools/markdown-editor/document';
+import { markdownToSafeHtml } from '@/features/engines/pdf/markdownPdf';
 
 const ofKind = <K extends InstantOutput['kind']>(out: InstantOutput[], kind: K) =>
   out.filter((o): o is Extract<InstantOutput, { kind: K }> => o.kind === kind);
@@ -403,6 +404,13 @@ describe('QR scanner results', () => {
 });
 
 describe('Markdown editor exports', () => {
+  it('keeps task-list boxes as characters, since the clean-up removes <input>', () => {
+    const html = markdownToSafeHtml('- [x] done\n- [ ] todo\n\n<input type="text" value="x">');
+    expect(html).toContain('☑ done');
+    expect(html).toContain('☐ todo');
+    expect(html).not.toContain('<input');
+  });
+
   it('takes the title from the first heading', () => {
     expect(titleOf('intro\n\n## **My** notes ##\n# Later')).toBe('My notes');
     expect(titleOf('Big title\n=====\n')).toBe('Big title');

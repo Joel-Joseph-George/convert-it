@@ -42,7 +42,9 @@ const URL_ATTRS = new Set(['href', 'src', 'xlink:href']);
  * from the web becomes its description, so nothing leaves the device).
  */
 export function markdownToSafeHtml(markdown: string): string {
-  return sanitizeHtml(marked.parse(markdown, { async: false, gfm: true, breaks: false }));
+  const html = marked.parse(markdown, { async: false, gfm: true, breaks: false });
+  // Task-list boxes are <input> elements, which the clean-up removes, so they become plain ☑ / ☐ characters.
+  return sanitizeHtml(html.replace(/<input (checked="" )?disabled="" type="checkbox">/g, (_m, checked) => (checked ? '☑' : '☐')));
 }
 
 /** The same clean-up for HTML from elsewhere (e.g. an e-book's chapters). Embedded `data:` images are kept. */

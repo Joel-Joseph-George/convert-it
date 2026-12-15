@@ -85,7 +85,7 @@ export default function PasswordGeneratorPage({ tool }: { tool: ToolDefinition }
   const [length, setLength] = React.useState(20);
   const [sets, setSets] = React.useState<Record<SetName, boolean>>({ lower: true, upper: true, digits: true, symbols: true });
   const [avoidLookAlikes, setAvoidLookAlikes] = React.useState(false);
-  const [words, setWords] = React.useState(5);
+  const [words, setWords] = React.useState(6);
   const [separator, setSeparator] = React.useState('-');
   const [capitalize, setCapitalize] = React.useState(false);
   const [addNumber, setAddNumber] = React.useState(false);

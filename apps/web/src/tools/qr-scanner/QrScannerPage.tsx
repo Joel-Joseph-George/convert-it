@@ -204,7 +204,7 @@ export default function QrScannerPage({ tool }: { tool: ToolDefinition }): React
           acceptedExtensions={tool.inputs.extensions}
           maxFileSizeMB={tool.limits.maxFileSizeMB}
           compact
-          categoryName="a picture with a QR code"
+          categoryName="pictures of QR codes"
         />
         {cameraOn ? (
           <Button variant="secondary" className="h-auto gap-2 py-3" onClick={stopCamera}>

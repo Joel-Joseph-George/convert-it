@@ -351,8 +351,8 @@ test('Password generator: length, character sets, passphrases and strength', asy
 
   await page.getByRole('radio', { name: 'Passphrase' }).check({ force: true });
   const phrase = page.locator('output[aria-label="Passphrase 1"]');
-  await expect(phrase).toHaveText(/^[a-z]+(-[a-z]+){4}$/);
-  await expect(page.getByText(/Fair · about 55 bits/)).toBeVisible();
+  await expect(phrase).toHaveText(/^[a-z]+(-[a-z]+){5}$/);
+  await expect(page.getByText(/Strong · about 66 bits/)).toBeVisible();
   await page.getByLabel('How many').selectOption('5');
   await expect(page.locator('output[aria-label^="Passphrase"]')).toHaveCount(5);
   await expectNoSeriousA11yIssues(page);
