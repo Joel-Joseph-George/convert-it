@@ -14,7 +14,7 @@ import { keepsImageSize } from '@/features/workflows/conversion';
 import { EngineError } from '@/features/engines/types';
 
 /** An RGBA buffer filled with one colour. */
-function solid(width: number, height: number, rgba: [number, number, number, number]): Uint8ClampedArray {
+function solid(width: number, height: number, rgba: [number, number, number, number]): Uint8ClampedArray<ArrayBuffer> {
   const data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < data.length; i += 4) data.set(rgba, i);
   return data;
