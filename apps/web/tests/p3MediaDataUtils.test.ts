@@ -50,6 +50,10 @@ describe('subtitles', () => {
     expect(toSrt([{ start: 0, end: 1000, text: 'a --> b\n\nc' }])).toBe('1\n00:00:00,000 --> 00:00:01,000\na -> b\nc\n');
   });
 
+  it('drops VTT voice and class tags in SRT, keeps italics', () => {
+    expect(toSrt([{ start: 0, end: 1000, text: '<v Bob><c.loud>Hi</c> <i>there</i></v>' }])).toContain('\nHi <i>there</i>\n');
+  });
+
   it('language codes', () => {
     expect(languageCode('en')).toBe('eng');
     expect(languageCode('MAL')).toBe('mal');
@@ -108,6 +112,11 @@ describe('text patterns, redactor and extractor', () => {
     expect(phones).not.toContain('2024-01-31');
   });
 
+  it('lists on separate lines, dotted dates and ranges are not phones or negatives', () => {
+    expect(findAll('2023\n2024\n31.01.2024', 'phone')).toEqual([]);
+    expect(extract('pages 10-20, temp -5', 'number', false)).toEqual(['10', '20', '-5']);
+  });
+
   it('is fast on long runs that almost match', () => {
     const t0 = performance.now();
     findMany(`${'a'.repeat(200_000)} ${'1 '.repeat(100_000)}`, ['email', 'card', 'phone', 'url', 'ip']);
@@ -153,6 +162,7 @@ describe('batch rename', () => {
   it('makes names safe', () => {
     expect(safeFileName('../a/b:c?.txt')).toBe('_a_b_c_.txt');
     expect(safeFileName('  ..  ')).toBe('file');
+    expect(safeFileName('.env')).toBe('.env');
   });
 });
 
@@ -234,6 +244,16 @@ describe('archives', () => {
     expect(() => gunzipLimited(gzipSync(new Uint8Array(3 * 1024 * 1024)), 1024 * 1024)).toThrow(/more than 1 MB/);
     expect(() => openArchive(strToU8('plain text, not an archive'), 'x.zip')).toThrow(/not a ZIP, TAR or GZ/);
     expect(gunzippedName('a.tar.gz')).toBe('a.tar');
+    // A ZIP after a stub (self-extracting archive) still opens.
+    const zip = zipSync({ 's.txt': strToU8('s') });
+    const sfx = new Uint8Array([...strToU8('MZstub'), ...zip]);
+    // Real self-extracting archives count offsets from the start of the file: shift them by the stub.
+    const v = new DataView(sfx.buffer);
+    const eocd = sfx.length - 22;
+    const cd = v.getUint32(eocd + 16, true) + 6;
+    v.setUint32(eocd + 16, cd, true);
+    v.setUint32(cd + 42, v.getUint32(cd + 42, true) + 6, true);
+    expect(Object.keys(openArchive(sfx, 'setup.zip').contents)).toEqual(['s.txt']);
     const proto = openArchive(tar([{ name: '__proto__', data: 'p' }]), 'p.tar');
     expect(Object.keys(proto.contents)).toEqual(['__proto__']);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();

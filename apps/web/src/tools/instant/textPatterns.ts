@@ -19,10 +19,13 @@ const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
 const IP = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
 /** 13 to 19 digits, optionally split by single spaces or dashes. */
 const CARD = /\b\d(?:[ -]?\d){12,18}\b/g;
-/** An optional +country code, then 7 to 15 digits with spaces, dots, dashes or brackets between. */
-const PHONE = /(?:\+|\b)\d[\d\s().-]{5,20}\d\b/g;
-/** Integers and decimals, with thousands separators and an optional sign. */
-const NUMBER = /[-+]?(?<![\w.])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|[-+]?(?<![\w.])\d+(?:\.\d+)?(?![\w])/g;
+/** An optional +country code, then 7 to 15 digits with spaces, dots, dashes or brackets between, on one line. */
+const PHONE = /(?:\+|\b)\d[\d \t().-]{5,20}\d\b/g;
+/**
+ * Integers and decimals, with thousands separators and an optional sign. A sign
+ * counts only where a number starts ("-5", "x -5"); in "10-20" the dash is a range.
+ */
+const NUMBER = /(?<![\w.])[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w])|(?<![\w.])[-+]?\d+(?:\.\d+)?(?![\w])/g;
 
 /** Luhn check: real card numbers pass, most random digit runs don't. */
 export function luhn(digits: string): boolean {
@@ -70,8 +73,10 @@ export function findAll(text: string, kind: PatternKind): Match[] {
     case 'phone':
       return all(PHONE, text, 'phone', (v) => {
         const n = digitsOf(v).length;
-        // Dates (2024-01-31) and plain long numbers are not phone numbers.
-        return n >= 7 && n <= 15 && !/^\d{4}-\d{2}-\d{2}$/.test(v.trim()) && /[\s().+-]/.test(v);
+        // Dates (2024-01-31, 31.01.2024) and plain long numbers are not phone numbers.
+        const t = v.trim();
+        const date = /^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(t) || /^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}$/.test(t);
+        return n >= 7 && n <= 15 && !date && /[ \t().+-]/.test(v);
       });
     case 'number':
       return all(NUMBER, text, 'number');

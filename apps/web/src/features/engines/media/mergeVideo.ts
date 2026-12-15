@@ -1,7 +1,7 @@
 import type * as MB from 'mediabunny';
 import { forcedFfmpeg, loadMediabunny } from '../mediaEngine';
 import { ConvertContext, ConvertResult, EngineError } from '../types';
-import { cancelled, openInput, probeMedia, toResult } from './common';
+import { cancelled, openInput, toResult } from './common';
 import { baseName } from './mediaMath';
 
 /**
@@ -160,11 +160,37 @@ export function concatFilter(clips: { hasAudio: boolean; duration: number }[], w
   return parts.join(';');
 }
 
+/** Picture size, sound and length, without the keyframe scan of probeMedia. Null when the browser can't read the file. */
+async function quickProbe(mb: typeof MB, file: File): Promise<{ width: number; height: number; hasAudio: boolean; duration: number } | null> {
+  const input = openInput(mb, file);
+  try {
+    if (!(await input.canRead())) return null;
+    const video = await input.getPrimaryVideoTrack();
+    return {
+      width: video ? await video.getDisplayWidth() : 0,
+      height: video ? await video.getDisplayHeight() : 0,
+      hasAudio: Boolean(await input.getPrimaryAudioTrack()),
+      duration: await input.computeDuration(),
+    };
+  } catch {
+    return null;
+  } finally {
+    input.dispose();
+  }
+}
+
 async function reencodeJoin(files: File[], format: MergeVideoFormat, ctx: ConvertContext): Promise<Uint8Array> {
-  const infos = await Promise.all(files.map((f) => probeMedia(f)));
+  const mb = await loadMediabunny();
+  const infos = await Promise.all(files.map((f) => quickProbe(mb, f)));
+  const unreadable = files.filter((_, i) => !infos[i]);
+  if (unreadable.length) {
+    throw new EngineError(
+      'UNSUPPORTED_FILE_TYPE',
+      `This browser can't read ${unreadable.map((f) => `"${f.name}"`).join(', ')} well enough to merge it. Convert it to MP4 with the Video Converter first.`,
+    );
+  }
   const first = infos[0];
-  // Without Mediabunny's probe (an AVI, say) assume sound and a 1280×720 frame.
-  const clips = infos.map((info) => ({ hasAudio: info?.hasAudio ?? true, duration: info?.duration ?? 0 }));
+  const clips = infos.map((info) => ({ hasAudio: info?.hasAudio ?? false, duration: info?.duration ?? 0 }));
   // Silence for a clip without sound needs the clip's length.
   const unknown = clips.findIndex((c) => !c.hasAudio && !(c.duration > 0));
   if (unknown !== -1) throw new EngineError('CONVERSION_FAILED', `This browser could not read the length of "${files[unknown]?.name ?? ''}".`);

@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 113 of the 115 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 121 of the 123 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,7 +96,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (115 tools)"]
+        Registry["Tool registry (123 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **123 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
 ### PDF (30)
 
@@ -215,12 +215,12 @@ The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Screenshot Beautifier | Screenshots | The screenshot on a gradient or solid background with padding, rounded corners, a shadow and an optional window frame | Browser (Canvas) |
 | Image Extender | Photos | The whole photo in a 9:16 Story, 4:5 post, square or custom ratio, the space filled with a blurred copy, mirrored edges, edge colours or one colour; live preview | Browser (Canvas) |
 
-### Video & Audio (16)
+### Video & Audio (18)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
-| Audio Converter | MP3, WAV, AAC, FLAC, OGG, M4A, WMA, AIFF | MP3, WAV, AAC, FLAC, OGG (Opus), M4A | Browser (Mediabunny; ffmpeg.wasm for WMA/AIFF) |
-| Video Converter | MP4, WebM, MOV, MKV, AVI | MP4, WebM | Browser (Mediabunny; ffmpeg.wasm for AVI) |
+| Audio Converter | MP3, WAV, AAC, FLAC, OGG, Opus, WebM, M4A, WMA, AIFF | MP3, WAV, AAC, FLAC, OGG (Opus), Opus (.opus), WebM (audio only), M4A | Browser (Mediabunny; ffmpeg.wasm for WMA/AIFF) |
+| Video Converter | MP4, WebM, MOV, MKV, AVI, GIF | MP4, WebM, MOV, MKV; up to 10 files at once | Browser (Mediabunny; ffmpeg.wasm for AVI) |
 | Video to GIF | MP4, WebM, MOV | GIF | Browser (Mediabunny + gifenc) |
 | Extract Audio from Video | MP4, WebM, MOV, MKV | MP3, M4A, WAV | Browser (Mediabunny) |
 | Trim Video | MP4, WebM, MOV, MKV, M4V | A clip, same format; fast cut without re-encoding, or exact cut | Browser (Mediabunny; ffmpeg.wasm fallback) |
@@ -231,6 +231,8 @@ The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Change Speed | Video or audio | 0.25× to 4×, keeping the pitch of voices and music | Browser (Mediabunny; ffmpeg.wasm fallback) |
 | Volume & Normalise | Video or audio | Louder or quieter by dB, or normalised to −14, −16 or −23 LUFS | Browser (Mediabunny + Web Audio; ffmpeg.wasm fallback) |
 | Merge Audio | MP3, WAV, M4A, AAC, FLAC, OGG, Opus, WebM | One file, in your order, with an optional crossfade; MP3, WAV, M4A or OGG | Browser (Web Audio + Mediabunny) |
+| Merge Videos | MP4, WebM, MOV, MKV, M4V | One video in your order; clips that match are joined without re-encoding, others are re-encoded to the first clip's size with silence added where a clip has no sound | Browser (Mediabunny; ffmpeg.wasm fallback) |
+| Add Subtitles to Video | A video and an SRT or VTT file | MP4 with the subtitles as a selectable track (mov_text), or MKV (SRT); the video is copied, not re-encoded | Browser (ffmpeg.wasm) |
 | Frame Extractor | MP4, WebM, MOV, MKV, M4V | One frame, a frame every N seconds (ZIP) or a contact sheet; PNG or JPG | Browser (Mediabunny + Canvas) |
 | Screen Recorder | Your screen, window or tab, with optional microphone and tab/system sound | WebM or MP4, trimmed before saving | Browser (MediaRecorder; desktop browsers only) |
 | Transcribe Audio & Video | Video or audio | Text with timings as TXT, SRT or VTT; optional translation to English | Browser (Whisper tiny, 41 MB model downloaded once) |
@@ -242,7 +244,7 @@ The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 |---|---|---|---|
 | Word to PDF | DOCX, DOC | PDF, text selectable and searchable | Browser (docx-preview); old .doc files on the server (LibreOffice) |
 | PowerPoint to PDF | PPTX, PPT | PDF, one page per slide | Browser (pptx-renderer); old .ppt files on the server (LibreOffice) |
-| Excel to PDF | XLSX, XLS | PDF, text selectable and searchable | Browser (ExcelJS + SheetJS) |
+| Excel to PDF | XLSX, XLS, ODS | PDF, text selectable and searchable | Browser (ExcelJS + SheetJS) |
 | PDF to Word | PDF with selectable text | Word (.docx): text, headings, bold, italic, colours, pictures and ruled tables; two-column pages read in order. Best effort | Browser (pdf.js + docx) |
 | PDF to Excel | PDF tables | Excel (.xlsx) or CSV; lattice (ruled) or stream (lined-up) tables. Best effort | Browser (pdf.js + SheetJS) |
 | Chat with PDF | PDF with selectable text | Streamed answer with clickable citations | Browser search, **Server** generation (Gemini) |
@@ -253,21 +255,21 @@ The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
-| Excel to CSV | XLSX, XLS | CSV | Browser (SheetJS) |
+| Excel to CSV | XLSX, XLS, ODS | CSV | Browser (SheetJS) |
 | CSV to Excel | CSV, TSV | XLSX | Browser (SheetJS) |
 | JSON to CSV | JSON array of objects | CSV | Browser (SheetJS) |
 | CSV to JSON | CSV, TSV | JSON objects, or row arrays when there's no header row | Browser (SheetJS) |
-| Excel to JSON | XLSX, XLS | JSON (first sheet, or all sheets keyed by name) | Browser (SheetJS) |
+| Excel to JSON | XLSX, XLS, ODS | JSON (first sheet, or all sheets keyed by name) | Browser (SheetJS) |
 | JSON to Excel | JSON records | XLSX | Browser (SheetJS) |
 | JSON Formatter | Typed, pasted or opened JSON | Pretty-printed or minified JSON, a collapsible tree, errors with line and column | Browser |
 | YAML ⇄ JSON | YAML or JSON | JSON or YAML; the direction is detected | Browser (yaml) |
-| CSV & Excel Viewer | CSV, TSV, XLSX, XLS | A sortable, filterable table with column stats | Browser (SheetJS) |
+| CSV & Excel Viewer | CSV, TSV, XLSX, XLS, ODS | A sortable, filterable table with column stats | Browser (SheetJS) |
 | XML ⇄ JSON | XML or JSON | JSON or XML; attributes as `@name` keys, arrays for repeated elements; invalid XML shown with line and column | Browser (DOMParser) |
 | CSV Cleaner | CSV, TSV or pipe-separated text | Trimmed cells, empty rows, columns and duplicates removed, columns split or merged; comma, semicolon, tab or pipe out | Browser |
 | Merge or Split Spreadsheets | CSV, TSV, XLSX, XLS, ODS | One sheet (columns matched by header), one workbook, or each sheet as its own file in a ZIP | Browser (SheetJS, fflate) |
 | JSON Diff | Two JSON documents | Added, removed and changed keys with their paths, as a table, CSV or JSON report | Browser |
 
-### Text (8)
+### Text (11)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -278,19 +280,23 @@ The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Text Diff | Two texts | Added and removed text, by line, word or character | Browser (diff) |
 | Text Cleaner | Typed or pasted text, or a text file | Trimmed, de-duplicated, sorted text with fixed line endings | Browser |
 | Find & Replace | Typed or pasted text, or a text file | Replaced text with a match count and a preview; plain text or regular expressions, case and whole-word options (a search is stopped after 2 seconds) | Browser (Web Worker) |
+| SRT ⇄ VTT Subtitles | SRT or VTT | VTT or SRT; the direction is detected, with an optional timing shift | Browser |
+| Text Redactor | Typed or pasted text, or a text file | Emails, phone numbers, card numbers (Luhn-checked), links, IP addresses and custom words hidden as blocks, labels or partly shown | Browser |
+| Extract Emails, Links & Numbers | Typed or pasted text, or a text file | A de-duplicated list of emails, links or numbers; numbers also show their sum and average | Browser |
 | Markdown Editor | Typed Markdown, or a .md file | Live preview; save as .md, HTML or PDF | Browser (marked, pdf-lib) |
 
-### Files & Security (5)
+### Files & Security (6)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
 | Create ZIP | Any files | ZIP archive | Browser (fflate) |
-| Extract ZIP | ZIP | Contents list (CSV) and a download for each file | Browser (fflate) |
+| Extract ZIP, TAR & GZ | ZIP, TAR, TAR.GZ, TGZ, GZ | Contents list (CSV) and a download for each file; a .gz is limited to 1 GB unpacked | Browser (fflate, own tar reader) |
+| Batch Rename Files | Any files | The same files renamed by a pattern (`{name}`, `{n}`, `{date}`, `{modified}`, `{ext}`), find and replace and case options, as a ZIP | Browser (fflate) |
 | File Hash & Checksum | Any files | SHA-256, SHA-1 or SHA-512, checked against an expected hash | Browser |
 | Encrypt & Decrypt Files | Any file up to 250 MB and a password | An encrypted `.cvte` file (AES-256-GCM, PBKDF2-SHA-256 with 600,000 rounds), and back. A lost password can't be recovered | Browser (Web Crypto) |
 | File Type Detector | Any files | The real type from the first bytes (magic numbers) and whether the extension matches; the home page drop warns about mismatches too | Browser |
 
-### Utilities (7)
+### Utilities (9)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -300,6 +306,8 @@ The directory has **115 tools** in 8 categories: PDF, Images, Video & Audio, Doc
 | Password Generator | Length, character sets, or a number of words | Random passwords or passphrases with a strength estimate | Browser (Web Crypto) |
 | URL Encode & Decode | A URL, query string or text | Encoded or decoded text, the URL's parts and a table of query parameters | Browser |
 | JWT Decoder | A JSON Web Token | Header and payload as JSON, expiry in local time. Does not verify the signature | Browser |
+| Barcode Generator | Text or a number | Code 128, EAN-13, EAN-8, UPC-A, Code 39, ITF-14 or Codabar as PNG or SVG | Browser (JsBarcode) |
+| Colour Picker & Converter | A colour, typed or picked | HEX, RGB, HSL, HSV, CMYK and OKLCH values, and a WCAG contrast check; the system colour picker where the browser has one | Browser |
 | Timestamp Converter | A Unix timestamp (s, ms, µs, ns) or a date | ISO 8601, your local time, and the time in other time zones | Browser |
 
 ### Adding a tool

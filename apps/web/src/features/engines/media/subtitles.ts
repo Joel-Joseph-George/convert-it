@@ -67,8 +67,11 @@ const cleanText = (text: string): string =>
     .map((l) => l.replace(/-->/g, '->'))
     .join('\n');
 
+/** SRT players show only <i>, <b>, <u> and <font>; WebVTT voice, class, language and timestamp tags would show as text. */
+const srtText = (text: string): string => text.replace(/<\/?(?:v|c|lang|ruby|rt)(?:[.\s][^>]*)?>|<\d[\d:.]*>/g, '');
+
 export function toSrt(cues: readonly Cue[]): string {
-  return cues.map((c, i) => `${i + 1}\n${stamp(c.start, ',')} --> ${stamp(c.end, ',')}\n${cleanText(c.text)}\n`).join('\n');
+  return cues.map((c, i) => `${i + 1}\n${stamp(c.start, ',')} --> ${stamp(c.end, ',')}\n${cleanText(srtText(c.text))}\n`).join('\n');
 }
 
 export function toVtt(cues: readonly Cue[]): string {

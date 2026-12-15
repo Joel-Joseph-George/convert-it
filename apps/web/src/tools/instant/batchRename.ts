@@ -24,8 +24,9 @@ const iso = (d: Date): string =>
 /** Characters Windows, macOS or ZIP readers refuse in a file name, and control characters. */
 export function safeFileName(name: string): string {
   // eslint-disable-next-line no-control-regex
-  const cleaned = name.replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, '_').replace(/^[\s.]+|[\s.]+$/g, '');
-  return cleaned.slice(0, 200) || 'file';
+  const cleaned = name.replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, '_').replace(/^\s+|[\s.]+$/g, '');
+  // One leading dot is a hidden file (.env); more could read as a parent folder.
+  return cleaned.replace(/^\.{2,}/, '').slice(0, 200) || 'file';
 }
 
 function splitName(name: string): [string, string] {

@@ -40,6 +40,7 @@ This document tracks all third-party libraries, tools, and dependencies used acr
 | `yaml` | `^2.9.1` | ISC | YAML ⇄ JSON tool |
 | `diff` | `^9.0.0` | BSD-3-Clause | Text Diff tool |
 | `qrcode` | `^1.5.4` | MIT | QR Code Generator (PNG and SVG) |
+| `jsbarcode` | `3.12.3` | MIT | Barcode Generator (Code 128, EAN, UPC, Code 39, ITF-14, Codabar; PNG and SVG) |
 | `jsqr` | `^1.4.0` | Apache-2.0 | QR Code Scanner, where the browser has no BarcodeDetector (Firefox, Safari, desktop Linux) |
 | `@scure/bip39` | `^2.5.0` | MIT | The 2,048-word BIP-39 English wordlist for passphrases in the Password Generator |
 | `marked` | `^18.2.1` | MIT | Markdown parsing for Markdown to HTML, PDF and EPUB |

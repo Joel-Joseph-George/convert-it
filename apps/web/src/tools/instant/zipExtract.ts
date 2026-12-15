@@ -132,8 +132,13 @@ export function openArchive(bytes: Uint8Array, name: string): { entries: ZipEntr
     }
     return { entries, contents };
   }
-  if (data[0] === 0x50 && data[1] === 0x4b) return { entries: listZipEntries(data), contents: extractZip(data) };
-  throw new Error(`${inner} is not a ZIP, TAR or GZ file, or it is damaged.`);
+  // Anything else is tried as a ZIP: a self-extracting archive has a program before the ZIP data.
+  try {
+    return { entries: listZipEntries(data), contents: extractZip(data) };
+  } catch (err) {
+    if (data[0] === 0x50 && data[1] === 0x4b) throw err;
+    throw new Error(`${inner} is not a ZIP, TAR or GZ file, or it is damaged.`, { cause: err });
+  }
 }
 
 export const zipExtract: InstantTool = {

@@ -11,6 +11,19 @@ export interface OptionsPanelProps {
   idPrefix?: string;
 }
 
+/** The #rrggbb a colour input can show for any CSS colour the browser knows (#abc, rgb(), names); black when it knows none. */
+function swatchHex(text: string): string {
+  const t = text.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(t)) return t;
+  if (/^#[0-9a-f]{3}$/.test(t)) return `#${[...t.slice(1)].map((c) => c + c).join('')}`;
+  const ctx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!ctx || !t) return '#000000';
+  ctx.fillStyle = '#000000';
+  ctx.fillStyle = t;
+  const out = String(ctx.fillStyle);
+  return /^#[0-9a-f]{6}$/.test(out) ? out : '#000000';
+}
+
 export const OptionsPanel: React.FC<OptionsPanelProps> = ({
   options,
   values,
@@ -106,7 +119,7 @@ export const OptionsPanel: React.FC<OptionsPanelProps> = ({
       case 'color': {
         // A swatch that opens the system colour picker, next to a text box for any CSS colour.
         const text = String(val);
-        const hex = /^#[0-9a-f]{6}$/i.test(text.trim()) ? text.trim().toLowerCase() : '#000000';
+        const hex = swatchHex(text);
         return (
           <div className="flex gap-2">
             <input
