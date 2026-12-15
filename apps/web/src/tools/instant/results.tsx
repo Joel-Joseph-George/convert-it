@@ -179,7 +179,8 @@ function TableResult({ output }: { output: Extract<InstantOutput, { kind: 'table
         ) : undefined
       }
     >
-      <div className="max-h-96 overflow-auto">
+      {/* Focusable so keyboard users can scroll a long table. */}
+      <div className="max-h-96 overflow-auto" tabIndex={0}>
         <table className="w-full border-collapse text-left text-xs">
           <thead className="sticky top-0 bg-muted">
             <tr>
@@ -278,7 +279,7 @@ function TreeNode({ name, value, depth }: { name: string | null; value: unknown;
 function TreeResult({ output }: { output: Extract<InstantOutput, { kind: 'tree' }> }): React.ReactElement {
   return (
     <Panel label={output.label}>
-      <ul className="max-h-96 overflow-auto px-3 py-2 font-mono text-xs">
+      <ul className="max-h-96 overflow-auto px-3 py-2 font-mono text-xs" tabIndex={0}>
         <TreeNode name={null} value={output.value} depth={0} />
       </ul>
     </Panel>

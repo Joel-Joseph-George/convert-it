@@ -25,6 +25,14 @@ function loadDraft(): string {
   }
 }
 
+function saveDraft(text: string): void {
+  try {
+    localStorage.setItem(DRAFT_KEY, text);
+  } catch {
+    // Storage full or blocked: the draft just isn't kept.
+  }
+}
+
 /** Links in the preview open in a new tab, so a click never navigates away from the draft. */
 function previewHtml(mod: MarkdownPdfModule, markdown: string): string {
   const doc = new DOMParser().parseFromString(`<body>${mod.markdownToSafeHtml(markdown)}</body>`, 'text/html');
@@ -57,16 +65,21 @@ export default function MarkdownEditorPage({ tool }: { tool: ToolDefinition }): 
     };
   }, []);
 
+  // Saved shortly after typing stops, and at once when the page is hidden or left, so a quick reload keeps it too.
+  const latest = React.useRef(text);
+  latest.current = text;
   React.useEffect(() => {
-    const t = window.setTimeout(() => {
-      try {
-        localStorage.setItem(DRAFT_KEY, text);
-      } catch {
-        // Storage full or blocked: the draft just isn't kept.
-      }
-    }, 400);
+    const t = window.setTimeout(() => saveDraft(text), 400);
     return () => window.clearTimeout(t);
   }, [text]);
+  React.useEffect(() => {
+    const flush = (): void => saveDraft(latest.current);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
 
   const html = React.useMemo(() => (mod ? previewHtml(mod, deferred) : ''), [mod, deferred]);
   const title = titleOf(text);

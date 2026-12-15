@@ -23,6 +23,13 @@ async function expectNoSeriousA11yIssues(page: Page): Promise<void> {
   expect(serious, serious.join('\n')).toEqual([]);
 }
 
+// The switch's input is visually hidden, so click the switch itself (its label) and check the result.
+async function setToggle(page: Page, name: string, on: boolean): Promise<void> {
+  const input = page.getByLabel(name, { exact: true });
+  if ((await input.isChecked()) !== on) await page.locator('label', { has: input }).click();
+  await expect(input).toBeChecked({ checked: on });
+}
+
 async function download(page: Page, click: () => Promise<void>): Promise<{ name: string; bytes: Buffer }> {
   const pending = page.waitForEvent('download');
   await click();
@@ -143,7 +150,7 @@ test('Find & replace: counts, previews and replaces; a catastrophic regex is sto
   await page.getByLabel('Find', { exact: true }).fill('cat');
   await page.getByLabel('Replace with', { exact: true }).fill('dog');
   await expect(page.getByText('Matches').locator('..')).toContainText('3');
-  await page.getByLabel('Whole words only').check({ force: true });
+  await setToggle(page, 'Whole words only', true);
   await expect(page.getByText('Matches').locator('..')).toContainText('2');
   const preview = region(page, 'Preview');
   await expect(preview.locator('del')).toHaveText([/cat/, /Cat/]);
@@ -151,8 +158,8 @@ test('Find & replace: counts, previews and replaces; a catastrophic regex is sto
   const saved = await download(page, () => page.getByRole('button', { name: 'Download Result' }).click());
   expect(saved.bytes.toString()).toBe('The dog sat. Concatenate the dog.');
 
-  await page.getByLabel('Whole words only').uncheck({ force: true });
-  await page.getByLabel('Regular expression').check({ force: true });
+  await setToggle(page, 'Whole words only', false);
+  await setToggle(page, 'Regular expression', true);
   await text.fill('2024-05-01');
   await page.getByLabel('Find', { exact: true }).fill('(\\d+)-(\\d+)-(\\d+)');
   await page.getByLabel('Replace with', { exact: true }).fill('$3/$2/$1');
@@ -223,10 +230,10 @@ test('Encrypt & decrypt: round trip, wrong password, and the lost-password warni
   // An encrypted file switches the page to Decrypt.
   await expect(page.getByRole('radio', { name: 'Decrypt' })).toBeChecked();
   await page.getByLabel('Password', { exact: true }).fill('wrong password');
-  await page.getByRole('button', { name: 'Decrypt file' }).click();
+  await page.getByRole('button', { name: 'Decrypt file', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Wrong password, or the file was changed or damaged.');
   await page.getByLabel('Password', { exact: true }).fill('correct horse battery');
-  await page.getByRole('button', { name: 'Decrypt file' }).click();
+  await page.getByRole('button', { name: 'Decrypt file', exact: true }).click();
   const opened = await download(page, () => page.getByRole('button', { name: 'Download plan.txt' }).click());
   expect(opened.name).toBe('plan.txt');
   expect(opened.bytes.toString()).toBe('meet at noon');
@@ -420,7 +427,7 @@ test.describe('on a phone (Pixel 7)', () => {
     { id: 'csv-cleaner', input: 'a;b\n 1 ;2\n', expect: /a;b\n1;2/ },
     { id: 'url-encode', input: 'a%20b', expect: /a b/ },
     { id: 'jwt-decoder', input: `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'x' })}.s`, expect: /"sub": "x"/ },
-    { id: 'timestamp-converter', input: '0', expect: /1970-01-01/ },
+    
     {
       id: 'find-replace',
       input: 'one two one',
@@ -441,6 +448,14 @@ test.describe('on a phone (Pixel 7)', () => {
       await expectFitsScreen(page);
     });
   }
+
+  test('timestamp-converter works on a phone', async ({ page }) => {
+    await page.goto('/tools/timestamp-converter');
+    await page.getByLabel('Text', { exact: true }).fill('0');
+    await expect(page.getByText('1970-01-01T00:00:00.000Z')).toBeVisible();
+    await expect(page.getByText('Your local time', { exact: true })).toBeVisible();
+    await expectFitsScreen(page);
+  });
 
   test('json-diff works on a phone', async ({ page }) => {
     await page.goto('/tools/json-diff');

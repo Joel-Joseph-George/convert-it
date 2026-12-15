@@ -22,7 +22,7 @@
 
 ## 🌟 Key Features
 
-- 🔒 **Files stay in your browser:** 83 of the 85 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
+- 🔒 **Files stay in your browser:** 96 of the 98 tools run entirely on your device (WebAssembly, WebCodecs, Canvas and JavaScript). Only the YouTube downloader and Chat with PDF use the server. Word and PowerPoint to PDF also send old binary `.doc` and `.ppt` files to the server, with a notice on the page.
 - 🖼️ **Image Editor:** crop, resize, rotate and make passport photos (with background replacement), and export to a target file size for upload forms. [More below](#-image-editor).
 - 💬 **Chat with PDF:** ask questions about a PDF and get streamed answers with clickable page citations. The PDF is searched on your device; only the matching excerpts go to Gemini. [More below](#-chat-with-pdf).
 - 📄 **Office conversions in the browser:** Word, PowerPoint and Excel to PDF, and PDF to Word and Excel, without uploading the file. Carlito and Caladea stand in for Calibri and Cambria.
@@ -96,7 +96,7 @@ ConvertIt is an npm workspace with two apps:
 flowchart TD
     subgraph Client ["Client Browser (apps/web)"]
         UI["React 19 shell, TanStack Router, command palette"]
-        Registry["Tool registry (85 tools)"]
+        Registry["Tool registry (98 tools)"]
         QueueStore["Zustand queue store"]
 
         subgraph BrowserEngines ["In-browser engines (loaded on first use)"]
@@ -145,7 +145,7 @@ flowchart TD
 
 ## 🛠️ Supported Tools Catalogue
 
-The directory has **85 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
+The directory has **98 tools** in 8 categories: PDF, Images, Video & Audio, Documents, Data, Text, Files & Security, and Utilities. Each tool is listed once below, under its main category; some also appear in other categories in the app (for example PDF to Word under PDF too). Everything runs **in your browser** except the two tools marked **Server**.
 
 ### PDF (25)
 
@@ -232,7 +232,7 @@ The directory has **85 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | EPUB Converter | EPUB | Markdown, HTML or PDF, chapters in reading order, pictures included. Markdown with pictures comes as a ZIP with an `images` folder. DRM-protected books get a clear error | Browser (fflate + turndown) |
 | Markdown to EPUB | Markdown (.md, .txt) | EPUB 3 e-book, one chapter per top-level heading; title, author and language options | Browser (marked + fflate) |
 
-### Data (9)
+### Data (13)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -245,8 +245,12 @@ The directory has **85 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | JSON Formatter | Typed, pasted or opened JSON | Pretty-printed or minified JSON, a collapsible tree, errors with line and column | Browser |
 | YAML ⇄ JSON | YAML or JSON | JSON or YAML; the direction is detected | Browser (yaml) |
 | CSV & Excel Viewer | CSV, TSV, XLSX, XLS | A sortable, filterable table with column stats | Browser (SheetJS) |
+| XML ⇄ JSON | XML or JSON | JSON or XML; attributes as `@name` keys, arrays for repeated elements; invalid XML shown with line and column | Browser (DOMParser) |
+| CSV Cleaner | CSV, TSV or pipe-separated text | Trimmed cells, empty rows, columns and duplicates removed, columns split or merged; comma, semicolon, tab or pipe out | Browser |
+| Merge or Split Spreadsheets | CSV, TSV, XLSX, XLS, ODS | One sheet (columns matched by header), one workbook, or each sheet as its own file in a ZIP | Browser (SheetJS, fflate) |
+| JSON Diff | Two JSON documents | Added, removed and changed keys with their paths, as a table, CSV or JSON report | Browser |
 
-### Text (6)
+### Text (8)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
@@ -256,21 +260,30 @@ The directory has **85 tools** in 8 categories: PDF, Images, Video & Audio, Docu
 | Case Converter | Typed or pasted text, or a text file | UPPER, lower, Title, Sentence, camelCase, PascalCase, snake_case, kebab-case, CONSTANT_CASE | Browser |
 | Text Diff | Two texts | Added and removed text, by line, word or character | Browser (diff) |
 | Text Cleaner | Typed or pasted text, or a text file | Trimmed, de-duplicated, sorted text with fixed line endings | Browser |
+| Find & Replace | Typed or pasted text, or a text file | Replaced text with a match count and a preview; plain text or regular expressions, case and whole-word options (a search is stopped after 2 seconds) | Browser (Web Worker) |
+| Markdown Editor | Typed Markdown, or a .md file | Live preview; save as .md, HTML or PDF | Browser (marked, pdf-lib) |
 
-### Files & Security (3)
+### Files & Security (5)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
 | Create ZIP | Any files | ZIP archive | Browser (fflate) |
 | Extract ZIP | ZIP | Contents list (CSV) and a download for each file | Browser (fflate) |
 | File Hash & Checksum | Any files | SHA-256, SHA-1 or SHA-512, checked against an expected hash | Browser |
+| Encrypt & Decrypt Files | Any file up to 250 MB and a password | An encrypted `.cvte` file (AES-256-GCM, PBKDF2-SHA-256 with 600,000 rounds), and back. A lost password can't be recovered | Browser (Web Crypto) |
+| File Type Detector | Any files | The real type from the first bytes (magic numbers) and whether the extension matches; the home page drop warns about mismatches too | Browser |
 
-### Utilities (2)
+### Utilities (7)
 
 | Tool | Input | Output | Engine |
 |---|---|---|---|
 | QR Code Generator | Link, text, Wi-Fi network or contact card | PNG or SVG | Browser (qrcode) |
 | Base64 Encode & Decode | Text or files | Base64 (standard, URL-safe or data: URL), or decoded text or file | Browser |
+| QR Code Scanner | A picture, or the camera | The code's text; links, Wi-Fi details, email and phone shown, never opened automatically | Browser (BarcodeDetector, jsQR) |
+| Password Generator | Length, character sets, or a number of words | Random passwords or passphrases with a strength estimate | Browser (Web Crypto) |
+| URL Encode & Decode | A URL, query string or text | Encoded or decoded text, the URL's parts and a table of query parameters | Browser |
+| JWT Decoder | A JSON Web Token | Header and payload as JSON, expiry in local time. Does not verify the signature | Browser |
+| Timestamp Converter | A Unix timestamp (s, ms, µs, ns) or a date | ISO 8601, your local time, and the time in other time zones | Browser |
 
 ### Adding a tool
 
