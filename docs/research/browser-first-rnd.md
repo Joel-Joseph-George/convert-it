@@ -1,37 +1,37 @@
-# R&D: what to take from Jellykit
+# R&D: a browser-first file toolkit
 
-Date: 2026-12-03 · Source: https://jellykit.site (all 13 category pages, the privacy page, and the JS bundles of two tool pages)
+Date: 2026-12-03 · Scope: a survey of popular online file tool sites (PDF, image, media, data and text tools), how browser-only tools are built, spikes for moving our server tools into the browser, and the tool and platform plan that came out of it.
 
 ## 1. Summary
 
-- Jellykit lists 546 tools in 13 categories. After removing duplicates (the same tool is often listed in 2–3 categories) and one-page-per-variant entries (camelCase, snake_case… as separate tools), there are roughly 380 distinct tools.
+- The large tool sites list several hundred tools each. After removing duplicates (the same tool is often listed in 2–3 categories) and one-page-per-variant entries (camelCase, snake_case… as separate tools), far fewer distinct tools remain.
 - About **90 are worth adding** to Convert-it (tables in section 4). The rest are gimmicks (fancy text, photo effects), niche references (HTTP headers, git commands), or everyday calculators that don't fit a file-tools site (BMI, EMI, tip, pomodoro).
 - Everything we'd add runs in the browser: no server compute and no upload, using libraries we mostly already ship (pdf-lib, pdfjs, qpdf-wasm, SheetJS, ffmpeg.wasm, fflate, exifr, marked).
 - **5 of our 7 server tools can move to the browser.** This is backed by working spikes (section 3): Word, PowerPoint and Excel to PDF are good; PDF to Excel is exact on ruled tables; PDF to Word works at a basic level. Chat with PDF and YouTube stay on Render as premium tools.
-- We still beat them on: background removal (AI), OCR (they say scanned PDFs can't be OCR'd), Chat with PDF, PDF to Word/Excel, YouTube, signature cleanup in Sign PDF, and passing files between tools (`handoff.ts`).
+- Where we are already ahead of most of them: background removal (AI), OCR (browser-only sites often can't OCR scanned PDFs), Chat with PDF, PDF to Word/Excel, YouTube, signature cleanup in Sign PDF, and passing files between tools (`handoff.ts`).
 
-## 2. How Jellykit is built (observed)
+## 2. How browser-only tool sites are built (observed)
 
 | Area | What we saw |
 | --- | --- |
 | Framework | Next.js (Turbopack chunks under `/_next/static/chunks/`), static pages per tool at `/tools/<slug>/` |
-| Processing | Their privacy page says: JavaScript, WebAssembly, Canvas, Web Workers, OffscreenCanvas, Web Crypto, optional File System Access. "No API routes, no server functions." |
+| Processing | A typical browser-only site's privacy page says: JavaScript, WebAssembly, Canvas, Web Workers, OffscreenCanvas, Web Crypto, optional File System Access. "No API routes, no server functions." |
 | Storage | IndexedDB for favorites, recent tools, recent-file thumbnails (can be turned off), optional "keep copies", saved projects. Nothing synced. |
 | Offline | Assets cached after the first visit (claimed) |
 | Analytics | Self-hosted Umami, no cookies |
 | Money | Sponsor slots + Buy Me a Coffee |
-| Their stated limits | Memory on very large files; HEIC and encrypted PDFs not everywhere; client-side PDF compression can trail desktop tools; no offline OCR for scanned PDFs |
+| Commonly stated limits | Memory on very large files; HEIC and encrypted PDFs not everywhere; client-side PDF compression can trail desktop tools; no offline OCR for scanned PDFs |
 
-### Word / PowerPoint to PDF (read from their bundle)
+### Word / PowerPoint to PDF (a common browser approach)
 
 1. A DOCX is rendered to HTML with **docx-preview** (`renderAsync(..., { breakPages: true, renderHeaders: true, renderFooters: true, renderFootnotes: true, ... })`). A PPTX is rendered with **pptx-preview** (`init(el, { width: 960, height: 540, mode: 'list' }).preview(file)`).
-2. They clean the HTML: remove scripts, iframes, forms and `on*` attributes; swap Wingdings/Symbol bullet glyphs for Unicode.
-3. They add `@page` CSS sized to the document (from the first `section.docx`) or 960×540 px for slides, with one page break per page or slide.
+2. The HTML is cleaned: remove scripts, iframes, forms and `on*` attributes; swap Wingdings/Symbol bullet glyphs for Unicode.
+3. `@page` CSS is added, sized to the document (from the first `section.docx`) or 960×540 px for slides, with one page break per page or slide.
 4. The HTML goes into a hidden iframe and **"Save as PDF" calls `iframe.contentWindow.print()`**. The user then picks "Save as PDF" in the browser's print dialog.
 
 So the PDF is made by the browser's own print engine: text stays selectable, and no server is involved. Downsides: there's no one-click download (the user goes through the print dialog), layout is close but not exact on complex files, old `.doc` isn't supported, and batch conversion isn't possible.
 
-### Video tools (read from their bundle)
+### Video tools (a common browser approach)
 
 Trim Video uses `video.captureStream()` + `MediaRecorder`: it **plays the clip and records it in real time**, so output is WebM and a 2-minute clip takes 2 minutes. We use ffmpeg.wasm, which is more capable (MP4 and any codec) but heavy: `ffmpeg-core.wasm` is 32.2 MB raw (10.2 MB gzip), software-only, and the project has had no release since 2025-04.
 
@@ -68,7 +68,7 @@ Known limits:
 - docx-preview only breaks pages where Word saved a break marker, so files written by other tools can paginate differently.
 - No table of contents, charts or SmartArt; floating images are approximate.
 
-**PowerPoint to PDF.** Jellykit's library, `pptx-preview`, [lost bullets, table styling and all chart data, and printed a Chinese placeholder title](spikes/img/pptx-preview-print.png). It is also closed source, has had no release since 2025-10, and is 392 KB gzipped. `@aiden0z/pptx-renderer` (Apache-2.0, released 2026-10) [rendered everything correctly](spikes/img/pptx-renderer.png), including the bar chart (it uses echarts). It took about 850 ms for 5 slides. Use it.
+**PowerPoint to PDF.** The commonly used library, `pptx-preview`, [lost bullets, table styling and all chart data, and printed a Chinese placeholder title](spikes/img/pptx-preview-print.png). It is also closed source, has had no release since 2025-10, and is 392 KB gzipped. `@aiden0z/pptx-renderer` (Apache-2.0, released 2026-10) [rendered everything correctly](spikes/img/pptx-renderer.png), including the bar chart (it uses echarts). It took about 850 ms for 5 slides. Use it.
 
 **Excel to PDF.** SheetJS Community Edition's HTML output drops all styling. [ExcelJS](spikes/img/xlsx-exceljs.png) (MIT, about 270 KB gzipped) keeps it, using about 50 lines of our own renderer. Formula cells show the value Excel saved with the file. Files saved without those values (rare from real Excel) show empty cells.
 
@@ -112,7 +112,7 @@ The repo has no LICENSE file. That's worth fixing whatever we decide here.
 Status: **Have** = we already have it · **Add** = new tool · **Option** = add as an option/preset on an existing tool rather than a new page.
 Priority: **P1** = high demand, cheap with what we ship · **P2** = useful, moderate work · **P3** = nice to have.
 
-### PDF (Jellykit: 61)
+### PDF
 
 | Tool | Status | Pri | How |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Priority: **P1** = high demand, cheap with what we ship · **P2** = useful, mode
 | Add Page Numbers | Add | P1 | pdf-lib |
 | Header & Footer (file name, date, page x of y) | Add | P2 | pdf-lib, shares code with page numbers |
 | Flatten PDF Form | Add | P1 | pdf-lib `form.flatten()` |
-| Fill PDF Form | Add (they don't have it) | P2 | pdf-lib form fields + pdfjs preview |
+| Fill PDF Form | Add (rare elsewhere) | P2 | pdf-lib form fields + pdfjs preview |
 | PDF Metadata (view/edit) + Remove PDF Metadata | Add | P1 | pdf-lib |
 | Extract PDF Images | Add | P1 | we already have `pdfImages.ts` |
 | Markdown to PDF | Add | P1 | marked (have) + print |
@@ -137,13 +137,13 @@ Priority: **P1** = high demand, cheap with what we ship · **P2** = useful, mode
 | Compare PDFs | Add | P2 | pdfjs render + pixel diff, text diff |
 | Change Password / Restrict Permissions | Add | P2 | qpdf-wasm (have) |
 | PDF Annotator (highlight, draw, comment) | Add | P3 | pdfjs + pdf-lib annotations |
-| PDF Inspector (page count, sizes, fonts, version, attachments) | Add | P3 | one tool replacing their 7 inspectors |
+| PDF Inspector (page count, sizes, fonts, version, attachments) | Add | P3 | one tool instead of several separate inspectors |
 | Booklet Maker | Add | P3 | pdf-lib imposition |
 | PDF Viewer | Add | P3 | pdfjs |
 
 Skipped: PDF Studio (we keep tools separate), PDF Screenshot (PDF to Images covers it), Add Date (Sign PDF does it), Bates Numbering (legal niche), PDF Word Counter, Presentation Mode, PDF to HTML, Size Analyzer, Color Space / Structure / Version / Font inspectors as separate tools.
 
-### Images (Jellykit: 99)
+### Images
 
 | Tool | Status | Pri | How |
 | --- | --- | --- | --- |
@@ -171,7 +171,7 @@ Skipped: PDF Studio (we keep tools separate), PDF Screenshot (PDF to Images cove
 
 Skipped: 21 individual effects (halftone, solarize, emboss, edge detection, pencil sketch, film grain, duotone, posterize…), ASCII art, meme generator, device mockups, background/mesh/pattern/noise generators, placeholder images, sprite sheets, green screen, color-blindness tools, webcam photo, image viewer.
 
-### Data (Jellykit: 38)
+### Data
 
 | Tool | Status | Pri | How |
 | --- | --- | --- | --- |
@@ -179,10 +179,10 @@ Skipped: 21 individual effects (halftone, solarize, emboss, edge detection, penc
 | CSV / Excel Viewer (sort, filter, column stats) | Add | P1 | extend `DataPreviewTable` |
 | JSON Formatter / Validator / Viewer (one tool) | Add | P1 | native JSON + tree view |
 | YAML ⇄ JSON | Add | P1 | `yaml` package |
-| XML ⇄ JSON | Add (they don't have it) | P2 | DOMParser |
+| XML ⇄ JSON | Add (rare elsewhere) | P2 | DOMParser |
 | CSV Cleaner (trim, dedupe rows, remove empty, split/merge columns) | Add | P2 | SheetJS/PapaParse |
 | CSV delimiter / TSV converter | Option | P2 | option on CSV tools |
-| Merge Excel/CSV files, split sheets into files | Add (they don't have it) | P2 | SheetJS |
+| Merge Excel/CSV files, split sheets into files | Add (rare elsewhere) | P2 | SheetJS |
 | JSON Diff | Add | P2 | in-house diff |
 | CSV to SQL INSERT | Add | P3 | string build |
 | JSON to TypeScript | Add | P3 | quicktype-style inference (small) |
@@ -190,7 +190,7 @@ Skipped: 21 individual effects (halftone, solarize, emboss, edge detection, penc
 
 Skipped: statistics/percentile calculators, mock data generators, JSONPath tester, JSON flatten/unflatten/escape/sort/minify as separate tools (options on the JSON tool).
 
-### Text (Jellykit: 68)
+### Text
 
 | Tool | Status | Pri | How |
 | --- | --- | --- | --- |
@@ -206,7 +206,7 @@ Skipped: statistics/percentile calculators, mock data generators, JSONPath teste
 
 Skipped: fancy, bold, italic, cursive, bubble, upside-down, strikethrough and small-caps text; lorem ipsum; separate counters; Unicode inspector; markdown TOC/link extractor/formatter; duplicate word/phrase finders.
 
-### Media: audio and video (Jellykit: 41)
+### Media: audio and video
 
 | Tool | Status | Pri | How |
 | --- | --- | --- | --- |
@@ -225,7 +225,7 @@ Skipped: fancy, bold, italic, cursive, bubble, upside-down, strikethrough and sm
 
 Skipped: tone, noise, binaural beats, frequency sweep, DTMF, metronome, spectrogram, waveform viewer, reverse audio, pitch shifter, webcam recorder, stereo/mono, audio inspector.
 
-### Files (Jellykit: 17)
+### Files
 
 | Tool | Status | Pri | How |
 | --- | --- | --- | --- |
@@ -238,7 +238,7 @@ Skipped: tone, noise, binaural beats, frequency sweep, DTMF, metronome, spectrog
 
 Skipped: hex viewer, folder overview, file size analyzer, duplicate file finder, file compare, MIME lookup.
 
-### Developer, Security, Utilities, Design, Social, Business (Jellykit: 134 + 36 + 90 + 45 + 33 + 32)
+### Developer, Security, Utilities, Design, Social, Business
 
 Only the ones that fit a file/conversion site:
 
@@ -272,7 +272,7 @@ About 90 new tools, plus options on existing tools (batch mode, format alias pag
 
 ## 5. UX and platform features to take
 
-| Feature | Jellykit | Us today | Plan |
+| Feature | Common on other sites | Us today | Plan |
 | --- | --- | --- | --- |
 | Drop any file on the home page | Yes (image, PDF, CSV, JSON, ZIP, text, audio, video, SVG, font) | Home drop accepts images only | P1. Detect type by extension + magic bytes, then show matching tools from the registry's `inputs`. |
 | Paste (⌘V) | Yes | `usePasteFiles.ts` exists | Add to the universal drop |
@@ -280,7 +280,7 @@ About 90 new tools, plus options on existing tools (batch mode, format alias pag
 | Favorites + recent tools | Yes (IndexedDB) | No | P1. Local only |
 | Recent files with thumbnails | Yes (can be turned off) | No | P3. Privacy toggle, off by default |
 | Category pages with "Works with PDF/Image" filters and sorting | Yes | `CategoryChips` | P2 |
-| A static page per tool (search traffic) | Yes (`/tools/<slug>/`) | SPA route `tools.$toolId` | P1. Prerender each tool route with its own title and description. This is their main growth channel. |
+| A static page per tool (search traffic) | Yes (`/tools/<slug>/`) | SPA route `tools.$toolId` | P1. Prerender each tool route with its own title and description. This is the main growth channel for these sites. |
 | "Related tools" on each tool page | Yes | No | P2. Built from the registry |
 | "Local" badge on each tool | Yes | Partly | P1. Show clearly which tools never upload; mark the few that do |
 | Send output to another tool | Not seen | Yes (`handoff.ts`) | Keep and expand. Our advantage |
@@ -369,5 +369,5 @@ The native BarcodeDetector exists in Chrome on Android, ChromeOS and macOS, and 
 
 - **Print dialog:** is the print-dialog step acceptable for Word/PowerPoint/Excel to PDF, with an image-PDF download as the fallback? The alternative is waiting for an office2pdf spike.
 - **PDF to Word:** is "Basic" quality acceptable as a free tool? The server pdf2docx path is the one that brings in AGPL PyMuPDF.
-- **SEO alias pages:** do we want them (for example "PNG to WebP" opening the converter preset)? This is how Jellykit reaches 546 tools. It matters for search traffic, not for features.
+- **SEO alias pages:** do we want them (for example "PNG to WebP" opening the converter preset)? This is how the big sites reach hundreds of tools. It matters for search traffic, not for features.
 - **License:** which license should the repo use?

@@ -315,7 +315,7 @@ Only the YouTube downloader, Chat with PDF and old `.doc`/`.ppt` files need the 
 - 🖥️ **[API Service Notes](apps/api/README.md):** running the YouTube downloader on a hosted server (cookies, proxy, Deno).
 - 🔒 **[Security & Hosting](docs/SECURITY.md):** security headers and CSP, server limits, the pre-1.0 audit and the hosting plan.
 - 📦 **[Third-Party Inventory](docs/THIRD_PARTY.md):** dependencies, versions and licenses.
-- 🔬 **[Jellykit R&D](docs/research/jellykit-rnd.md):** research behind the browser-first move and the tool plan.
+- 🔬 **[R&D: a browser-first file toolkit](docs/research/browser-first-rnd.md):** the market survey, browser engine spikes and the tool and platform plan behind the browser-first move.
 
 ---
 
