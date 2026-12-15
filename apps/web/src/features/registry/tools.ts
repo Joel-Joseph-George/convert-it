@@ -109,8 +109,9 @@ const CORE_TOOLS: ToolDefinition[] = [
     keywords: ['compress', 'optimize', 'shrink', 'tinypng', 'size', 'lossless', 'image', 'heic', 'iphone'],
     popular: true,
     inputs: {
-      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif', 'bmp', 'tif', 'tiff'],
-      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/gif', 'image/bmp', 'image/tiff'],
+      // No GIFs: the canvas keeps only the first frame, and an animation would silently become a still.
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff'],
+      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/bmp', 'image/tiff'],
       multiple: true,
       maxFiles: 20,
     },
@@ -143,7 +144,7 @@ const CORE_TOOLS: ToolDefinition[] = [
       },
     ],
     notes:
-      'PNG is lossless, so PNG files only shrink a little. Pick WebP or JPG for the smallest files. If a result would be bigger than the original, you get the original back.',
+      'PNG is lossless, so PNG files only shrink a little. Pick WebP or JPG for the smallest files. If a result would be bigger than the original (same format, or an AVIF), you get the original back. To shrink an animated GIF, use Video to GIF or GIF Maker.',
     engine: { kind: 'browser', id: 'image-engine' },
     limits: { maxFileSizeMB: 50, maxFiles: 20 },
   },
@@ -218,8 +219,9 @@ const CORE_TOOLS: ToolDefinition[] = [
     category: 'image',
     keywords: ['resize', 'scale', 'dimensions', 'width', 'height', 'pixels', 'heic'],
     inputs: {
-      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif', 'bmp', 'tif', 'tiff'],
-      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/gif', 'image/bmp', 'image/tiff'],
+      // No GIFs: the canvas keeps only the first frame, and an animation would silently become a still.
+      extensions: ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff'],
+      mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'image/avif', 'image/bmp', 'image/tiff'],
       multiple: true,
       maxFiles: 20,
     },

@@ -112,7 +112,9 @@ describe('videoSizeFilter', () => {
 describe('gap sweep registry changes', () => {
   it('opens more formats', () => {
     expect(getTool('image-compress')?.inputs.extensions).toEqual(expect.arrayContaining(['heic', 'avif', 'tiff']));
-    expect(getTool('image-resize')?.inputs.extensions).toEqual(expect.arrayContaining(['heic', 'bmp', 'gif']));
+    expect(getTool('image-resize')?.inputs.extensions).toEqual(expect.arrayContaining(['heic', 'bmp', 'tiff']));
+    // An animated GIF would lose all but its first frame here.
+    for (const id of ['image-compress', 'image-resize']) expect(getTool(id)?.inputs.extensions).not.toContain('gif');
     expect(getTool('video-convert')?.inputs.extensions).toEqual(expect.arrayContaining(['wmv', 'flv', '3gp', 'mpg']));
     expect(getTool('video-to-audio')?.inputs.extensions).toEqual(expect.arrayContaining(['avi', 'wmv', 'flv']));
     expect(getTool('video-to-gif')?.inputs.extensions).toContain('mkv');

@@ -41,18 +41,36 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
     ),
   );
 
-  const open = (f: File): void => {
+  // Each open() gets a number; a GIF or probe that finishes after a newer file was opened is ignored.
+  const opening = React.useRef(0);
+  const gifAbort = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => gifAbort.current?.abort(), []);
+
+  const open = (f: File, fromGif = false): void => {
+    const id = fromGif ? opening.current : ++opening.current;
+    if (!fromGif) {
+      gifAbort.current?.abort();
+      gifAbort.current = null;
+    }
     if (/\.gif$/i.test(f.name) || f.type === 'image/gif') {
       // No browser video decoder reads GIFs: make a short video of it first.
       job.reset();
       setFile(null);
       setLoadError(null);
       setPreparing(true);
+      const abort = new AbortController();
+      gifAbort.current = abort;
       void import('@/features/engines/media/gifToVideo')
-        .then(({ gifToVideo }) => gifToVideo(f))
-        .then((video) => open(video))
-        .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : `Could not open "${f.name}".`))
-        .finally(() => setPreparing(false));
+        .then(({ gifToVideo }) => gifToVideo(f, abort.signal))
+        .then((video) => {
+          if (opening.current === id) open(video, true);
+        })
+        .catch((err: unknown) => {
+          if (opening.current === id) setLoadError(err instanceof Error ? err.message : `Could not open "${f.name}".`);
+        })
+        .finally(() => {
+          if (opening.current === id) setPreparing(false);
+        });
       return;
     }
     job.reset();
@@ -64,11 +82,14 @@ export default function FrameExtractorPage({ tool }: { tool: ToolDefinition }): 
     void import('@/features/engines/media/common')
       .then(({ probeMedia }) => probeMedia(f))
       .then((probed) => {
+        if (opening.current !== id) return;
         if (probed && !probed.hasVideo) setLoadError(`"${f.name}" has no video track.`);
         setInfo(probed);
         if (probed?.duration) setDuration(probed.duration);
       })
-      .catch(() => setInfo(null));
+      .catch(() => {
+        if (opening.current === id) setInfo(null);
+      });
   };
 
   const every = Number(everyText.replace(',', '.'));

@@ -34,6 +34,9 @@ export default function VoiceRecorderPage({ tool }: { tool: ToolDefinition }): R
   const player = useSelectionPlayer(audio, range.start, range.end);
   const stream = React.useRef<MediaStream | null>(null);
   const recorder = React.useRef<MediaRecorder | null>(null);
+  // Set while the microphone is being asked for, and false once the page has gone.
+  const starting = React.useRef(false);
+  const mounted = React.useRef(true);
   // Seconds recorded before the latest resume, and when that resume was, so pauses don't count.
   const banked = React.useRef(0);
   const resumedAt = React.useRef<number | null>(null);
@@ -47,13 +50,14 @@ export default function VoiceRecorderPage({ tool }: { tool: ToolDefinition }): R
     Boolean(navigator.mediaDevices?.getUserMedia) &&
     typeof MediaRecorder !== 'undefined';
 
-  React.useEffect(
-    () => () => {
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
       stream.current?.getTracks().forEach((t) => t.stop());
-    },
-    [],
-  );
+    };
+  }, []);
 
   React.useEffect(() => {
     if (phase !== 'recording') return;
@@ -85,6 +89,7 @@ export default function VoiceRecorderPage({ tool }: { tool: ToolDefinition }): R
   };
 
   const start = async (): Promise<void> => {
+    if (starting.current || recorder.current) return;
     setError(null);
     job.reset();
     const choice = pickAudioMime((t) => MediaRecorder.isTypeSupported(t));
@@ -93,12 +98,20 @@ export default function VoiceRecorderPage({ tool }: { tool: ToolDefinition }): R
       return;
     }
     let mic: MediaStream;
+    starting.current = true;
     try {
       mic = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
     } catch (err) {
-      setError(micErrorMessage(err));
+      if (mounted.current) setError(micErrorMessage(err));
+      return;
+    } finally {
+      starting.current = false;
+    }
+    if (!mounted.current) {
+      // The page closed while the permission prompt was open: let the microphone go.
+      mic.getTracks().forEach((t) => t.stop());
       return;
     }
     stream.current = mic;

@@ -259,7 +259,7 @@ function htmlRuns(runs: Run[]): string {
 }
 
 function escapeMd(text: string): string {
-  return text.replace(/([\\`*_[\]])/g, '\\$1');
+  return text.replace(/([\\`*_[\]<])/g, '\\$1');
 }
 
 function mdRuns(runs: Run[]): string {

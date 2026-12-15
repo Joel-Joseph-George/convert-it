@@ -193,6 +193,11 @@ export function videoSizeFilter(cap: number | null): string {
   return `scale='if(lte(iw,ih),min(iw,${cap}),-2)':'if(lte(iw,ih),-2,min(ih,${cap}))',${EVEN_SIZE}`;
 }
 
+/** A GIF start time the clip doesn't reach. */
+function startPastEnd(name: string, from: number): EngineError {
+  return new EngineError('INVALID_OPTIONS', `"${name}" is shorter than ${from} seconds, so the GIF can't start there.`);
+}
+
 function getVideoMime(format: string): string {
   switch (format.toLowerCase()) {
     case 'mp4':
@@ -340,11 +345,17 @@ export const ffmpegVideoEngine: BrowserEngine = {
           args.push(outputName);
 
           const code = await ffmpeg.exec(args);
+          const trimmed = targetFormat === 'gif' && from > 0;
           if (code !== 0) {
             throw new EngineError('CONVERSION_FAILED', `FFmpeg video execution failed with code ${code}`);
           }
 
-          const outData = (await ffmpeg.readFile(outputName)) as Uint8Array;
+          // A start past the end writes no file, or a GIF with no picture (a header and little else).
+          const outData = (await ffmpeg.readFile(outputName).catch((err: unknown) => {
+            if (trimmed) throw startPastEnd(file.name, from);
+            throw err;
+          })) as Uint8Array;
+          if (trimmed && outData.length < 64) throw startPastEnd(file.name, from);
           const mime = getVideoMime(targetFormat);
           const outputBlob = new Blob([outData.buffer as ArrayBuffer], { type: mime });
 

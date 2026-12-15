@@ -190,6 +190,26 @@ test('Video Converter: 480p on a WMV (ffmpeg.wasm) never scales up', async ({ pa
   expect(await probe(page, bytes, 'video/webm')).toMatchObject({ width: 320, height: 240 });
 });
 
+test('Video Converter: 480p on a 720p WMV scales down in ffmpeg.wasm', async ({ page }) => {
+  await page.goto('/tools/video-convert');
+  await setFiles(page, [{ name: 'clip720.wmv', mimeType: 'video/x-ms-wmv' }]);
+  await page.getByRole('button', { name: 'MP4', exact: true }).click();
+  await page.getByLabel('Resolution').selectOption('480');
+  const { name, bytes } = await convert(page);
+  expect(name).toBe('clip720.mp4');
+  const info = await probe(page, bytes, 'video/mp4');
+  expect(info.height).toBe(480);
+  expect(Math.abs(info.width - 854)).toBeLessThanOrEqual(2);
+});
+
+test('Video to GIF: a start past the end says so', async ({ page }) => {
+  await page.goto('/tools/video-to-gif');
+  await setFiles(page, [{ name: 'clip.webm', mimeType: 'video/webm' }]);
+  await page.getByLabel('Start at (seconds)').fill('30');
+  await page.getByRole('button', { name: /^Convert/ }).click();
+  await expect(page.getByText(/can't start at 30 seconds/)).toBeVisible({ timeout: 60_000 });
+});
+
 test('Video to GIF: start and length make a shorter GIF', async ({ page }) => {
   await page.goto('/tools/video-to-gif');
   await setFiles(page, [{ name: 'clip.webm', mimeType: 'video/webm' }]);

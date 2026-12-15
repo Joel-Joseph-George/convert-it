@@ -80,6 +80,8 @@ describe('Word to Text & HTML', () => {
     expect(md).toContain('- Apples\n   - Pears');
     expect(md).toContain('1. Open the file\n2. Save it');
     expect(md).toContain('| Region | Total |\n| --- | --- |\n| North | a\\|b |');
+    // HTML in the text must not become live HTML in a Markdown renderer.
+    expect(md).toContain('fell. \\<script> stays text.');
   });
 
   it('writes plain text', async () => {

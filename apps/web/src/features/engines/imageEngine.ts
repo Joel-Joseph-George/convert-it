@@ -346,16 +346,18 @@ export const imageEngine: BrowserEngine = {
           );
         }
 
-        // Compressing must never make a file bigger: hand back the original instead.
-        const sameType = getMimeFromFormat(file.name.split('.').pop() || '') === targetMime;
-        if (compressionLevel && sameType && blob.size >= file.size) {
-          blob = file;
-        }
+        // Compressing must never make a file bigger: hand back the original instead. An AVIF
+        // re-saved as WebP or JPG can grow too; HEIC, TIFF and BMP stay converted, since few apps open them.
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const sameType = getMimeFromFormat(ext) === targetMime;
+        const keepAvif = ext === 'avif' && !sameType;
+        if (compressionLevel && (sameType || keepAvif) && blob.size >= file.size) blob = file;
+        const kept = keepAvif && blob === file;
 
         results.push({
-          filename: `${baseName}.${effectiveFormat}`,
+          filename: kept ? file.name : `${baseName}.${effectiveFormat}`,
           blob,
-          mime: targetMime,
+          mime: kept ? 'image/avif' : targetMime,
           sizeBytes: blob.size,
         });
 

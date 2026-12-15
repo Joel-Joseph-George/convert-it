@@ -23,8 +23,8 @@ export interface DecodedGif {
 const DEFAULT_DELAY = 0.1;
 /** Enough for any real animation; stops a crafted file from asking for millions. */
 export const MAX_GIF_FRAMES = 3000;
-/** The decoded pictures together must stay under this many pixels. */
-const MAX_TOTAL_PIXELS = 400_000_000;
+/** The decoded pictures together must stay under this many pixels (400 MB of RGBA), so phones cope. */
+const MAX_TOTAL_PIXELS = 100_000_000;
 
 function corrupt(): EngineError {
   return new EngineError('FILE_CORRUPT', 'This GIF is damaged or not a GIF.');
