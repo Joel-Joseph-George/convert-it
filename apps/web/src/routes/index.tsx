@@ -19,6 +19,7 @@ import {
 } from '@/features/home/fileActions';
 import { clearRecentTools, useRecentTools } from '@/features/home/recentTools';
 import { useFavoriteTools } from '@/features/home/favoriteTools';
+import { TypeCheckNote } from '@/features/home/TypeCheckNote';
 import { CATEGORY_ICONS, EDITOR_INTENT_ICONS, toolIcon } from '@/components/tool/toolIcons';
 import { useDocumentTitle } from '@/lib/useDocumentTitle';
 import { HOME_META } from '@/features/seo/toolPages';
@@ -343,6 +344,8 @@ function DropResult({
           <X className="h-4 w-4" />
         </Button>
       </div>
+
+      <TypeCheckNote files={files} />
 
       {many && (
         <ul className="divide-y divide-border border-b border-border px-4 sm:px-5">

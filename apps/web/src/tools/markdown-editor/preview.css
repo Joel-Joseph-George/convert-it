@@ -1,0 +1,26 @@
+/* Typography for the Markdown editor's preview (Tailwind's reset removes heading and list styles). */
+.md-preview > :first-child { margin-top: 0; }
+.md-preview h1, .md-preview h2, .md-preview h3, .md-preview h4, .md-preview h5, .md-preview h6 { margin: 1.4em 0 0.5em; line-height: 1.25; }
+.md-preview h1 { font-size: 1.75rem; padding-bottom: 0.25em; border-bottom: 1px solid var(--border); }
+.md-preview h2 { font-size: 1.375rem; padding-bottom: 0.2em; border-bottom: 1px solid var(--border); }
+.md-preview h3 { font-size: 1.125rem; }
+.md-preview h4, .md-preview h5, .md-preview h6 { font-size: 1rem; }
+.md-preview p, .md-preview ul, .md-preview ol, .md-preview blockquote, .md-preview pre, .md-preview table { margin: 0 0 0.9em; }
+.md-preview ul { list-style: disc; padding-left: 1.5em; }
+.md-preview ol { list-style: decimal; padding-left: 1.5em; }
+.md-preview li { margin: 0.2em 0; }
+.md-preview li > ul, .md-preview li > ol { margin: 0.2em 0 0; }
+.md-preview li:has(> input[type='checkbox']) { list-style: none; margin-left: -1.3em; }
+.md-preview input[type='checkbox'] { margin-right: 0.4em; vertical-align: middle; }
+.md-preview a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.md-preview strong { font-weight: 600; }
+.md-preview em { font-style: italic; }
+.md-preview blockquote { padding: 0.1em 1em; color: var(--muted-foreground); border-left: 3px solid var(--border-dashed); }
+.md-preview code { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 0.875em; background: var(--muted); padding: 0.1em 0.3em; border-radius: 4px; }
+.md-preview pre { background: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 0.75em 1em; overflow: auto; }
+.md-preview pre code { background: none; padding: 0; }
+.md-preview table { border-collapse: collapse; display: block; overflow-x: auto; }
+.md-preview th, .md-preview td { border: 1px solid var(--border); padding: 0.35em 0.7em; text-align: left; }
+.md-preview th { background: var(--muted); font-weight: 600; }
+.md-preview hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
+.md-preview img { max-width: 100%; height: auto; }

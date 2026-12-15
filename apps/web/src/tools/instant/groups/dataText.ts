@@ -6,4 +6,9 @@ export const LOADERS: Record<string, () => Promise<InstantTool>> = {
   'yaml-json': async () => (await import('../yamlJson')).yamlJson,
   'text-diff': async () => (await import('../textDiff')).textDiff,
   'text-cleaner': async () => (await import('../textCleaner')).textCleaner,
+  'xml-json': async () => (await import('../xmlJson')).xmlJson,
+  'csv-cleaner': async () => (await import('../csvCleaner')).csvCleaner,
+  'merge-split-sheets': async () => (await import('../sheetMerge')).sheetMerge,
+  'json-diff': async () => (await import('../jsonDiff')).jsonDiff,
+  'find-replace': async () => (await import('../findReplace')).findReplaceTool,
 };

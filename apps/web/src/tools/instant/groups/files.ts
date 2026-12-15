@@ -7,4 +7,8 @@ export const LOADERS: Record<string, () => Promise<InstantTool>> = {
   'file-hash': async () => (await import('../fileHash')).fileHash,
   'qr-code': async () => (await import('../qrCode')).qrCode,
   base64: async () => (await import('../base64')).base64,
+  'file-type': async () => (await import('../fileType')).fileType,
+  'url-encode': async () => (await import('../urlTool')).urlTool,
+  'jwt-decoder': async () => (await import('../jwtDecoder')).jwtDecoder,
+  'timestamp-converter': async () => (await import('../timestamp')).timestamp,
 };
