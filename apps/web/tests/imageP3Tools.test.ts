@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as UTIF from 'utif2';
-import { checkInputSize, imageHeaderSize } from '@/features/engines/image/limits';
-import { decodeTiff, encodeBmp, encodeGif, isAvif, isHeic, isTiff } from '@/features/engines/image/formats';
+import { checkInputSize, HEADER_BYTES, imageHeaderSize } from '@/features/engines/image/limits';
+import { checkTiffImage, checkTiffStructure, TiffStructureError } from '@/features/engines/image/tiff';
+import { encodeBmp, encodeGif, isAvif, isHeic, isTiff } from '@/features/engines/image/formats';
 import { applyFilters, filterSettings, isIdentity, toneTable } from '@/features/engines/image/filters';
 import { captionBlock, cleanCaption, contrastingColor, MAX_CAPTION_CHARS, wrapLines } from '@/features/engines/image/caption';
 import { beautifyGeometry, GRADIENTS } from '@/features/engines/image/beautify';
@@ -137,16 +138,53 @@ describe('Image Converter formats', () => {
     expect((clear[gce + 3] ?? 0) & 1).toBe(1);
   });
 
-  it('decodes a TIFF and refuses one that claims to be huge', async () => {
+  it('accepts a real TIFF and refuses directory loops, huge counts and odd tiles before UTIF reads them', () => {
     const rgba = new Uint8Array(solid(5, 3, [10, 20, 30, 255]));
-    const bytes = UTIF.encodeImage(rgba, 5, 3);
-    const pixels = await decodeTiff(bytes, 'a.tif');
-    expect(pixels.width).toBe(5);
-    expect(pixels.height).toBe(3);
-    expect(Array.from(pixels.data.slice(0, 4))).toEqual([10, 20, 30, 255]);
-    const huge = UTIF.encodeImage(rgba, 5, 3, { t256: [20000], t257: [20000] } as unknown as UTIF.IFD);
-    await expect(decodeTiff(huge, 'huge.tif')).rejects.toMatchObject({ code: 'FILE_TOO_LARGE' });
-    await expect(decodeTiff(new Uint8Array([1, 2, 3, 4]).buffer, 'bad.tif')).rejects.toBeInstanceOf(EngineError);
+    const bytes = new Uint8Array(UTIF.encodeImage(rgba, 5, 3));
+    expect(() => checkTiffStructure(bytes)).not.toThrow();
+    const ifds = UTIF.decode(bytes.buffer);
+    UTIF.decodeImage(bytes.buffer, ifds[0] as UTIF.IFD);
+    expect(Array.from(UTIF.toRGBA8(ifds[0] as UTIF.IFD).slice(0, 4))).toEqual([10, 20, 30, 255]);
+    expect(() => checkTiffImage(ifds[0] as unknown as Record<string, unknown>, 5, 3)).not.toThrow();
+
+    // A directory whose "next" pointer is itself.
+    const loop = tiff(10, 10, true, 4);
+    new DataView(loop.buffer).setUint32(10 + 2 * 12, 8, true);
+    expect(() => checkTiffStructure(loop)).toThrow(TiffStructureError);
+    // A LONG field claiming four billion values.
+    const huge = tiff(10, 10, true, 4);
+    new DataView(huge.buffer).setUint32(10 + 4, 0xffffffff, true);
+    expect(() => checkTiffStructure(huge)).toThrow(/more data than the file/);
+    // A sub-directory pointer back to the first directory.
+    const sub = tiff(10, 10, true, 4);
+    const v = new DataView(sub.buffer);
+    v.setUint16(10 + 12, 330, true); // Second entry becomes SubIFDs...
+    v.setUint32(10 + 12 + 8, 8, true); // ...pointing at directory 8.
+    expect(() => checkTiffStructure(sub)).toThrow(TiffStructureError);
+    // A 1 × 1 picture with 30000 × 30000 tiles, or 64 bits a sample.
+    expect(() => checkTiffImage({ t322: [30000], t323: [30000] }, 1, 1)).toThrow(/tiles/);
+    expect(() => checkTiffImage({ t258: [64] }, 1, 1)).toThrow(/bit depth/);
+    expect(() => checkTiffImage({ t277: [40] }, 1, 1)).toThrow(/channels/);
+    expect(() => checkTiffStructure(new Uint8Array([1, 2, 3, 4]))).toThrow(TiffStructureError);
+  });
+
+  it('finds the meta box of a HEIF stored after its picture data', async () => {
+    const ftyp = box('ftyp', new TextEncoder().encode('heic\0\0\0\0mif1heic'));
+    const mdat = box('mdat', new Uint8Array(HEADER_BYTES + 1000));
+    const meta = box('meta', new Uint8Array(4), box('iprp', box('ipco', ispe(20000, 20000))));
+    const late = new File([ftyp, mdat, meta] as Uint8Array<ArrayBuffer>[], 'late.heic');
+    await expect(checkInputSize(late)).rejects.toMatchObject({ code: 'FILE_TOO_LARGE' });
+    const noSize = new File([ftyp, mdat] as Uint8Array<ArrayBuffer>[], 'nosize.heic');
+    await expect(checkInputSize(noSize)).rejects.toMatchObject({ code: 'FILE_CORRUPT' });
+    // An MP4 isn't a HEIF: left to the decoder.
+    const mp4 = new File([box('ftyp', new TextEncoder().encode('isom\0\0\0\0isom'))] as Uint8Array<ArrayBuffer>[], 'x.jpg');
+    await expect(checkInputSize(mp4)).resolves.toBeUndefined();
+  });
+
+  it('counts a GIF frame bigger than its screen', () => {
+    // 1 × 1 screen, no colour table, then a 60000 × 60000 frame.
+    const gif = new Uint8Array([...'GIF89a'].map((c) => c.charCodeAt(0)).concat([1, 0, 1, 0, 0, 0, 0, 0x2c, 0, 0, 0, 0, 0x60, 0xea, 0x60, 0xea, 0]));
+    expect(imageHeaderSize(gif)).toEqual({ width: 60000, height: 60000 });
   });
 
   it('lists the new formats on the Image Converter', () => {
@@ -239,6 +277,8 @@ describe('Screenshot beautifier', () => {
     // Out-of-range settings are clamped.
     expect(beautifyGeometry(100, 100, 500, 500, 'none', 'none')).toMatchObject({ width: 160, radius: 20 });
     expect(() => beautifyGeometry(0, 10, 0, 0, 'none', 'none')).toThrow(EngineError);
+    // A setting that isn't a number counts as 0 rather than making an empty picture.
+    expect(beautifyGeometry(100, 100, Number.NaN, Number.NaN, 'none', 'none')).toMatchObject({ width: 100, radius: 0 });
     expect(Object.keys(GRADIENTS).length).toBeGreaterThan(3);
   });
 });

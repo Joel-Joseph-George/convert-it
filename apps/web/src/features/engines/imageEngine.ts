@@ -151,7 +151,7 @@ async function decode(file: File, signal?: AbortSignal): Promise<Decoded> {
   if (isSvg(file)) return decodeSvg(file);
   // The size check reads PNG, JPEG, GIF, WebP, BMP, TIFF, HEIC and AVIF headers.
   await checkInputSize(file);
-  if (isTiff(file)) return fromPixels(await decodeTiff(await file.arrayBuffer(), file.name));
+  if (isTiff(file)) return fromPixels(await decodeTiff(await file.arrayBuffer(), file.name, signal));
   try {
     // Safari opens HEIC itself, and most browsers AVIF.
     const bitmap = await createImageBitmap(file);
@@ -164,9 +164,9 @@ async function decode(file: File, signal?: AbortSignal): Promise<Decoded> {
       const bitmap = await createImageBitmap(await heicToPng(file));
       return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
     }
-    if (isAvif(file)) return await fromPixels(await decodeAvif(await file.arrayBuffer(), signal));
+    if (isAvif(file)) return await fromPixels(await decodeAvif(await file.arrayBuffer(), file.name, signal));
   } catch (err) {
-    if (err instanceof EngineError && err.code === 'CONVERSION_CANCELLED') throw err;
+    if (err instanceof EngineError) throw err;
   }
   throw new EngineError('FILE_CORRUPT', `Could not decode image ${file.name}.`);
 }

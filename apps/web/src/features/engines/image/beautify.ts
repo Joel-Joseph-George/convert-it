@@ -48,6 +48,8 @@ export function beautifyGeometry(
   shadow: 'none' | 'soft' | 'strong',
 ): BeautifyGeometry {
   if (!(w > 0 && h > 0)) throw new EngineError('FILE_CORRUPT', 'The image is empty.');
+  if (!Number.isFinite(paddingPct)) paddingPct = 0;
+  if (!Number.isFinite(radiusPct)) radiusPct = 0;
   const long = Math.max(w, h);
   const short = Math.min(w, h);
   const pad = Math.round((Math.min(30, Math.max(0, paddingPct)) / 100) * long);
@@ -82,10 +84,16 @@ function background(c2d: CanvasRenderingContext2D, width: number, height: number
   }
 }
 
+/** A number setting, or `fallback` when it isn't a finite number (a hand-edited or old saved setting). */
+function finite(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export function renderBeautify(source: HTMLCanvasElement, options: ToolOptions): HTMLCanvasElement {
   const frame: FrameKind = options.frame === 'light' || options.frame === 'dark' ? options.frame : 'none';
   const shadow = options.shadow === 'none' || options.shadow === 'strong' ? options.shadow : 'soft';
-  const geo = beautifyGeometry(source.width, source.height, Number(options.padding ?? 8), Number(options.radius ?? 2), frame, shadow);
+  const geo = beautifyGeometry(source.width, source.height, finite(options.padding, 8), finite(options.radius, 2), frame, shadow);
   const k = fitScale(geo.width, geo.height);
   const out = makeCanvas(geo.width * k, geo.height * k);
   const c2d = context2d(out);

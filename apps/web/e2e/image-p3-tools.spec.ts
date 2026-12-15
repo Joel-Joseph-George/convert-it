@@ -266,6 +266,16 @@ test('Image Converter refuses a TIFF whose header claims a huge picture', async 
   await fileInput(page).setInputFiles({ name: 'bomb.tif', mimeType: 'image/tiff', buffer: bomb });
   await page.getByRole('button', { name: 'Convert remaining files' }).click();
   await expect(page.getByText(/30000 × 30000 pixels, too large to open here/)).toBeVisible({ timeout: 30_000 });
+
+  // A small TIFF whose directory points at itself: refused quickly, the page keeps working.
+  const loop = Buffer.from(UTIF.encodeImage(new Uint8Array(4 * 4 * 4), 4, 4));
+  // UTIF writes big-endian ("MM") files.
+  const first = loop.readUInt32BE(4);
+  loop.writeUInt32BE(first, first + 2 + loop.readUInt16BE(first) * 12);
+  await page.goto('/tools/image-convert');
+  await fileInput(page).setInputFiles({ name: 'loop.tif', mimeType: 'image/tiff', buffer: loop });
+  await page.getByRole('button', { name: 'Convert remaining files' }).click();
+  await expect(page.getByText(/Could not open loop\.tif as TIFF: directories loop/)).toBeVisible({ timeout: 30_000 });
 });
 
 test('the new tools fit the screen and use the device’s words', async ({ page }, testInfo) => {

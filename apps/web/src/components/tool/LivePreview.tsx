@@ -84,7 +84,10 @@ export function LivePreview({
           setSize({ width: out.width, height: out.height });
           setError('');
         } catch (err) {
-          if (!cancelled) setError(err instanceof Error ? err.message : 'The preview could not be drawn.');
+          if (cancelled) return;
+          // Hide the last good preview so it isn't mistaken for the current settings.
+          setSize(null);
+          setError(err instanceof Error ? err.message : 'The preview could not be drawn.');
         }
       })();
     }, DEBOUNCE_MS);

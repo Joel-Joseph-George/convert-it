@@ -1,6 +1,6 @@
 import { EngineError } from '../types';
-import type { AvifReply, AvifRequest } from '../../../workers/avif.worker';
-import { MAX_INPUT_PIXELS } from './limits';
+import type { CodecReply, CodecRequest } from '../../../workers/imageCodecs.worker';
+import { MAX_OUTPUT_PIXELS } from './limits';
 
 /**
  * Formats browsers can't save from a canvas (AVIF, GIF, BMP) or can't open
@@ -75,8 +75,9 @@ export async function encodeGif({ width, height, data }: Pixels): Promise<Uint8A
   if (transparent) {
     const palette = quantize(data, 256, { format: 'rgba4444', oneBitAlpha: true });
     const index = applyPalette(data, palette, 'rgba4444');
-    const transparentIndex = Math.max(0, palette.findIndex((c) => c[3] === 0));
-    gif.writeFrame(index, width, height, { palette, transparent: true, transparentIndex });
+    const transparentIndex = palette.findIndex((c) => c[3] === 0);
+    // If no colour came out fully transparent, write the frame without transparency.
+    gif.writeFrame(index, width, height, { palette, transparent: transparentIndex >= 0, transparentIndex: Math.max(0, transparentIndex) });
   } else {
     const palette = quantize(data, 256);
     gif.writeFrame(applyPalette(data, palette), width, height, { palette });
@@ -85,95 +86,86 @@ export async function encodeGif({ width, height, data }: Pixels): Promise<Uint8A
   return gif.bytes();
 }
 
-/** The first picture in a TIFF, refused before decoding if it claims to be too big. */
-export async function decodeTiff(bytes: ArrayBuffer, name = 'This TIFF'): Promise<Pixels> {
-  // utif2 is CommonJS: bundlers may put its exports on `default`.
-  const mod = await import('utif2');
-  const UTIF = (mod as unknown as { default?: typeof mod }).default ?? mod;
-  let ifds: ReturnType<typeof UTIF.decode>;
-  try {
-    ifds = UTIF.decode(bytes);
-  } catch {
-    throw new EngineError('FILE_CORRUPT', `Could not read ${name}: it isn't a TIFF this tool can open.`);
-  }
-  // Skip thumbnails (NewSubfileType 1) when a full picture follows.
-  const ifd = ifds.find((d) => !(Array.isArray(d.t254) && d.t254[0] === 1)) ?? ifds[0];
-  if (!ifd) throw new EngineError('FILE_CORRUPT', `${name} has no picture in it.`);
-  const width = Number(Array.isArray(ifd.t256) ? ifd.t256[0] : 0);
-  const height = Number(Array.isArray(ifd.t257) ? ifd.t257[0] : 0);
-  if (!(width > 0 && height > 0)) throw new EngineError('FILE_CORRUPT', `${name} has no picture size.`);
-  if (width * height > MAX_INPUT_PIXELS) {
-    throw new EngineError(
-      'FILE_TOO_LARGE',
-      `${name} is ${width} × ${height} pixels, too large to open here (the limit is about 200 megapixels).`,
-    );
-  }
-  try {
-    UTIF.decodeImage(bytes, ifd);
-    const rgba = UTIF.toRGBA8(ifd);
-    if (rgba.length < width * height * 4) throw new Error('short');
-    return { width, height, data: new Uint8ClampedArray(rgba.subarray(0, width * height * 4)) };
-  } catch {
-    throw new EngineError('FILE_CORRUPT', `Could not decode ${name}: its compression or colour format isn't supported.`);
-  }
-}
+/**
+ * Largest picture our own decoders (TIFF, and AVIF where the browser can't)
+ * open: they hold several copies of the pixels, which phones can't afford
+ * at the 200-megapixel limit the browser's own decoders get.
+ */
+export const MAX_SOFTWARE_PIXELS = MAX_OUTPUT_PIXELS;
 
-let worker: Worker | undefined;
-let nextId = 1;
+/** A TIFF or AVIF that takes longer than this to decode is stopped. */
+const DECODE_TIMEOUT_MS = 60_000;
 
-type AvifCall = AvifRequest extends infer R ? (R extends AvifRequest ? Omit<R, 'id'> : never) : never;
-
-function avifCall(request: AvifCall, transfer: Transferable[], signal?: AbortSignal): Promise<AvifReply> {
-  worker ??= new Worker(new URL('../../../workers/avif.worker.ts', import.meta.url), { type: 'module' });
-  const w = worker;
-  const id = nextId++;
-  return new Promise((resolve, reject) => {
-    const cleanup = () => {
-      w.removeEventListener('message', onMessage);
-      w.removeEventListener('error', onError);
+/** Run one codec call in its own worker, ended afterwards, on cancel or on a timeout. */
+function codecCall(request: CodecRequest, transfer: Transferable[], signal?: AbortSignal, timeoutMs = 0): Promise<CodecReply> {
+  if (signal?.aborted) return Promise.reject(new EngineError('CONVERSION_CANCELLED', 'Cancelled.'));
+  const worker = new Worker(new URL('../../../workers/imageCodecs.worker.ts', import.meta.url), { type: 'module' });
+  return new Promise<CodecReply>((resolve, reject) => {
+    let timer: number | undefined;
+    const finish = () => {
+      worker.terminate();
+      if (timer !== undefined) clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
     };
     const onAbort = () => {
-      cleanup();
-      w.terminate();
-      if (worker === w) worker = undefined;
+      finish();
       reject(new EngineError('CONVERSION_CANCELLED', 'Cancelled.'));
     };
-    const onError = () => {
-      cleanup();
-      w.terminate();
-      if (worker === w) worker = undefined;
-      reject(new EngineError('CONVERSION_FAILED', 'The AVIF encoder could not start in this browser.'));
-    };
-    const onMessage = ({ data }: MessageEvent<AvifReply>) => {
-      if (data.id !== id) return;
-      cleanup();
+    worker.onmessage = ({ data }: MessageEvent<CodecReply>) => {
+      finish();
       resolve(data);
     };
-    w.addEventListener('message', onMessage);
-    w.addEventListener('error', onError);
+    worker.onerror = () => {
+      finish();
+      reject(new EngineError('CONVERSION_FAILED', 'The image codec could not start in this browser.'));
+    };
+    worker.onmessageerror = () => {
+      finish();
+      reject(new EngineError('CONVERSION_FAILED', 'The image codec sent back something unreadable.'));
+    };
+    if (timeoutMs > 0) {
+      timer = setTimeout(() => {
+        finish();
+        reject(new EngineError('CONVERSION_FAILED', 'Opening this image took too long, so it was stopped.'));
+      }, timeoutMs) as unknown as number;
+    }
     signal?.addEventListener('abort', onAbort, { once: true });
-    w.postMessage({ ...request, id } as AvifRequest, transfer);
+    worker.postMessage(request, transfer);
   });
+}
+
+function pixelsFrom(reply: CodecReply, name: string, what: string): Pixels {
+  if ('rgba' in reply) return { width: reply.width, height: reply.height, data: reply.rgba };
+  if ('error' in reply && reply.code === 'FILE_TOO_LARGE') {
+    throw new EngineError(
+      'FILE_TOO_LARGE',
+      `${name} is ${reply.error}, too large to open here (the limit for ${what} files is about ${MAX_SOFTWARE_PIXELS / 1_000_000} megapixels).`,
+    );
+  }
+  const detail = 'error' in reply ? reply.error : 'unexpected reply';
+  throw new EngineError('FILE_CORRUPT', `Could not open ${name} as ${what}: ${detail}`);
+}
+
+/** The first picture in a TIFF, decoded in a worker after its structure and size are checked. */
+export async function decodeTiff(bytes: ArrayBuffer, name = 'This TIFF', signal?: AbortSignal): Promise<Pixels> {
+  const reply = await codecCall({ op: 'decode-tiff', bytes, maxPixels: MAX_SOFTWARE_PIXELS }, [bytes], signal, DECODE_TIMEOUT_MS);
+  return pixelsFrom(reply, name, 'TIFF');
 }
 
 /** AVIF at `quality` (0–100), in a worker. */
 export async function encodeAvif(pixels: Pixels, quality: number, signal?: AbortSignal): Promise<Uint8Array> {
   const rgba = new Uint8ClampedArray(pixels.data);
-  const reply = await avifCall(
-    { op: 'encode', width: pixels.width, height: pixels.height, rgba, quality: Math.round(Math.min(100, Math.max(0, quality))) },
+  const reply = await codecCall(
+    { op: 'encode-avif', width: pixels.width, height: pixels.height, rgba, quality: Math.round(Math.min(100, Math.max(0, quality))) },
     [rgba.buffer],
     signal,
   );
-  if ('error' in reply) throw new EngineError('CONVERSION_FAILED', `Could not make the AVIF: ${reply.error}`);
-  if (!('bytes' in reply)) throw new EngineError('CONVERSION_FAILED', 'Could not make the AVIF.');
-  return new Uint8Array(reply.bytes);
+  if ('bytes' in reply) return new Uint8Array(reply.bytes);
+  throw new EngineError('CONVERSION_FAILED', `Could not make the AVIF: ${'error' in reply ? reply.error : 'unexpected reply'}`);
 }
 
-/** Decode an AVIF the browser can't open itself. The caller checks its size first. */
-export async function decodeAvif(bytes: ArrayBuffer, signal?: AbortSignal): Promise<Pixels> {
-  const reply = await avifCall({ op: 'decode', bytes }, [bytes], signal);
-  if ('error' in reply) throw new EngineError('FILE_CORRUPT', `Could not decode this AVIF: ${reply.error}`);
-  if (!('rgba' in reply)) throw new EngineError('FILE_CORRUPT', 'Could not decode this AVIF.');
-  return { width: reply.width, height: reply.height, data: reply.rgba };
+/** Decode an AVIF the browser can't open itself. The caller checks its header size first. */
+export async function decodeAvif(bytes: ArrayBuffer, name = 'This AVIF', signal?: AbortSignal): Promise<Pixels> {
+  const reply = await codecCall({ op: 'decode-avif', bytes, maxPixels: MAX_SOFTWARE_PIXELS }, [bytes], signal, DECODE_TIMEOUT_MS);
+  return pixelsFrom(reply, name, 'AVIF');
 }

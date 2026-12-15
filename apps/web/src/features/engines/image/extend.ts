@@ -103,10 +103,10 @@ function drawBlurred(c2d: CanvasRenderingContext2D, photo: HTMLCanvasElement, ou
   const sw = Math.max(1, Math.round(outW * k));
   const sh = Math.max(1, Math.round(outH * k));
   const crop = coverRect(photo.width, photo.height, sw, sh);
-  const cropped = makeCanvas(crop.w, crop.h);
-  context2d(cropped).drawImage(photo, crop.x, crop.y, crop.w, crop.h, 0, 0, cropped.width, cropped.height);
-  const small = resizeCanvas(cropped, sw, sh);
+  // Straight to the small size: the blur hides any roughness from the big step down.
+  const small = makeCanvas(sw, sh);
   const s2d = context2d(small, true);
+  s2d.drawImage(photo, crop.x, crop.y, crop.w, crop.h, 0, 0, sw, sh);
   const image = s2d.getImageData(0, 0, sw, sh);
   const radius = Math.max(1, Math.round(Math.max(sw, sh) * 0.03));
   for (let i = 0; i < 3; i++) boxBlur(image.data, sw, sh, radius);
