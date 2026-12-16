@@ -208,7 +208,7 @@ The tools are grouped by category: PDF, Images, Video & Audio, Documents, Data, 
 | PDF to Excel | PDF tables | Excel (.xlsx) or CSV; lattice (ruled) or stream (lined-up) tables. Best effort | Browser (pdf.js + SheetJS) |
 | Chat with PDF | PDF with selectable text | Streamed answer with clickable citations | Browser search, **Server** generation (Gemini) |
 | EPUB Converter | EPUB | Markdown, HTML or PDF, chapters in reading order, pictures included. Markdown with pictures comes as a ZIP with an `images` folder. DRM-protected books get a clear error | Browser (fflate + turndown) |
-| Word to PowerPoint | DOCX | PPTX: a slide per section with its key points (picked by sentence ranking, no AI), pictures, tables and the full text as speaker notes; edit, reorder, undo and pick a theme before downloading | Browser (doc-to-slides: mammoth + TextRank; pptxgenjs) |
+| Word to PowerPoint | DOCX | PPTX: a slide per section with its key points (picked by sentence ranking, no AI), pictures, tables and the full text as speaker notes; edit, reorder, undo and pick a theme before downloading | Browser ([doc-to-slides](https://github.com/Joel-Joseph-George/doc-to-slides), our open-source package on npm: mammoth + TextRank; pptxgenjs) |
 | Word to Text & HTML | DOCX | Plain text, clean HTML or Markdown, keeping headings, lists, links (web and email only) and tables | Browser (fflate + DOMParser) |
 | Markdown to EPUB | Markdown (.md, .txt) | EPUB 3 e-book, one chapter per top-level heading; title, author and language options | Browser (marked + fflate) |
 
