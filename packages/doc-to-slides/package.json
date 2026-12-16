@@ -1,0 +1,72 @@
+{
+  "name": "doc-to-slides",
+  "version": "0.1.0",
+  "description": "Turn a Word document into slides: key points picked by TextRank, then an editable outline or a finished .pptx. No AI, no server; works in the browser and in Node.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Joel-Joseph-George/doc-to-slides.git"
+  },
+  "homepage": "https://github.com/Joel-Joseph-George/doc-to-slides#readme",
+  "bugs": "https://github.com/Joel-Joseph-George/doc-to-slides/issues",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "doc-to-slides": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "docx",
+    "word",
+    "slides",
+    "powerpoint",
+    "summarize",
+    "textrank",
+    "outline",
+    "pptx",
+    "presentation",
+    "docx-to-pptx",
+    "word-to-powerpoint",
+    "cli"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "linkedom": "0.18.15",
+    "mammoth": "1.13.1",
+    "pptxgenjs": "4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.4",
+    "jszip": "3.10.2",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "^2.0.4"
+    }
+  }
+}

@@ -1125,6 +1125,7 @@ export const KNOWN_ENGINE_IDS = new Set([
   'office-pdf',
   'pdf-tables',
   'pdf-docx',
+  'doc-to-slides',
   'yt-dlp',
 ]);
 

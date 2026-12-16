@@ -6,4 +6,5 @@ export const PAGES: CustomPages = {
   'encrypt-file': React.lazy(() => import('@/tools/encrypt/EncryptFilePage')),
   'qr-scanner': React.lazy(() => import('@/tools/qr-scanner/QrScannerPage')),
   'password-generator': React.lazy(() => import('@/tools/password/PasswordGeneratorPage')),
+  'word-to-powerpoint': React.lazy(() => import('@/tools/word-to-pptx/WordToPptxPage')),
 };

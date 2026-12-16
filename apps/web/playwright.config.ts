@@ -25,9 +25,9 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
     {
-      // The P2 and P3 PDF tools and the P3 image, media, data and utility tools on a phone: touch input, a narrow screen and less memory.
+      // The P2 and P3 PDF tools, the P3 image, media, data and utility tools and Word to PowerPoint on a phone: touch input, a narrow screen and less memory.
       name: 'mobile',
-      testMatch: /(pdf-p[23]-tools|image-p3-tools|p3-media-data-utils|open-with|gap-sweep)\.spec\.ts/,
+      testMatch: /(pdf-p[23]-tools|image-p3-tools|p3-media-data-utils|open-with|gap-sweep|word-to-powerpoint)\.spec\.ts/,
       use: { ...devices['Pixel 7'] },
     },
     {
