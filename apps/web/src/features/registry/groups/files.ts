@@ -402,6 +402,25 @@ export const TOOLS: ToolDefinition[] = [
     limits: { maxFileSizeMB: 1, maxFiles: 1 },
     instant: { input: 'options', placeholder: '' },
   },
+  {
+    id: 'word-to-powerpoint',
+    name: 'Word to PowerPoint',
+    description: 'Turn a Word document into slides: key points from each section, ready to edit and download.',
+    category: 'documents',
+    keywords: ['word', 'docx', 'powerpoint', 'pptx', 'slides', 'presentation', 'deck', 'summarize', 'outline'],
+    inputs: {
+      extensions: ['docx'],
+      mimeTypes: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+      multiple: false,
+      maxFiles: 1,
+    },
+    outputs: [{ value: 'pptx', label: 'PPTX' }],
+    options: [],
+    engine: { kind: 'browser', id: 'doc-to-slides' },
+    customPage: true,
+    limits: { maxFileSizeMB: 25, maxFiles: 1 },
+    notes: 'Key points are picked by ranking the sentences in each section (no AI). Works best with heading styles.',
+  },
 ];
 
 /** Browser engine ids these tools use (engines/groups/files.ts loads them). */

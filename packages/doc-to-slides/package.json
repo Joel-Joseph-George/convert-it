@@ -1,0 +1,28 @@
+{
+  "name": "doc-to-slides",
+  "version": "0.1.0",
+  "description": "Turn a Word document into an editable slide outline, with key points picked by TextRank. No AI, no server.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "keywords": [
+    "docx",
+    "word",
+    "slides",
+    "powerpoint",
+    "summarize",
+    "textrank",
+    "outline"
+  ],
+  "sideEffects": false,
+  "dependencies": {
+    "mammoth": "1.13.1"
+  }
+}

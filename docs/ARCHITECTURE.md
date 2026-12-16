@@ -4,9 +4,10 @@ How ConvertIt is built. For what it does, see the [README](../README.md); to run
 
 ## Overview
 
-ConvertIt is an npm workspace with two apps:
+ConvertIt is an npm workspace with two apps and a package:
 
 - **`apps/web`:** the React 19 + TypeScript + Vite app. Every tool is an entry in the tool registry; its engine or page is loaded only when the tool is used. All conversions run here except the two server tools and old `.doc`/`.ppt` files.
+- **`packages/doc-to-slides`:** turns a Word file into an editable slide outline (one slide per section, key points picked by TextRank, the other sentences kept as suggestions). Plain TypeScript with no AI and no network, used by Word to PowerPoint and written to be published to npm on its own later.
 - **`apps/api`:** a small FastAPI service (Python 3.12). It runs the YouTube downloader and subtitle export (yt-dlp + ffmpeg), streams Chat with PDF answers from Gemini, and converts old `.doc` and `.ppt` files with headless LibreOffice. Jobs go through an in-memory queue (Redis optional) with admission control and rate limits.
 
 ```mermaid
