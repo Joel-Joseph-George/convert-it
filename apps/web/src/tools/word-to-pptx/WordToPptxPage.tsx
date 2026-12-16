@@ -6,7 +6,7 @@ import { DropZone } from '@/components/tool/DropZone';
 import { cn } from '@/lib/utils';
 import { ErrorBanner, ToolPageHeader } from '@/tools/pdf-pages/ToolPageHeader';
 import { downloadBlob, formatBytes } from '@/tools/image-editor/render';
-import { agendaItems, newSlide, THEMES, themeById, toDeck, type Deck, type EditSlide, type ThemeId } from './deck';
+import { agendaItems, newSlide, THEMES, themeById, toDeck, type Deck, type EditSlide, type ThemeId } from 'doc-to-slides';
 import { SlidePreview, type PreviewView } from './SlidePreview';
 import { useHistory } from './useHistory';
 
@@ -166,8 +166,8 @@ export default function WordToPptxPage({ tool }: { tool: ToolDefinition }): Reac
     setBusy(true);
     setError(null);
     try {
-      const { buildPptx } = await import('./buildPptx');
-      const blob = await buildPptx(deck, theme);
+      const { buildPptx, PPTX_TYPE } = await import('doc-to-slides');
+      const blob = new Blob([await buildPptx(deck, { theme })], { type: PPTX_TYPE });
       const name = `${baseName(file?.name ?? 'presentation')}.pptx`;
       downloadBlob(blob, name);
       setSaved(`${name} · ${formatBytes(blob.size)}`);

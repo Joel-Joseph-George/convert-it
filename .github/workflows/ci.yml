@@ -44,6 +44,11 @@ jobs:
       - name: Vitest tests
         run: npm run test
 
+      # The summarizer package on its own, in plain Node (no browser globals),
+      # including its command-line tool as built for npm.
+      - name: doc-to-slides package
+        run: npm run typecheck -w doc-to-slides && npm test -w doc-to-slides
+
       # Fails on high or critical advisories in code we ship (dev tools excluded).
       # Not affected by one? Pin a fixed version with "overrides" in package.json,
       # and note why in docs/ROADMAP.md (Maintenance).

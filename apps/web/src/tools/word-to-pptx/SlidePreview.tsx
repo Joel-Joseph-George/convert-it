@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { agendaColumns, bulletFontSize, slideMedia, type EditSlide, type Theme } from './deck';
+import { agendaColumns, bulletFontSize, slideMedia, type EditSlide, type Theme } from 'doc-to-slides';
 
 export type PreviewView =
   | { kind: 'cover'; title: string; subtitle: string }

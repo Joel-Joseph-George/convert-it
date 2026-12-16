@@ -1,4 +1,4 @@
-import type { Slide, SlideImage, SlideOutline, SlideTable } from 'doc-to-slides';
+import type { Slide, SlideImage, SlideOutline, SlideTable } from './outline.js';
 
 /** A slide as the editor holds it: pictures and tables can be left out. */
 export interface EditSlide extends Omit<Slide, 'images' | 'tables'> {

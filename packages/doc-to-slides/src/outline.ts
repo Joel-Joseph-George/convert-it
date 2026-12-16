@@ -1,4 +1,4 @@
-import { buildIdf, contentWords, rankSentences, similarity, splitSentences, type RankInput } from './textrank';
+import { buildIdf, contentWords, rankSentences, similarity, splitSentences, type RankInput } from './textrank.js';
 
 export interface SlideImage {
   /** A data URL (mammoth inlines the document's pictures). */
@@ -53,6 +53,8 @@ interface Block {
   kind: 'title' | 'subtitle' | 'heading' | 'para' | 'item' | 'image' | 'table';
   level?: number;
   text?: string;
+  /** A paragraph that is all bold and short: a heading typed by hand. */
+  bold?: boolean;
   image?: SlideImage;
   table?: SlideTable;
 }
@@ -95,22 +97,36 @@ const PART_SENTENCES = 14;
 const MAX_PARTS = 6;
 /** A document without headings becomes at most this many slides. */
 const MAX_GENERATED_SLIDES = 20;
+/** Past this many slides, sections are no longer split at their sub-headings. */
+const MANY_SLIDES = 40;
+/** Text before the first heading this short is the author line, not a slide. */
+const BYLINE_WORDS = 25;
 /** Sentences ranked per slide; ranking compares every pair, so huge parts keep the rest unranked. */
 const MAX_RANKED = 400;
 
 const MAX_TABLE_ROWS = 8;
 const MAX_TABLE_COLS = 6;
 
+/** "1.2", "3." or "IV." before a heading's words. */
+const HEADING_NUMBER = /^(?:\d+(?:\.\d+)*\.?|[IVX]+\.)\s+(?=\p{L})/u;
+/** A line of a hand-made table of contents: dot leaders, then a page number. */
+const LEADER_LINE = /(?:\.{4,}|…{2,}|…\.|\t)\s*[\divxlc]*\s*$/i;
+/** Sections that don't belong on slides. */
+const SKIP_SECTION = /^(?:table of contents|contents|list of (?:tables?|figures|abbreviations|acronyms|symbols)|abbreviations|references|reference list|bibliography|works cited|literature cited)$/i;
+const BOLD_HEADING_WORDS = 14;
+/** Pictures inside the file, in formats browsers and PowerPoint both show (not Word's EMF/WMF drawings). */
+const PICTURE_SRC = /^data:image\/(?:png|jpe?g|gif|bmp|webp);base64,/i;
+
 /** Flattens the HTML mammoth produces into headings, paragraphs, list items, pictures and tables. */
 export function htmlToBlocks(html: string): Block[] {
-  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const doc = new DOMParser().parseFromString(`<!doctype html><html><body>${html.replace(/<br\s*\/?>/gi, ' ')}</body></html>`, 'text/html');
   const blocks: Block[] = [];
   const text = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
   const imagesIn = (el: Element): void => {
     el.querySelectorAll('img').forEach((img) => {
       const src = img.getAttribute('src') ?? '';
-      if (src.startsWith('data:image/')) blocks.push({ kind: 'image', image: { src, alt: img.getAttribute('alt') ?? '' } });
+      if (PICTURE_SRC.test(src)) blocks.push({ kind: 'image', image: { src, alt: img.getAttribute('alt') ?? '' } });
     });
   };
 
@@ -120,12 +136,17 @@ export function htmlToBlocks(html: string): Block[] {
       const t = text(el);
       if (t) blocks.push({ kind: el.classList.contains('doc-title') ? 'title' : 'subtitle', text: t });
     } else if (/^h[1-6]$/.test(tag)) {
-      const t = text(el);
+      const t = text(el).replace(HEADING_NUMBER, '');
       if (t) blocks.push({ kind: 'heading', level: Number(tag[1]), text: t });
       imagesIn(el);
     } else if (tag === 'p') {
       const t = text(el);
-      if (t) blocks.push({ kind: 'para', text: t });
+      if (t && !LEADER_LINE.test(t)) {
+        // All of its text in bold, short, and not a sentence: a heading typed by hand.
+        const strong = Array.from(el.querySelectorAll('strong')).map(text).join(' ').trim();
+        const bold = strong === t && t.split(' ').length <= BOLD_HEADING_WORDS && !/[.,;:]$/.test(t);
+        blocks.push(bold ? { kind: 'para', text: t, bold } : { kind: 'para', text: t });
+      }
       imagesIn(el);
     } else if (tag === 'ul' || tag === 'ol') {
       for (const li of Array.from(el.children)) {
@@ -136,7 +157,7 @@ export function htmlToBlocks(html: string): Block[] {
         const t = text(clone);
         if (t) blocks.push({ kind: 'item', text: t });
         imagesIn(clone);
-        li.querySelectorAll(':scope > ul, :scope > ol').forEach(walk);
+        Array.from(li.children).filter((c) => /^(ul|ol)$/i.test(c.tagName)).forEach(walk);
       }
     } else if (tag === 'table') {
       const rows = Array.from(el.querySelectorAll('tr'))
@@ -150,6 +171,23 @@ export function htmlToBlocks(html: string): Block[] {
 
   Array.from(doc.body.children).forEach(walk);
   return blocks;
+}
+
+/**
+ * A document typed without heading styles often marks its headings in bold.
+ * When it has no real headings, those bold lines become headings, and one
+ * that opens the document becomes its title (with a bold line under it as the
+ * subtitle).
+ */
+export function promoteBoldHeadings(blocks: Block[]): Block[] {
+  if (blocks.some((b) => b.kind === 'heading') || blocks.filter((b) => b.bold).length < 2) return blocks;
+  const hasTitle = blocks.some((b) => b.kind === 'title');
+  return blocks.map((b, i) => {
+    if (!b.bold) return b;
+    if (!hasTitle && i === 0) return { kind: 'title', text: b.text! };
+    if (!hasTitle && i === 1 && blocks[0]!.bold && !blocks.some((x) => x.kind === 'subtitle')) return { kind: 'subtitle', text: b.text! };
+    return { kind: 'heading', level: 1, text: b.text!.replace(HEADING_NUMBER, '') };
+  });
 }
 
 /** Picks the heading level that starts a slide, and the deck title if the document has one. */
@@ -216,10 +254,17 @@ function splitParagraphs(part: Section, locale: string): Section[] {
  * Splits a long section over several slides: at its sub-headings when it has
  * them, then any part that is still long at paragraph breaks.
  */
-function splitLong(section: Section, locale: string): Section[] {
+/** A short run of text above the first heading, like "Author: … Date: …". */
+function isByline(s: Section): boolean {
+  const words = s.blocks.reduce((n, b) => n + (b.text ? b.text.split(' ').length : 0), 0);
+  // Sentences end in a full stop; "Author: … Date: …" lines don't.
+  return words <= BYLINE_WORDS && s.blocks.every((b) => (b.kind === 'para' || b.kind === 'item') && !/[.!?]$/.test(b.text!));
+}
+
+function splitLong(section: Section, locale: string, subheadings = true): Section[] {
   if (sentenceCount(section.blocks, locale) <= SPLIT_AT_SUBHEADINGS) return [section];
   let parts: Section[] = [section];
-  if (section.blocks.some((b) => b.kind === 'heading')) {
+  if (subheadings && section.blocks.some((b) => b.kind === 'heading')) {
     let current: Section = { title: section.title, section: section.title, blocks: [] };
     parts = [current];
     for (const b of section.blocks) {
@@ -240,7 +285,7 @@ function splitLong(section: Section, locale: string): Section[] {
   return merged.length ? merged : [section];
 }
 
-function toSections(blocks: Block[], splitLevel: number | null, deckTitle: string | null, perChunk: number, locale: string): Section[] {
+function toSections(blocks: Block[], splitLevel: number | null, deckTitle: string | null, perChunk: number, locale: string, subheadings = true): Section[] {
   const body = blocks.filter((b) => b.kind !== 'title' && b.kind !== 'subtitle');
   const sections: Section[] = [];
   let current: Section | null = null;
@@ -255,12 +300,17 @@ function toSections(blocks: Block[], splitLevel: number | null, deckTitle: strin
         continue;
       }
       if (!current) {
-        current = { title: 'Introduction', section: 'Introduction', blocks: [] };
+        // Text above the first section; "Overview" if the document has its own Introduction.
+        const name = body.some((x) => x.kind === 'heading' && /^introduction$/i.test(x.text!)) ? 'Overview' : 'Introduction';
+        current = { title: name, section: name, blocks: [] };
         sections.push(current);
       }
       current.blocks.push(b);
     }
-    return sections.filter((s) => s.blocks.length > 0 || sections.length === 1).flatMap((s) => splitLong(s, locale));
+    return sections
+      .filter((s) => (s.blocks.length > 0 || sections.length === 1) && !SKIP_SECTION.test(s.title))
+      .filter((s, i) => !(i === 0 && sections[0] === s && body[0]?.kind !== 'heading' && deckTitle && isByline(s)))
+      .flatMap((s) => splitLong(s, locale, subheadings));
   }
 
   // No headings: start a new slide every few sentences, at a paragraph break.
@@ -317,9 +367,12 @@ export function outlineFromHtml(html: string, options: OutlineOptions = {}): Sli
   const k = options.bulletsPerSlide ?? 4;
   const maxWords = options.maxBulletWords ?? 28;
   const locale = options.locale ?? 'en';
-  const blocks = htmlToBlocks(html);
+  const blocks = promoteBoldHeadings(htmlToBlocks(html));
   const { deckTitle, splitLevel } = splitPlan(blocks);
-  const sections = toSections(blocks, splitLevel, deckTitle, options.sentencesPerChunk ?? 4, locale);
+  const perChunk = options.sentencesPerChunk ?? 4;
+  let sections = toSections(blocks, splitLevel, deckTitle, perChunk, locale);
+  // A long document (a thesis, a book) gets a slide per chapter instead of per sub-heading.
+  if (sections.length > MANY_SLIDES) sections = toSections(blocks, splitLevel, deckTitle, perChunk, locale, false);
 
   // Sentences per section, with boosts, and the document-wide IDF.
   // A sentence repeated word for word (boilerplate, a pasted paragraph) is used once.
@@ -362,7 +415,7 @@ export function outlineFromHtml(html: string, options: OutlineOptions = {}): Sli
     let title = s.title;
     let titleIndex = -1;
     if (s.generatedTitle) {
-      const short = (i: number): boolean => items[i]!.text.split(/\s+/).length <= TITLE_MAX_WORDS;
+      const short = (i: number): boolean => items[i]!.text.split(/\s+/).length <= TITLE_MAX_WORDS && contentWords(items[i]!.text).length >= 2;
       titleIndex = items.length && short(0) ? 0 : order.find(short) ?? -1;
       title = titleIndex >= 0 ? toBullet(items[titleIndex]!.text, TITLE_MAX_WORDS) : items[0] ? shortTitle(items[0].text) : 'Pictures';
     }

@@ -14,6 +14,8 @@ export default defineConfig({
     exclude: ['e2e/**', 'node_modules/**'],
   },
   resolve: {
+    // Workspace packages are used from their TypeScript source, not their build.
+    conditions: ['source', 'module', 'browser', 'development|production'],
     alias: {
       '@': path.resolve(__dirname, './src'),
     },

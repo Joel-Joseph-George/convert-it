@@ -1,5 +1,6 @@
-import PptxGenJS from 'pptxgenjs';
-import { agendaColumns, agendaItems, bulletFontSize, slideMedia, themeById, type Deck, type Theme, type ThemeId } from './deck';
+import type PptxGenJS from 'pptxgenjs';
+import { agendaColumns, agendaItems, bulletFontSize, slideMedia, themeById, type Deck, type Theme, type ThemeId } from './deck.js';
+import { imageSize } from './imageSize.js';
 
 // LAYOUT_WIDE is 13.333 × 7.5 inches (16:9).
 const W = 13.333;
@@ -8,15 +9,6 @@ const BODY_Y = 1.75;
 const BODY_H = 5.25;
 const MEDIA_W = 4.6;
 const FONT = 'Arial';
-
-function imageSize(src: string): Promise<{ w: number; h: number }> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
-    img.onerror = () => resolve({ w: 4, h: 3 });
-    img.src = src;
-  });
-}
 
 /** Fits a w × h picture inside a box, keeping its shape, centred. */
 function fit(w: number, h: number, box: { x: number; y: number; w: number; h: number }): { x: number; y: number; w: number; h: number } {
@@ -50,10 +42,24 @@ function addAgenda(pptx: PptxGenJS, items: string[], theme: Theme): void {
   });
 }
 
-/** Builds the .pptx in the browser. Nothing is uploaded. */
-export async function buildPptx(deck: Deck, themeId: ThemeId): Promise<Blob> {
-  const theme = themeById(themeId);
-  const pptx = new PptxGenJS();
+export interface PptxOptions {
+  /** Colours: 'light' (default), 'dark' or 'warm'. */
+  theme?: ThemeId;
+}
+
+/** The media type of a .pptx file, for a Blob or a download. */
+export const PPTX_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+
+/**
+ * Writes the deck as a .pptx (16:9): a title slide, an optional agenda, then
+ * one slide per entry with its bullets, picture or table, and speaker notes.
+ * Works in the browser and in Node; returns the file's bytes.
+ */
+export async function buildPptx(deck: Deck, options: PptxOptions = {}): Promise<Uint8Array<ArrayBuffer>> {
+  const theme = themeById(options.theme ?? 'light');
+  const mod = await import('pptxgenjs');
+  const Pptx = ((mod as { default?: typeof PptxGenJS }).default ?? mod) as typeof PptxGenJS;
+  const pptx = new Pptx();
   pptx.layout = 'LAYOUT_WIDE';
   pptx.title = deck.title;
 
@@ -94,7 +100,7 @@ export async function buildPptx(deck: Deck, themeId: ThemeId): Promise<Blob> {
     }
     const box = bullets.length ? mediaBox : { x: MARGIN, y: BODY_Y, w: W - MARGIN * 2, h: BODY_H };
     if (image) {
-      const size = await imageSize(image.src);
+      const size = imageSize(image.src);
       slide.addImage({ data: image.src, altText: image.alt, ...fit(size.w, size.h, box) });
     } else if (table) {
       const cols = Math.max(...table.rows.map((r) => r.length));
@@ -111,5 +117,5 @@ export async function buildPptx(deck: Deck, themeId: ThemeId): Promise<Blob> {
     if (s.notes.trim()) slide.addNotes(s.notes);
   }
 
-  return (await pptx.write({ outputType: 'blob' })) as Blob;
+  return (await pptx.write({ outputType: 'uint8array' })) as Uint8Array<ArrayBuffer>;
 }

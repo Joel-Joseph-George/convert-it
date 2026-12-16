@@ -10,7 +10,8 @@
 
 ### After 1.0.0
 
-- [x] **Word to PowerPoint:** a `.docx` becomes slides, one per section, with the key points picked by TextRank (no AI, nothing uploaded). An editor lets people fix the picks (other sentences offered as suggestions), reorder, undo, add a title, agenda and theme, then download a `.pptx` with speaker notes. The summarizer is its own package, `packages/doc-to-slides`, to be published to npm later.
+- [x] **Word to PowerPoint:** a `.docx` becomes slides, one per section, with the key points picked by TextRank (no AI, nothing uploaded). An editor lets people fix the picks (other sentences offered as suggestions), reorder, undo, add a title, agenda and theme, then download a `.pptx` with speaker notes. The summarizer is its own package, `packages/doc-to-slides` (library, `.pptx` writer and command-line tool), tuned on real papers and theses.
+- [ ] **Publish `doc-to-slides`:** move it to its own GitHub repository (history kept), publish 0.1.0 to npm, then switch the app to the npm version.
 
 ### v1.0.0 (December 2026)
 

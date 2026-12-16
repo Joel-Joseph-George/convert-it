@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { docxToSlides, outlineFromHtml, shortTitle, splitSentences, toBullet } from 'doc-to-slides';
-import { agendaColumns, agendaItems, bulletFontSize, slideMedia, toDeck } from '@/tools/word-to-pptx/deck';
+import { agendaColumns, agendaItems, bulletFontSize, slideMedia, toDeck } from 'doc-to-slides';
 import { useHistory } from '@/tools/word-to-pptx/useHistory';
 
 const fixture = async (name: string): Promise<ArrayBuffer> => {
