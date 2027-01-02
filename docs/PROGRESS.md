@@ -848,3 +848,16 @@ Key points are picked by TextRank: sentences are scored by how much they share w
 Verification: 18 Vitest tests (`tests/wordToPowerpoint.test.ts`: sentence splitting, bullet tidying, generated titles, sections, long-section splits, repeats, generated titles, pictures and tables, both real Word files, the deck helpers and undo history) and 5 Playwright tests (`e2e/word-to-powerpoint.spec.ts`, on desktop Chrome and Pixel 7: edit, undo, theme and download with every request off the machine blocked, then the `.pptx` is unzipped and its slides, agenda, notes, picture and theme checked; a file without headings; a file that isn't a Word document; an axe check of the loaded editor in both themes). The keyboard and accessibility suites cover the empty page like every group tool. The package has 18 tests of its own (`packages/doc-to-slides/test`, plain Node with no browser globals): the real-document cases above, picture sizes, `docxToPptx` unzipped and checked, and the command-line tool built and run as it ships. CI runs them in the first job.
 
 **Published:** the package moved to its own repository, https://github.com/Joel-Joseph-George/doc-to-slides (CI on Node 20, 22 and 24), and `doc-to-slides@0.1.0` is on npm. ConvertIt now installs it from npm: `packages/` and the `source` export condition are gone, and so is the package step in CI, since its tests run in its own repository.
+
+---
+
+## YouTube: embedded-player retry and direct links
+
+**Why:** YouTube refuses Render's datacenter IP with a bot check (#1). Savefrom's links turned out to come from YouTube's embedded player, so this tries the same player from Render before paying for a proxy.
+
+**What changed:**
+- When a lookup, download or caption request is blocked, the API retries once with yt-dlp's `web_embedded` client. If that fails too, the original "blocked" error is shown. A working retry logs `youtube_fallback_used`.
+- `/api/youtube/info` returns `directDownload`, a file of up to about 360p that the browser saves straight from Google. The page shows it as a link under the Download button, only for `https` addresses on `googlevideo.com`.
+- The embedded player has no separate audio stream, so audio-only jobs take a small video instead of the 1080p one, and the file-size limit now also stops segmented streams part-way.
+
+**Still open:** whether Render's IP gets through can only be seen after a deploy. If it doesn't, the next step is a proxy for the lookup only.

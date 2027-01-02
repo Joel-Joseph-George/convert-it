@@ -231,9 +231,12 @@ Returns metadata and the available formats for a YouTube link. Requires the acce
   "tooLong": false,
   "maxDurationMin": 60,
   "videoFormats": [{ "formatId": "134", "height": 360, "note": "360p", "ext": "mp4", "filesizeApproxMB": 1.2 }],
-  "audioFormats": [{ "format": "mp3", "bitrates": [128, 192, 256, 320] }]
+  "audioFormats": [{ "format": "mp3", "bitrates": [128, 192, 256, 320] }],
+  "directDownload": { "url": "https://….googlevideo.com/videoplayback?…", "height": 360, "ext": "mp4" }
 }
 ```
+
+`directDownload` is a file with picture and sound that the browser can fetch from Google itself, without a job. YouTube offers it only up to about 360p; it is `null` when there is none. The link expires after a few hours and is signed for the server's IP address, so Google may refuse it elsewhere.
 
 Links from youtube.com (watch and Shorts), youtu.be and music.youtube.com are accepted and turned into a canonical `https://www.youtube.com/watch?v=<id>` URL. Playlists, channels and other hosts return `UNSUPPORTED_URL`.
 

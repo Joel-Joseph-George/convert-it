@@ -11,6 +11,13 @@ export interface AudioFormatOption {
   bitrates: number[];
 }
 
+/** A ready-made file on Google's servers that the browser downloads without ours. */
+export interface DirectDownload {
+  url: string;
+  height: number;
+  ext: string;
+}
+
 export interface YouTubeInfo {
   id: string;
   title: string;
@@ -24,6 +31,7 @@ export interface YouTubeInfo {
   maxDurationMin: number;
   videoFormats: VideoFormatOption[];
   audioFormats: AudioFormatOption[];
+  directDownload?: DirectDownload | null;
 }
 
 export type YouTubeMode = 'video' | 'audio';

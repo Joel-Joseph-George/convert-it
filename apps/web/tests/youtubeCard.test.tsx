@@ -57,6 +57,48 @@ describe('YouTube UI Components', () => {
     expect(screen.getByText('MP3')).toBeInTheDocument();
   });
 
+  describe('direct download link', () => {
+    const showCard = (url: string | null): void => {
+      useYouTubeStore.setState({
+        status: 'info_ready',
+        mode: 'video',
+        info: {
+          id: 'jNQXAC9IVRw',
+          title: 'Me at the zoo',
+          channel: 'jawed',
+          durationSec: 19,
+          durationFormatted: '00:19',
+          tooLong: false,
+          maxDurationMin: 60,
+          videoFormats: [],
+          audioFormats: [],
+          directDownload: url ? { url, height: 360, ext: 'mp4' } : null,
+        },
+      });
+      render(<YouTubeResultCard />);
+    };
+
+    it('links to the file on Google without sending a referrer', () => {
+      const url = 'https://rr1---sn-abc.googlevideo.com/videoplayback?itag=18&title=Zoo';
+      showCard(url);
+      const link = screen.getByRole('link', { name: /360p mp4 straight from youtube/i });
+      expect(link).toHaveAttribute('href', url);
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
+    it.each([
+      null,
+      'not a url',
+      'javascript:alert(1)',
+      'http://rr1.googlevideo.com/videoplayback',
+      'https://googlevideo.com.evil.test/videoplayback',
+      'https://evilgooglevideo.com/videoplayback',
+    ])('shows no link for %s', (url) => {
+      showCard(url);
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+  });
+
   it('renders YouTubeProgressCard with progress bar and stage', () => {
     useYouTubeStore.setState({
       status: 'downloading',

@@ -130,7 +130,7 @@ The plan in `docs/research/browser-first-rnd.md` (section 8) is done: P1 shipped
 - **Accessibility:** a VoiceOver pass on macOS and iOS is still manual (the automated part of #32 is done).
 
 ### Open bugs and chores (GitHub issues)
-- [x] **#1** YouTube downloads blocked on Render (bot check). Closed as a hosting limit: cookie and proxy support are in (#40); see `apps/api/README.md`.
+- [x] **#1** YouTube downloads blocked on Render (bot check). Closed as a hosting limit: cookie and proxy support are in (#40); see `apps/api/README.md`. A free retry as YouTube's embedded player is in, still to be proven from Render's IP.
 - [x] **#7** ffmpeg.wasm: progress goes to the wrong file, cancel doesn't stop, duplicate instances.
 - [x] **#8** Queue: removed items still convert, retry double-converts, ZIP name collisions.
 - [x] **#9** API: failed upload raises `UnboundLocalError` instead of a clean error.
