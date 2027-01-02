@@ -7,6 +7,9 @@ from app.core.errors import AppError
 VIDEO_FORMATS = frozenset({"mp4", "webm"})
 AUDIO_FORMATS = frozenset({"mp3", "m4a", "opus", "wav"})
 
+# Without a separate audio stream (embedded player), take a small video for its sound.
+AUDIO_SELECTOR = "bestaudio/best[height<=360]/best"
+
 MIME_BY_EXTENSION = {
     "mp4": "video/mp4",
     "webm": "video/webm",

@@ -15,14 +15,14 @@ comes from yt-dlp and must be an https URL on youtube.com.
 import asyncio
 import json
 import re
+from functools import partial
 from typing import Any
 from urllib.parse import urlparse
 
 import yt_dlp
 
 from app.core.errors import AppError
-from app.engines.youtube import base_ydl_options
-from app.engines.youtube_errors import map_ytdlp_error
+from app.engines.youtube import with_client_fallback
 from app.engines.youtube_url import parse_canonical_youtube_url
 
 # BCP-47-ish codes as yt-dlp reports them: "en", "pt-BR", "zh-Hans", "en-orig", "iw".
@@ -45,8 +45,8 @@ def validate_lang(lang: str) -> str:
     return lang
 
 
-def _extract(canonical_url: str) -> dict[str, Any]:
-    opts: dict[str, Any] = {**base_ydl_options(), "skip_download": True}
+def _extract(canonical_url: str, base_opts: dict[str, Any]) -> dict[str, Any]:
+    opts: dict[str, Any] = {**base_opts, "skip_download": True}
     with yt_dlp.YoutubeDL(opts) as ydl:
         res = ydl.extract_info(canonical_url, download=False)
     if not isinstance(res, dict):
@@ -60,12 +60,9 @@ def _extract(canonical_url: str) -> dict[str, Any]:
 
 async def _extract_info(raw_url: str) -> dict[str, Any]:
     canonical_url, _video_id = parse_canonical_youtube_url(raw_url)
-    try:
-        return await asyncio.to_thread(_extract, canonical_url)
-    except AppError:
-        raise
-    except Exception as exc:
-        raise map_ytdlp_error(exc, stage="captions") from exc
+    return await asyncio.to_thread(
+        with_client_fallback, partial(_extract, canonical_url), stage="captions"
+    )
 
 
 def _track_lists(info: dict[str, Any]) -> list[tuple[bool, dict[str, Any]]]:
@@ -190,8 +187,10 @@ def parse_json3(data: bytes) -> list[dict[str, Any]]:
     return cues
 
 
-def _download(canonical_url: str, lang: str, auto: bool) -> list[dict[str, Any]]:
-    opts: dict[str, Any] = {**base_ydl_options(), "skip_download": True}
+def _download(
+    canonical_url: str, lang: str, auto: bool, base_opts: dict[str, Any]
+) -> list[dict[str, Any]]:
+    opts: dict[str, Any] = {**base_opts, "skip_download": True}
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(canonical_url, download=False)
         if not isinstance(info, dict):
@@ -216,10 +215,7 @@ def _download(canonical_url: str, lang: str, auto: bool) -> list[dict[str, Any]]
 async def fetch_captions(raw_url: str, lang: str, auto: bool) -> dict[str, Any]:
     lang = validate_lang(lang)
     canonical_url, video_id = parse_canonical_youtube_url(raw_url)
-    try:
-        cues = await asyncio.to_thread(_download, canonical_url, lang, auto)
-    except AppError:
-        raise
-    except Exception as exc:
-        raise map_ytdlp_error(exc, stage="captions") from exc
+    cues = await asyncio.to_thread(
+        with_client_fallback, partial(_download, canonical_url, lang, auto), stage="captions"
+    )
     return {"id": video_id, "lang": lang, "auto": auto, "cues": cues}

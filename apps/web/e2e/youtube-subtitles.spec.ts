@@ -104,6 +104,26 @@ async function clickAndDownload(page: Page, name: string | RegExp): Promise<Down
 }
 
 function subtitleTests(): void {
+  test('saves the 360p file straight from Google', async ({ page, context }) => {
+    await mockBackend(page);
+    const url = 'https://rr1---sn-test.googlevideo.com/videoplayback?itag=18&title=Me%20at%20the%20zoo';
+    await page.route('**/api/youtube/info', (route) =>
+      route.fulfill({ json: { ...INFO, directDownload: { url, height: 360, ext: 'mp4' } } }),
+    );
+    let referrer: string | undefined = 'not requested';
+    await context.route('https://*.googlevideo.com/**', (route) => {
+      referrer = route.request().headers()['referer'];
+      return route.fulfill({ contentType: 'text/plain', body: 'video file' });
+    });
+    await loadVideo(page);
+
+    const link = page.getByRole('link', { name: 'Save the 360p MP4 straight from YouTube' });
+    const [popup] = await Promise.all([context.waitForEvent('page'), link.click()]);
+    await expect(popup.getByText('video file')).toBeVisible();
+    expect(popup.url()).toBe(url);
+    expect(referrer).toBeUndefined();
+  });
+
   test('downloads subtitles and chapters as SRT, VTT and TXT', async ({ page }) => {
     const mock = await mockBackend(page);
     await loadVideo(page);

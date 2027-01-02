@@ -19,6 +19,11 @@ YouTube often blocks requests from datacenter IPs (Render, Fly, etc.) with a
 "Sign in to confirm you're not a bot" check. When that happens the API returns
 `UPSTREAM_BLOCKED`, and the logs show an `ytdlp_error` line with the redacted reason.
 
+When the normal lookup is blocked, the API retries once as YouTube's embedded player
+(`web_embedded`), which YouTube checks separately. A `youtube_fallback_used` log line means
+the retry worked. It can't help with videos whose owner has turned embedding off, and
+YouTube may block a server's IP for both.
+
 To get it working from a hosted server:
 
 1. **JavaScript runtime** — the Docker image ships Deno, which yt-dlp needs to solve

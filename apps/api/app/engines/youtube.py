@@ -7,6 +7,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlparse
 
 import yt_dlp
 
@@ -15,6 +16,7 @@ from app.core.errors import AppError
 from app.core.logging import logger
 from app.engines.youtube_errors import map_ytdlp_error
 from app.engines.youtube_options import (
+    AUDIO_SELECTOR,
     merge_container,
     mime_for,
     validate_format,
@@ -24,6 +26,9 @@ from app.engines.youtube_options import (
 from app.engines.youtube_url import parse_canonical_youtube_url
 from app.jobs.cancellation import is_cancelled
 from app.jobs.models import JobRecord, JobResult
+
+# YouTube's embedded player, tried when the default clients hit the bot check.
+FALLBACK_CLIENT = "web_embedded"
 
 TEMP_SUFFIXES = (".part", ".ytdl", ".temp", ".jpg", ".jpeg", ".png", ".webp", ".json", ".vtt")
 
@@ -62,28 +67,75 @@ def base_ydl_options() -> dict[str, Any]:
     return opts
 
 
+def with_client_fallback[T](operate: Callable[[dict[str, Any]], T], *, stage: str) -> T:
+    """Run a yt-dlp operation, retrying once as YouTube's embedded player if it is blocked.
+
+    YouTube bot-checks its player clients separately, so the embedded player can still
+    answer when the default ones are refused. It only works for videos that allow
+    embedding, so when the retry fails too, the original block is what gets reported.
+    """
+    try:
+        return operate(base_ydl_options())
+    except AppError:
+        raise
+    except Exception as exc:
+        blocked = map_ytdlp_error(exc, stage=stage)
+        if blocked.code != "UPSTREAM_BLOCKED":
+            raise blocked from exc
+
+    embedded = {
+        **base_ydl_options(),
+        "extractor_args": {"youtube": {"player_client": [FALLBACK_CLIENT]}},
+    }
+    try:
+        result = operate(embedded)
+    except AppError:
+        raise
+    except Exception as exc:
+        map_ytdlp_error(exc, stage=f"{stage}_fallback")  # logs the reason
+        raise blocked from exc
+    logger.info("youtube_fallback_used", stage=stage, client=FALLBACK_CLIENT)
+    return result
+
+
+def pick_direct_download(info: dict[str, Any]) -> dict[str, Any] | None:
+    """Best single file with picture and sound that the browser can fetch from Google itself.
+
+    YouTube only offers this up to about 360p; anything sharper comes as separate or
+    segmented streams that have to be assembled on the server.
+    """
+    best: dict[str, Any] | None = None
+    for fmt in info.get("formats") or []:
+        parsed = urlparse(str(fmt.get("url") or ""))
+        if (
+            fmt.get("protocol") == "https"
+            and fmt.get("vcodec") not in (None, "none")
+            and fmt.get("acodec") not in (None, "none")
+            and fmt.get("height")
+            and parsed.scheme == "https"
+            and (parsed.hostname or "").endswith(".googlevideo.com")
+            and (best is None or fmt["height"] > best["height"])
+        ):
+            best = fmt
+    if best is None:
+        return None
+    # "title" makes Google send the file as an attachment; it is not part of the signature.
+    title = quote(str(info.get("title") or "YouTube video")[:150], safe="")
+    return {"url": f"{best['url']}&title={title}", "height": best["height"], "ext": best["ext"]}
+
+
 async def extract_video_info(raw_url: str) -> dict[str, Any]:
     """Extract and summarize metadata and available stream formats from a YouTube URL."""
     canonical_url, video_id = parse_canonical_youtube_url(raw_url)
 
-    ydl_opts: dict[str, Any] = {
-        **base_ydl_options(),
-        "extract_flat": False,
-    }
-
-    def _sync_extract() -> dict[str, Any]:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+    def _sync_extract(base_opts: dict[str, Any]) -> dict[str, Any]:
+        with yt_dlp.YoutubeDL({**base_opts, "extract_flat": False}) as ydl:
             res = ydl.extract_info(canonical_url, download=False)
             if not isinstance(res, dict):
                 return {}
             return res
 
-    try:
-        info = await asyncio.to_thread(_sync_extract)
-    except AppError:
-        raise
-    except Exception as exc:
-        raise map_ytdlp_error(exc, stage="info") from exc
+    info = await asyncio.to_thread(with_client_fallback, _sync_extract, stage="info")
 
     if not info:
         raise AppError(
@@ -148,6 +200,7 @@ async def extract_video_info(raw_url: str) -> dict[str, Any]:
         "maxDurationMin": settings.YT_MAX_DURATION_MIN,
         "videoFormats": video_formats,
         "audioFormats": audio_formats,
+        "directDownload": pick_direct_download(info),
     }
 
 
@@ -192,6 +245,13 @@ async def download_youtube(
             return
         if status != "downloading":
             return
+        if d.get("downloaded_bytes", 0) > max_bytes:
+            # yt-dlp's own max_filesize doesn't cover segmented (HLS) streams.
+            raise AppError(
+                code="FILE_TOO_LARGE",
+                message=f"Downloaded file exceeds {settings.YT_MAX_FILESIZE_MB}MB limit.",
+                status_code=413,
+            )
         total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
         if total <= 0:
             return
@@ -208,7 +268,6 @@ async def download_youtube(
             report(88, "converting")
 
     ydl_opts: dict[str, Any] = {
-        **base_ydl_options(),
         "outtmpl": os.path.join(job_dir, "%(title).100B.%(ext)s"),
         "progress_hooks": [progress_hook],
         "postprocessor_hooks": [postprocessor_hook],
@@ -218,7 +277,7 @@ async def download_youtube(
     postprocessors: list[dict[str, Any]] = []
 
     if mode == "audio":
-        ydl_opts["format"] = "bestaudio/best"
+        ydl_opts["format"] = AUDIO_SELECTOR
         extract: dict[str, Any] = {"key": "FFmpegExtractAudio", "preferredcodec": target_format}
         if target_format != "wav":
             extract["preferredquality"] = str(bitrate) if bitrate else "192"
@@ -241,8 +300,8 @@ async def download_youtube(
 
     await update_progress(2, "downloading")
 
-    def _sync_download() -> None:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+    def _sync_download(base_opts: dict[str, Any]) -> None:
+        with yt_dlp.YoutubeDL({**base_opts, **ydl_opts}) as ydl:
             # Resolve formats first so limits are enforced before any bytes are downloaded.
             info = ydl.extract_info(canonical_url, download=False)
             if not isinstance(info, dict):
@@ -279,12 +338,7 @@ async def download_youtube(
             check_cancelled()
             ydl.process_ie_result(info, download=True)
 
-    try:
-        await asyncio.to_thread(_sync_download)
-    except AppError:
-        raise
-    except Exception as exc:
-        raise map_ytdlp_error(exc, stage="download") from exc
+    await asyncio.to_thread(with_client_fallback, _sync_download, stage="download")
 
     await update_progress(90, "finalizing")
 

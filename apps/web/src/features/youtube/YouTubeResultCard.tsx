@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Download, Music, Video, AlertTriangle } from 'l
 import { Button } from '@/components/ui/button';
 import { FormatPills } from '@/components/tool/FormatPills';
 import { useShallow } from 'zustand/react/shallow';
+import { getDirectDownload } from './directDownload';
 import { getBitrateOptions, useYouTubeStore } from './youtubeStore';
 
 export const YouTubeResultCard: React.FC = () => {
@@ -56,6 +57,8 @@ export const YouTubeResultCard: React.FC = () => {
   );
 
   if (!info) return null;
+
+  const direct = getDirectDownload(info);
 
   const videoQualityOutputs = info.videoFormats.map((f) => ({
     value: `${f.height}p`,
@@ -284,6 +287,21 @@ export const YouTubeResultCard: React.FC = () => {
           Try another link
         </Button>
       </div>
+
+      {direct && (
+        <p className="mt-4 text-xs font-sans text-text-muted">
+          In a hurry?{' '}
+          <a
+            href={direct.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-text underline underline-offset-2 hover:text-accent"
+          >
+            Save the {direct.height}p {direct.ext.toUpperCase()} straight from YouTube
+          </a>
+          . No waiting for our server, but no trimming either.
+        </p>
+      )}
     </div>
   );
 };

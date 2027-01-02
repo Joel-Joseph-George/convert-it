@@ -38,6 +38,12 @@ class AudioFormatOption(BaseModel):
     bitrates: list[int]
 
 
+class DirectDownload(BaseModel):
+    url: str
+    height: int
+    ext: str
+
+
 class YouTubeInfoResponse(BaseModel):
     id: str
     title: str
@@ -51,6 +57,7 @@ class YouTubeInfoResponse(BaseModel):
     maxDurationMin: int
     videoFormats: list[VideoFormatOption]
     audioFormats: list[AudioFormatOption]
+    directDownload: DirectDownload | None = None
 
 
 class YouTubeJobRequest(BaseModel):
